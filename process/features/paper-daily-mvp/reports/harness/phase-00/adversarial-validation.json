@@ -1,0 +1,29 @@
+{
+  "status": "PASS",
+  "scenarios": [
+    {
+      "name": "missing-required-configuration",
+      "result": "Process exits 1 and prints only missing variable names."
+    },
+    {
+      "name": "postgresql-unavailable",
+      "result": "Liveness remains 200; readiness returns 503 with database unavailable."
+    },
+    {
+      "name": "redis-unavailable",
+      "result": "Liveness remains 200; readiness returns 503 with Redis unavailable."
+    },
+    {
+      "name": "secret-log-leakage",
+      "result": "Actual local database password and sensitive header patterns were absent from recent logs."
+    },
+    {
+      "name": "host-service-exposure",
+      "result": "Only Caddy is published on loopback port 8080."
+    },
+    {
+      "name": "migration-replay",
+      "result": "Downgrade to base and upgrade to head restored the exact expected tables."
+    }
+  ]
+}

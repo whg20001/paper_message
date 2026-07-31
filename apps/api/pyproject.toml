@@ -1,0 +1,57 @@
+[project]
+name = "paper-daily-api"
+version = "0.1.0"
+description = "FastAPI backend for the Paper Daily MVP"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "alembic==1.18.5",
+  "celery[redis]==5.6.3",
+  "fastapi==0.141.1",
+  "httpx==0.28.1",
+  "psycopg[binary]==3.3.4",
+  "pydantic-settings==2.14.2",
+  "redis==6.4.0",
+  "sqlalchemy[asyncio]==2.0.51",
+  "uvicorn[standard]==0.52.0",
+]
+
+[dependency-groups]
+dev = [
+  "mypy==2.3.0",
+  "pytest==9.1.1",
+  "pytest-asyncio==1.4.0",
+  "pytest-cov==7.1.0",
+  "respx==0.23.1",
+  "ruff==0.16.1",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+addopts = "-ra --strict-config --strict-markers"
+asyncio_mode = "auto"
+cache_dir = "/tmp/paper-daily-pytest-cache"
+pythonpath = ["."]
+testpaths = ["tests"]
+markers = [
+  "integration: requires PostgreSQL and Redis",
+]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "ASYNC", "S"]
+ignore = ["S101"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+warn_unreachable = true
+plugins = ["pydantic.mypy"]
+
+[[tool.mypy.overrides]]
+module = ["celery.*"]
+ignore_missing_imports = true

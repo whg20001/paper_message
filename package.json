@@ -1,0 +1,27 @@
+{
+  "name": "paper-daily",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@11.18.0",
+  "engines": {
+    "node": "24.18.1",
+    "pnpm": "11.18.0"
+  },
+  "scripts": {
+    "dev": "docker compose --env-file .env -f infra/docker-compose.yml up --build",
+    "compose:up": "docker compose --env-file .env -f infra/docker-compose.yml up -d --build",
+    "compose:down": "docker compose --env-file .env -f infra/docker-compose.yml down",
+    "compose:ps": "docker compose --env-file .env -f infra/docker-compose.yml ps",
+    "lint": "pnpm -r --if-present lint && pnpm api:lint",
+    "api:lint": "cd apps/api && uv run ruff check . && uv run ruff format --check .",
+    "typecheck": "pnpm -r --if-present typecheck && pnpm api:typecheck",
+    "api:typecheck": "cd apps/api && uv run mypy app tests",
+    "test": "pnpm -r --if-present test",
+    "api:test": "cd apps/api && uv run pytest -m 'not integration'",
+    "api:test:integration": "docker compose --env-file .env -f infra/docker-compose.yml run --rm api pytest -m integration",
+    "build": "pnpm -r --if-present build",
+    "openapi:generate": "cd apps/api && uv run python ../../scripts/export-openapi.py ../../packages/api-client/openapi/openapi.json && cd ../.. && pnpm --filter @paper-daily/api-client generate",
+    "openapi:check": "bash scripts/check-openapi.sh",
+    "test:e2e": "pnpm --filter @paper-daily/web test:e2e"
+  }
+}

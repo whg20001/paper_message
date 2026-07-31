@@ -1,0 +1,35 @@
+{
+  "status": "PASS",
+  "verifiedAt": "2026-07-31T17:52:00+08:00",
+  "checks": {
+    "lint": "PASS",
+    "typecheck": "PASS",
+    "javascriptUnit": "PASS (2)",
+    "pythonUnit": "PASS (4)",
+    "pythonIntegration": "PASS (2)",
+    "openapiDrift": "PASS",
+    "nextProductionBuild": "PASS",
+    "apiProductionImage": "PASS",
+    "composeServices": "PASS (7)",
+    "playwrightFoundation": "PASS (1)",
+    "migrationDowngradeUpgrade": "PASS",
+    "celeryControlPing": "PASS",
+    "celerySystemPingTask": "PASS",
+    "postgresOutage": "PASS",
+    "redisOutage": "PASS",
+    "missingConfig": "PASS",
+    "logSecretScan": "PASS",
+    "hostPortIsolation": "PASS",
+    "contextValidator": "PASS"
+  },
+  "regression": {
+    "status": "SKIPPED",
+    "reason": "First phase; no previously verified surfaces."
+  },
+  "visualArtifacts": [
+    "foundation-home.png",
+    "foundation-mobile.png"
+  ],
+  "userConfirmation": "PASS: 页面确认通过 on 2026-07-31",
+  "unverified": []
+}

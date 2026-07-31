@@ -1,0 +1,36 @@
+# JavaScript
+node_modules/
+.pnpm-store/
+.next/
+out/
+dist/
+*.tsbuildinfo
+coverage/
+playwright-report/
+test-results/
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Runtime
+*.pid
+*.log
+celerybeat-schedule*
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
