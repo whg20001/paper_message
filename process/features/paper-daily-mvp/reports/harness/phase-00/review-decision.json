@@ -1,11 +1,13 @@
 {
   "decision": "APPROVED",
   "archiveReady": true,
+  "archived": true,
+  "archivedPlan": "process/features/paper-daily-mvp/completed/completed_phase_00_foundation_PLAN_31-07-26.md",
   "codeAndAutomatedEvidence": "PASS",
   "manualVisualEvidence": "PASS",
   "userConfirmation": "PASS: user replied 页面确认通过 on 2026-07-31",
   "orchestratorCloseoutReview": "PASS",
   "independentAgentReview": "NOT_AVAILABLE_IN_CURRENT_HARNESS; non-blocking and recorded",
-  "nextState": "Logical Phase 00 commit complete; enter UPDATE PROCESS for archival.",
+  "nextState": "Phase 00 archived; enter Phase 01 RESEARCH when requested.",
   "blockingFindings": []
 }

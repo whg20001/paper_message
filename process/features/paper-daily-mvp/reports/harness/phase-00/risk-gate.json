@@ -1,6 +1,6 @@
 {
   "phase": "phase-00-foundation",
-  "selectedPlan": "process/features/paper-daily-mvp/active/phase_00_foundation_PLAN_31-07-26.md",
+  "selectedPlan": "process/features/paper-daily-mvp/completed/completed_phase_00_foundation_PLAN_31-07-26.md",
   "riskLevel": "high",
   "riskClasses": [
     "schema-migration",

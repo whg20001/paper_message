@@ -1,7 +1,7 @@
 {
   "phaseBoundary": "Foundation only; no auth endpoints, source adapters, subscriptions, papers, matching, or feeds.",
   "productBoundary": "Public bibliographic metadata only; abstracts, full text, PDFs, institutional credentials, cookies, and authentication material are forbidden.",
-  "selectedPlan": "process/features/paper-daily-mvp/active/phase_00_foundation_PLAN_31-07-26.md",
+  "selectedPlan": "process/features/paper-daily-mvp/completed/completed_phase_00_foundation_PLAN_31-07-26.md",
   "architecture": "paper_daily_mvp_architecture.md",
   "contextRouter": "process/context/all-context.md",
   "testingContext": "process/context/tests/all-tests.md",

@@ -39,6 +39,7 @@ OpenAlex 增强、关键词评分、日报 materialization、arXiv、生产管�
 4. **Sanitization**：Raw payload 采用字段 allowlist 与递归 denylist 双保险，明确丢弃 `abstract` 及认证参数。
 5. **Idempotency**：规范化 DOI 唯一；无 DOI 使用来源记录唯一约束；来源证据 upsert，不覆盖无法追踪。
 6. **Official URL**：有 DOI 始终动态使用 `https://doi.org/{normalized_doi}`；无 DOI 时只接受 Crossref 官方 landing URL。
+7. **Migration baseline**：Phase 00 的 `20260731_0001` 已创建 `users` 和 `user_sessions`；本阶段只能通过新的 additive Alembic revision 扩展它们，不得修改已验证的基础 revision。
 
 ## Touchpoints
 
@@ -62,10 +63,10 @@ apps/api/tests/{unit,integration,contract}/...
 ### Frontend
 
 ```text
-apps/web/app/(auth)/{register,login}/...
-apps/web/app/(dashboard)/subscriptions/...
-apps/web/app/(dashboard)/papers/...
-apps/web/components/{auth,subscriptions,papers,sources}/...
+apps/web/src/app/(auth)/{register,login}/...
+apps/web/src/app/(dashboard)/subscriptions/...
+apps/web/src/app/(dashboard)/papers/...
+apps/web/src/components/{auth,subscriptions,papers,sources}/...
 apps/web/tests/...
 packages/api-client/...
 ```
@@ -126,14 +127,14 @@ packages/api-client/...
 
 ### Stage 0 — Pre-Phase Research
 
-- [ ] 读取 Phase 00 report、真实 context 路由、迁移和错误 envelope 模式。
+- [ ] 读取已归档的 Phase 00 计划、Phase 00 report、真实 context 路由、迁移和错误 envelope 模式。
 - [ ] 使用官方文档核实 Crossref filters、cursor、select、polite pool、限流头和联系邮箱要求。
 - [ ] 核实 ISSN 规范化/校验规则、Crossref 样本中日期和作者边界情况。
 - [ ] 给出 schema/认证/Adapter 研究结论和偏差，暂停等待执行批准。
 
 ### Stage 1 — Authentication and Authorization
 
-- [ ] 实现用户、会话迁移与仓储；密码和会话只存安全哈希。
+- [ ] 通过新的 additive migration 扩展现有 `users`/`user_sessions` 并实现仓储；密码和会话只存安全哈希，不修改 Phase 00 revision。
 - [ ] 实现 register/login/logout/me、CSRF、速率限制和 Cookie 属性。
 - [ ] 添加资源 ownership 依赖并覆盖越权测试。
 - [ ] 完成注册、登录和保护路由 UI。
@@ -245,8 +246,8 @@ Green 证明 Crossref 单来源核心闭环、认证隔离、幂等和合规边�
 
 ## Resume and Execution Handoff
 
-- 先读 umbrella、本文件、Phase 00 report、`process/context/all-context.md` 及测试文档。
-- 仅 Phase 00 已 `✅ VERIFIED` 且 UPDATE PROCESS 完成后可选择本阶段。
+- 先读 umbrella、本文件、`process/features/paper-daily-mvp/completed/completed_phase_00_foundation_PLAN_31-07-26.md`、Phase 00 report、`process/context/all-context.md` 及测试文档。
+- Phase 00 已 `✅ VERIFIED`、提交并完成 UPDATE PROCESS；本阶段现可进入 RESEARCH，但尚未获得 EXECUTE 批准。
 - 唯一 execute anchor：本文件。
 - 完成后先提交实现并进入 UPDATE PROCESS，再转到 `phase_02_openalex_matching_feeds_PLAN_31-07-26.md`。
 
@@ -254,4 +255,4 @@ Green 证明 Crossref 单来源核心闭环、认证隔离、幂等和合规边�
 
 逐 Stage 执行，Stage 0 研究必须单独展示并暂停。不得提前实现 OpenAlex 或日报。
 
-**Next Step**：等待 Phase 00 完成；届时进入本阶段 RESEARCH，获批后再 `ENTER EXECUTE MODE`。
+**Next Step**：进入本阶段 RESEARCH，读取 Phase 00 证据并核实认证、迁移、Crossref cursor/限流/联系邮箱要求；展示结论获批后，用户再明确输入 `ENTER EXECUTE MODE`。

@@ -1,11 +1,11 @@
 # Paper Daily Repository Context
 
 Last updated: 2026-07-31
-**Scanned**: 2026-07-31T17:44:06+08:00
-**Mode**: Full Scan
+**Scanned**: 2026-07-31T18:20:02+08:00
+**Mode**: UPDATE PROCESS reconciliation
 **Repository state**: Git repository with a committed, verified Phase 00 baseline
 **Current program**: `paper-daily-mvp`
-**Current phase**: Phase 00 verified and committed; UPDATE PROCESS archival pending
+**Current phase**: Phase 01 is the planned RESEARCH candidate; no EXECUTE approval exists
 
 ## Routing Table
 
@@ -14,7 +14,7 @@ This file, `process/context/all-context.md`, is the repository context router.
 | Need | Read first | Then inspect |
 |---|---|---|
 | Product scope and compliance | `paper_daily_mvp_architecture.md` | Program/phase plans under `process/features/paper-daily-mvp/active/` |
-| Current execution scope | `process/features/paper-daily-mvp/active/phase_00_foundation_PLAN_31-07-26.md` | Latest report under `process/features/paper-daily-mvp/reports/` |
+| Current phase research | `process/features/paper-daily-mvp/active/phase_01_crossref_vertical_slice_PLAN_31-07-26.md` | Phase 00 completed plan and report under the same feature |
 | Tests and verification commands | `process/context/tests/all-tests.md` | Package test files and root `package.json` scripts |
 | Frontend | This file | `apps/web/`, `packages/api-client/` |
 | API/data/tasks | This file | `apps/api/app/`, `apps/api/alembic/`, `apps/api/tests/` |
@@ -26,6 +26,14 @@ This file, `process/context/all-context.md`, is the repository context router.
 ## Context Group Lifecycle
 
 Create a dedicated context group only when a durable topic has at least three focused documents, one document grows beyond roughly 800 lines with separable concerns, or repeated work needs only one slice of broad context. Every group must expose an `all-{group}.md` router and be added to the routing table above. Run the context validators after routing changes.
+
+## Current Features
+
+- `paper-daily-mvp` — active five-stage MVP program; Phase 00 is archived and Phase 01 is the next research candidate.
+
+## Harness Applicability
+
+This application repository does not vendor local `AGENTS.md`, `CLAUDE.md`, `.agents/`, `.claude/`, or `.codex/` harness surfaces. `validate-all-context.mjs --strict` is the applicable project-context gate. Full harness discovery, skill-catalog, and Claude/Codex parity validators apply only if those surfaces are added locally; their absence is not an application failure.
 
 ## 1. Product and PRD Context
 
@@ -210,10 +218,14 @@ Compose project name is `paper-daily-mvp`; no fixed container names are used. Se
 - `infra/docker-compose.yml`, `infra/docker-compose.dev.yml`, `infra/caddy/Caddyfile`
 - `process/context/tests/all-tests.md`
 - `process/features/paper-daily-mvp/active/paper_daily_mvp_PROGRAM_PLAN_31-07-26.md`
+- `process/features/paper-daily-mvp/completed/completed_phase_00_foundation_PLAN_31-07-26.md`
+- `process/features/paper-daily-mvp/active/phase_01_crossref_vertical_slice_PLAN_31-07-26.md`
+- `process/features/paper-daily-mvp/reports/phase-00-foundation_REPORT_31-07-26.md`
 
 ## 16. Open Questions
 
 - CI provider and remote Git hosting are not selected.
 - Production domain, TLS contact, deployment host and backup destination are not selected.
 - Phase 01 must obtain a Crossref contact email and confirm auth/session details before execution.
-- Phase 00 clean-run evidence and explicit user confirmation completed on 2026-07-31; its plan remains active only until UPDATE PROCESS archival.
+- Phase 00 clean-run evidence, user confirmation, execution commit, and UPDATE PROCESS archival completed on 2026-07-31.
+- Phase 01 must obtain a fresh RESEARCH decision before any authentication or Crossref implementation begins.

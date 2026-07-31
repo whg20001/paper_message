@@ -1,7 +1,7 @@
 # Phase 00 Foundation Execution Report
 
 **Date**: 2026-07-31
-**Selected plan**: `process/features/paper-daily-mvp/active/phase_00_foundation_PLAN_31-07-26.md`
+**Selected plan**: `process/features/paper-daily-mvp/completed/completed_phase_00_foundation_PLAN_31-07-26.md`
 **Status**: ✅ VERIFIED — automated/runtime evidence and user confirmation complete
 **Work context**: `/home/wangjing/文档/paper_messages`
 
@@ -129,4 +129,4 @@ On 2026-07-31 the user opened `http://127.0.0.1:8080` and explicitly replied `�
 
 ## Next Valid State
 
-The logical Phase 00 commit checkpoint is complete. Enter `UPDATE PROCESS MODE` to archive Phase 00 and make `phase_01_crossref_vertical_slice_PLAN_31-07-26.md` the next phase candidate. Do not start Phase 01 implementation before its own research, approval, and explicit EXECUTE transition.
+Phase 00 is committed and archived. The next candidate is `process/features/paper-daily-mvp/active/phase_01_crossref_vertical_slice_PLAN_31-07-26.md`; enter its RESEARCH stage and do not start implementation before research approval and a new explicit EXECUTE transition.

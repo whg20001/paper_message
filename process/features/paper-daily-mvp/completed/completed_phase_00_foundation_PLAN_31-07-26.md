@@ -202,14 +202,13 @@ Green 只证明开发和测试底座可重复、服务能通信、迁移/契约�
 
 ## Resume and Execution Handoff
 
-- 先读本文件、umbrella 和 `paper_daily_mvp_architecture.md`。
-- 当前无上游 phase report。
-- 执行前必须完成 Stage 0 研究并展示结果。
-- 唯一 execute anchor：本文件。
-- 若 Phase 00 验证通过，先形成执行提交并进入 UPDATE PROCESS；之后才可选择 `phase_01_crossref_vertical_slice_PLAN_31-07-26.md`。
+- 本计划已完成验证，并在 Phase 00 执行提交后通过 UPDATE PROCESS 归档。
+- 执行事实与偏差见 `process/features/paper-daily-mvp/reports/phase-00-foundation_REPORT_31-07-26.md`。
+- 本文件仅作为历史 execute anchor，不得再次用于执行。
+- 后续候选是 `process/features/paper-daily-mvp/active/phase_01_crossref_vertical_slice_PLAN_31-07-26.md`，必须从独立 RESEARCH 开始。
 
 ## Cursor Plan + RIPER-5 Guidance
 
-本计划处于 PLAN 完成、等待阶段研究的状态。不要把后续 Crossref 范围带入本阶段。
+Phase 00 已 `✅ VERIFIED` 并关闭。其 green check 只证明基础设施、迁移、契约和测试底座，不包含 Crossref 或认证行为。
 
-**Next Step**：进入 Phase 00 RESEARCH；研究获批后由用户明确输入 `ENTER EXECUTE MODE`。
+**Next Step**：读取 Phase 00 report 和当前 context，然后针对 Phase 01 进入 RESEARCH；未获新的执行批准前不得实现 Phase 01。

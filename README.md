@@ -144,5 +144,6 @@ The foundation task is named `system.ping`. Redis databases are separated: broke
 
 - Architecture: `paper_daily_mvp_architecture.md`
 - Program plan: `process/features/paper-daily-mvp/active/paper_daily_mvp_PROGRAM_PLAN_31-07-26.md`
-- Current phase: `process/features/paper-daily-mvp/active/phase_00_foundation_PLAN_31-07-26.md`
+- Completed Phase 00: `process/features/paper-daily-mvp/completed/completed_phase_00_foundation_PLAN_31-07-26.md`
+- Next research candidate: `process/features/paper-daily-mvp/active/phase_01_crossref_vertical_slice_PLAN_31-07-26.md`
 - Context router: `process/context/all-context.md`

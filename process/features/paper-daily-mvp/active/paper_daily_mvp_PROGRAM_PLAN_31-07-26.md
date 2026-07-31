@@ -133,7 +133,7 @@ Browser -> Next.js -> FastAPI -> PostgreSQL
 
 | 顺序 | 阶段计划 | 状态 | 依赖 | Green check 证明 |
 |---|---|---|---|---|
-| 00 | `phase_00_foundation_PLAN_31-07-26.md` | ✅ VERIFIED | 无 | 自动化、runtime、故障注入与用户手工验收全部通过 |
+| 00 | `process/features/paper-daily-mvp/completed/completed_phase_00_foundation_PLAN_31-07-26.md` | ✅ VERIFIED | 无 | 自动化、runtime、故障注入与用户手工验收全部通过 |
 | 01 | `phase_01_crossref_vertical_slice_PLAN_31-07-26.md` | ⏳ PLANNED | Phase 00 | 用户可订阅 ISSN，Crossref 增量记录幂等入库并在 UI 展示 |
 | 02 | `phase_02_openalex_matching_feeds_PLAN_31-07-26.md` | ⏳ PLANNED | Phase 01 | OpenAlex 增强、可解释匹配、预览和日报端到端成立 |
 | 03 | `phase_03_arxiv_preprints_PLAN_31-07-26.md` | ⏳ PLANNED | Phase 02 | arXiv 分类发现、预印本身份和关系模型成立且不误标正式发表 |
@@ -258,13 +258,13 @@ Program 完成前汇总：测试命令与结果、SQL 查询摘要、Playwright 
 ## Resume and Execution Handoff
 
 1. 先读本文件、`paper_daily_mvp_architecture.md` 和唯一选定的阶段计划。
-2. Phase 00 已验证；先读 `process/features/paper-daily-mvp/reports/phase-00-foundation_REPORT_31-07-26.md`，随后读 `process/context/all-context.md` 及其路由到的深层文档。
-3. Phase 00 计划仍留在 `active/`，等待显式 UPDATE PROCESS 归档；不得在 EXECUTE 中自行移动。
-4. Phase 01 尚未获得研究或执行批准。归档 Phase 00 后，下一候选为 `phase_01_crossref_vertical_slice_PLAN_31-07-26.md`。
-5. 未收到明确的阶段转换和后续 `ENTER EXECUTE MODE`，不得开始 Phase 01 产品实现。
+2. Phase 00 已验证并归档；先读 `process/features/paper-daily-mvp/reports/phase-00-foundation_REPORT_31-07-26.md`，随后读 `process/context/all-context.md` 及其路由到的深层文档。
+3. Phase 00 历史计划位于 `process/features/paper-daily-mvp/completed/completed_phase_00_foundation_PLAN_31-07-26.md`，不得再次作为 execute anchor。
+4. Phase 01 尚未获得执行批准；当前唯一候选计划是 `process/features/paper-daily-mvp/active/phase_01_crossref_vertical_slice_PLAN_31-07-26.md`。
+5. 必须先完成 Phase 01 RESEARCH 并获得后续明确的 `ENTER EXECUTE MODE`，才可开始产品实现。
 
 ## Cursor Plan + RIPER-5 Guidance
 
-Cursor Plan 按单个阶段计划的 checklist 执行，完成验证前不得切换阶段。Phase 00 已验证并提交，当前处于 UPDATE PROCESS 清理检查点。
+Cursor Plan 按单个阶段计划的 checklist 执行，完成验证前不得切换阶段。Phase 00 已完成 inter-phase UPDATE PROCESS，Program 现在处于 Phase 01 阶段入口研究检查点。
 
-**Next Step**：显式进入 UPDATE PROCESS 归档 Phase 00；之后才开始 Phase 01 的阶段入口研究。
+**Next Step**：针对 `process/features/paper-daily-mvp/active/phase_01_crossref_vertical_slice_PLAN_31-07-26.md` 进入 RESEARCH，核实认证、迁移和 Crossref 官方契约；研究获批前不得执行。
