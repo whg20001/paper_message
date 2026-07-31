@@ -1,0 +1,18 @@
+{
+  "phaseBoundary": "Phase 01 only: database-backed auth, CSRF, Crossref journal subscriptions, replay-safe ingestion and current journal records. OpenAlex, matching, materialized feeds, arXiv and production TLS are excluded.",
+  "productBoundary": "Public bibliographic metadata only. Abstracts, full text, bodies, figures, tables, PDFs, publisher resources, authentication values and institution credentials are forbidden.",
+  "selectedApproach": "Approach A: compliance-first and replay-first",
+  "selectedPlan": "process/features/paper-daily-mvp/active/phase_01_crossref_vertical_slice_PLAN_31-07-26.md",
+  "decisionRecord": "PHASE_01_APPROACH_A_DECISIONS.md",
+  "architecture": "paper_daily_mvp_architecture.md",
+  "contextRouter": "process/context/all-context.md",
+  "testingContext": "process/context/tests/all-tests.md",
+  "primaryTouchpoints": [
+    "apps/api/app/security",
+    "apps/api/app/adapters/crossref.py",
+    "apps/api/app/tasks/source.py",
+    "apps/api/alembic/versions/20260731_0002_crossref_vertical.py",
+    "apps/web/src/app",
+    "packages/api-client"
+  ]
+}

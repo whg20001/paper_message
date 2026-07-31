@@ -1,0 +1,97 @@
+from dataclasses import dataclass
+from datetime import datetime, timedelta
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.models.journal import Journal
+from app.models.source_watch import SourceCheckpoint, SourceWatch
+from app.security.sessions import utc_now
+
+
+@dataclass(slots=True)
+class WatchContext:
+    watch: SourceWatch
+    journal: Journal
+    checkpoint: SourceCheckpoint
+
+
+async def claim_due_watch_ids(db: AsyncSession, *, limit: int = 100) -> list[int]:
+    now = utc_now()
+    watches = list(
+        (
+            await db.scalars(
+                select(SourceWatch)
+                .where(SourceWatch.enabled.is_(True), SourceWatch.next_run_at <= now)
+                .order_by(SourceWatch.next_run_at)
+                .with_for_update(skip_locked=True)
+                .limit(limit)
+            )
+        ).all()
+    )
+    for watch in watches:
+        watch.next_run_at = now + timedelta(seconds=60)
+    await db.commit()
+    return [watch.id for watch in watches]
+
+
+async def get_watch_context(db: AsyncSession, watch_id: int) -> WatchContext | None:
+    row = (
+        await db.execute(
+            select(SourceWatch, Journal, SourceCheckpoint)
+            .join(Journal, Journal.id == SourceWatch.journal_id)
+            .join(SourceCheckpoint, SourceCheckpoint.source_watch_id == SourceWatch.id)
+            .where(SourceWatch.id == watch_id, SourceWatch.enabled.is_(True))
+        )
+    ).one_or_none()
+    if row is None:
+        return None
+    watch, journal, checkpoint = row
+    return WatchContext(watch=watch, journal=journal, checkpoint=checkpoint)
+
+
+async def prepare_window(db: AsyncSession, checkpoint: SourceCheckpoint) -> datetime:
+    now = utc_now().replace(microsecond=0)
+    checkpoint.last_attempt_at = now
+    if checkpoint.pending_window_end is None:
+        checkpoint.pending_window_end = now
+    await db.commit()
+    return checkpoint.pending_window_end
+
+
+async def complete_window(
+    db: AsyncSession,
+    *,
+    context: WatchContext,
+    window_end: datetime,
+) -> None:
+    now = utc_now()
+    context.checkpoint.high_water_updated_at = window_end
+    context.checkpoint.pending_window_end = None
+    context.checkpoint.last_success_at = now
+    context.checkpoint.consecutive_errors = 0
+    context.checkpoint.last_error_code = None
+    context.checkpoint.last_error_message = None
+    context.watch.next_run_at = now + timedelta(seconds=context.watch.poll_interval_seconds)
+    await db.commit()
+
+
+async def record_watch_error(
+    db: AsyncSession,
+    *,
+    context: WatchContext,
+    code: str,
+    message: str,
+    disable: bool = False,
+    schedule_next: bool = False,
+) -> None:
+    context.checkpoint.consecutive_errors += 1
+    context.checkpoint.last_error_code = code[:64]
+    context.checkpoint.last_error_message = message[:255]
+    if disable:
+        context.watch.enabled = False
+    elif schedule_next:
+        context.watch.next_run_at = utc_now() + timedelta(
+            seconds=context.watch.poll_interval_seconds
+        )
+    await db.commit()

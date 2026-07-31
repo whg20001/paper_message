@@ -7,7 +7,7 @@ celery_app = Celery(
     "paper_daily",
     broker=settings.celery_broker_url,
     backend=settings.celery_result_backend,
-    include=["app.tasks.system"],
+    include=["app.tasks.system", "app.tasks.source"],
 )
 celery_app.conf.update(
     accept_content=["json"],
@@ -21,4 +21,10 @@ celery_app.conf.update(
     task_time_limit=330,
     timezone="UTC",
     enable_utc=True,
+    beat_schedule={
+        "dispatch-due-source-watches": {
+            "task": "source.dispatch_due",
+            "schedule": 60.0,
+        }
+    },
 )

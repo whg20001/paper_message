@@ -260,11 +260,11 @@ Program 完成前汇总：测试命令与结果、SQL 查询摘要、Playwright 
 1. 先读本文件、`paper_daily_mvp_architecture.md` 和唯一选定的阶段计划。
 2. Phase 00 已验证并归档；先读 `process/features/paper-daily-mvp/reports/phase-00-foundation_REPORT_31-07-26.md`，随后读 `process/context/all-context.md` 及其路由到的深层文档。
 3. Phase 00 历史计划位于 `process/features/paper-daily-mvp/completed/completed_phase_00_foundation_PLAN_31-07-26.md`，不得再次作为 execute anchor。
-4. Phase 01 尚未获得执行批准；当前唯一候选计划是 `process/features/paper-daily-mvp/active/phase_01_crossref_vertical_slice_PLAN_31-07-26.md`。
-5. 必须先完成 Phase 01 RESEARCH 并获得后续明确的 `ENTER EXECUTE MODE`，才可开始产品实现。
+4. Phase 01 已按 Approach A 完成产品实现、自动化验证、真实 Crossref 验证和用户验收；当前清理锚点仍是 `process/features/paper-daily-mvp/active/phase_01_crossref_vertical_slice_PLAN_31-07-26.md`。
+5. Phase 01 当前为 `✅ VERIFIED`：静态、单元、集成、迁移、契约、Compose、E2E、合规、安全、真实 Crossref catalog/poll/replay 及用户完整 UI 确认全部通过。
 
 ## Cursor Plan + RIPER-5 Guidance
 
-Cursor Plan 按单个阶段计划的 checklist 执行，完成验证前不得切换阶段。Phase 00 已完成 inter-phase UPDATE PROCESS，Program 现在处于 Phase 01 阶段入口研究检查点。
+Cursor Plan 按单个阶段计划的 checklist 执行，完成验证前不得切换阶段。Phase 00 已完成 inter-phase UPDATE PROCESS，Program 现在处于 Phase 01 执行提交与 UPDATE PROCESS 检查点。
 
-**Next Step**：针对 `process/features/paper-daily-mvp/active/phase_01_crossref_vertical_slice_PLAN_31-07-26.md` 进入 RESEARCH，核实认证、迁移和 Crossref 官方契约；研究获批前不得执行。
+**Next Step**：提交 Phase 01 已验证执行改动，然后进入 UPDATE PROCESS 归档阶段计划、刷新 durable context 并准备 Phase 02 RESEARCH；不得直接开始 Phase 02 实现。

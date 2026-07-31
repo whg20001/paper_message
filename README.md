@@ -2,7 +2,7 @@
 
 面向科研人员的个性化论文日报平台。MVP 只聚合公开书目元数据，不采集或展示摘要、正文、图表及 PDF。
 
-当前实现范围为 **Phase 00：基础设施与可验证底座**。Crossref、OpenAlex、arXiv、订阅匹配与登录将在后续阶段实现。
+当前实现范围为 **Phase 01：Crossref 核心垂直链路**：数据库会话认证、CSRF、按 ISSN 订阅、共享监控项、可重放 Crossref 增量轮询和当前期刊记录页面。OpenAlex、匹配评分、物化日报与 arXiv 属于后续阶段。
 
 ## Stack
 
@@ -36,6 +36,8 @@ docker compose version
 ```bash
 cp .env.example .env
 # Replace POSTGRES_PASSWORD and the matching password inside DATABASE_URL.
+# Before live Crossref use, set CROSSREF_CONTACT_EMAIL to a real monitored address.
+# Example-domain addresses are accepted by fixtures only and rejected for live calls.
 chmod 600 .env
 
 pnpm install --frozen-lockfile
@@ -90,6 +92,7 @@ pnpm api:test
 pnpm openapi:check
 pnpm build
 pnpm api:test:integration
+pnpm test:e2e --grep @crossref
 pnpm test:e2e --grep @foundation
 ```
 
@@ -129,7 +132,7 @@ docker compose --env-file .env -f infra/docker-compose.yml exec worker \
   celery -A app.tasks.celery_app:celery_app inspect ping
 ```
 
-The foundation task is named `system.ping`. Redis databases are separated: broker `/0`, result backend `/1`, application readiness/cache `/2`.
+Tasks are named `system.ping`, `source.dispatch_due`, and `source.poll`. `source.poll` carries only a watch ID, uses late acknowledgement and replays a fixed update-time window after failures. Redis databases are separated: broker `/0`, result backend `/1`, application pre-session/rate/pacing state `/2`.
 
 ## Security and Compliance Defaults
 
@@ -138,6 +141,8 @@ The foundation task is named `system.ping`. Redis databases are separated: broke
 - API logs are JSON-formatted and redact common secret patterns.
 - Database and Redis are not published to the host by the base Compose file.
 - The application boundary forbids abstracts, full text, PDF data and authentication material.
+- Crossref work requests use an explicit field projection plus recursive sanitizer; public links are generated from normalized DOI values.
+- Local HTTP explicitly uses `SESSION_COOKIE_SECURE=false`; production refuses that value and requires HTTPS cookie configuration.
 - Container images and application dependencies are lockfile/digest pinned.
 
 ## Plans and Context
@@ -145,5 +150,6 @@ The foundation task is named `system.ping`. Redis databases are separated: broke
 - Architecture: `paper_daily_mvp_architecture.md`
 - Program plan: `process/features/paper-daily-mvp/active/paper_daily_mvp_PROGRAM_PLAN_31-07-26.md`
 - Completed Phase 00: `process/features/paper-daily-mvp/completed/completed_phase_00_foundation_PLAN_31-07-26.md`
-- Next research candidate: `process/features/paper-daily-mvp/active/phase_01_crossref_vertical_slice_PLAN_31-07-26.md`
+- Current execution plan: `process/features/paper-daily-mvp/active/phase_01_crossref_vertical_slice_PLAN_31-07-26.md`
+- Approach A decision record: `PHASE_01_APPROACH_A_DECISIONS.md`
 - Context router: `process/context/all-context.md`

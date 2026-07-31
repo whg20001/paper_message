@@ -1,0 +1,73 @@
+import uuid
+from datetime import datetime
+
+from sqlalchemy import (
+    BigInteger,
+    Boolean,
+    DateTime,
+    ForeignKey,
+    Integer,
+    String,
+    UniqueConstraint,
+    func,
+)
+from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.core.database import Base
+
+
+class SourceWatch(Base):
+    __tablename__ = "source_watches"
+    __table_args__ = (
+        UniqueConstraint(
+            "source_platform", "watch_type", "condition_key", name="uq_source_watch_identity"
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    source_platform: Mapped[str] = mapped_column(String(32))
+    watch_type: Mapped[str] = mapped_column(String(32))
+    condition_key: Mapped[str] = mapped_column(String(255))
+    journal_id: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey("journals.id", ondelete="CASCADE"), index=True
+    )
+    poll_interval_seconds: Mapped[int] = mapped_column(Integer, default=3600, server_default="3600")
+    next_run_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    enabled: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+
+class SubscriptionWatch(Base):
+    __tablename__ = "subscription_watches"
+
+    subscription_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("subscriptions.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    source_watch_id: Mapped[int] = mapped_column(
+        BigInteger,
+        ForeignKey("source_watches.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+
+
+class SourceCheckpoint(Base):
+    __tablename__ = "source_checkpoints"
+
+    source_watch_id: Mapped[int] = mapped_column(
+        BigInteger,
+        ForeignKey("source_watches.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    high_water_updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    pending_window_end: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_attempt_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_success_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    consecutive_errors: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    last_error_code: Mapped[str | None] = mapped_column(String(64))
+    last_error_message: Mapped[str | None] = mapped_column(String(255))

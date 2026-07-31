@@ -1,7 +1,8 @@
 from functools import lru_cache
-from typing import Literal
+from typing import Literal, Self
 
-from pydantic import Field
+from email_validator import EmailNotValidError, validate_email
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -25,6 +26,60 @@ class Settings(BaseSettings):
     allowed_origins: list[str] = ["http://localhost:3000", "http://127.0.0.1:8080"]
     trusted_hosts: list[str] = ["localhost", "127.0.0.1", "api", "testserver"]
     dependency_timeout_seconds: float = Field(default=2.0, gt=0, le=10)
+
+    crossref_contact_email: str | None = None
+    crossref_base_url: str = "https://api.crossref.org"
+    crossref_rows: int = Field(default=100, ge=1, le=1000)
+    crossref_connect_timeout_seconds: float = Field(default=5.0, gt=0, le=30)
+    crossref_read_timeout_seconds: float = Field(default=30.0, gt=0, le=120)
+    crossref_initial_lookback_days: int = Field(default=7, ge=1, le=90)
+
+    session_cookie_secure: bool = False
+    session_idle_seconds: int = Field(default=1800, ge=300, le=86400)
+    session_absolute_seconds: int = Field(default=28800, ge=1800, le=604800)
+    pre_session_seconds: int = Field(default=600, ge=60, le=3600)
+
+    @field_validator("crossref_contact_email", mode="before")
+    @classmethod
+    def empty_crossref_email_is_none(cls, value: object) -> object:
+        if isinstance(value, str) and not value.strip():
+            return None
+        return value
+
+    @field_validator("crossref_contact_email")
+    @classmethod
+    def normalize_crossref_email(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        try:
+            return validate_email(value.strip(), check_deliverability=False).normalized
+        except EmailNotValidError as exc:
+            raise ValueError("CROSSREF_CONTACT_EMAIL must be a valid email address") from exc
+
+    @field_validator("crossref_base_url")
+    @classmethod
+    def normalize_crossref_url(cls, value: str) -> str:
+        return value.rstrip("/")
+
+    @model_validator(mode="after")
+    def validate_environment_security(self) -> Self:
+        if self.environment == "production" and not self.session_cookie_secure:
+            raise ValueError("SESSION_COOKIE_SECURE must be true in production")
+        if self.environment == "production" and not self.crossref_base_url.startswith("https://"):
+            raise ValueError("CROSSREF_BASE_URL must use HTTPS in production")
+        return self
+
+    @property
+    def session_cookie_name(self) -> str:
+        return "__Host-paper_daily_session" if self.session_cookie_secure else "paper_daily_session"
+
+    @property
+    def pre_session_cookie_name(self) -> str:
+        return (
+            "__Host-paper_daily_pre_session"
+            if self.session_cookie_secure
+            else "paper_daily_pre_session"
+        )
 
 
 @lru_cache(maxsize=1)

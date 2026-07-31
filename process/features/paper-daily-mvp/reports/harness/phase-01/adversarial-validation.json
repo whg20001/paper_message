@@ -1,0 +1,63 @@
+{
+  "status": "PASS",
+  "scenarios": [
+    {
+      "name": "duplicate-registration-enumeration",
+      "result": "New and existing normalized emails returned the same 202 response and did not auto-login."
+    },
+    {
+      "name": "missing-user-and-wrong-password",
+      "result": "Both use the generic 401 path; missing users execute dummy Argon2 verification."
+    },
+    {
+      "name": "csrf-and-session-fixation",
+      "result": "Unsafe requests require synchronizer tokens; cross-origin logout was rejected; login consumed the pre-session and issued a new authenticated session."
+    },
+    {
+      "name": "credential-stuffing-rate-limit",
+      "result": "Five account attempts were allowed in the configured window and the sixth returned 429."
+    },
+    {
+      "name": "ownership-idor",
+      "result": "A second user could not load the first user's subscription; visible paper queries require a user-bound watch."
+    },
+    {
+      "name": "concurrent-issn-alias-subscriptions",
+      "result": "Print/electronic aliases and two concurrent fixture users converged to one journal and one source watch."
+    },
+    {
+      "name": "idempotent-window-replay",
+      "result": "Live task persisted 12 papers/12 source records/43 authors; immediate replay processed zero and retained the exact counts."
+    },
+    {
+      "name": "crossref-filter-format",
+      "result": "A live validation failure exposed an unsupported trailing Z. Exact request regression now enforces accepted yyyy-MM-ddTHH:mm:ss values and the live request returns 200."
+    },
+    {
+      "name": "worker-outer-transaction-rollback",
+      "result": "A live false-completion was reproduced by integration test. Ending the implicit advisory-lock transaction before AsyncSession work now durably commits rows and checkpoint."
+    },
+    {
+      "name": "crossref-contact-log-disclosure",
+      "result": "The first live worker log exposed mailto through httpx INFO logging. Dependency request logs are now suppressed, redaction is defensive, containers were recreated and current raw/encoded contact scans are zero."
+    },
+    {
+      "name": "crossref-429-403-5xx-timeout-malformed-json",
+      "result": "429 honored Retry-After or exposed no delay for exponential fallback; 403 used a block class; 5xx, timeout and malformed JSON were retryable without retaining response bodies."
+    },
+    {
+      "name": "unexpected-forbidden-crossref-fields",
+      "result": "Abstract, link, resource, reference, nested token/email/authenticated fields and unknown keys were removed before RawPaper; live stored rows contain zero forbidden keys."
+    },
+    {
+      "name": "missing-live-contact",
+      "result": "The real worker returned a redacted non-retryable configuration failure and left checkpoint high-water unchanged before contact setup."
+    },
+    {
+      "name": "migration-replay",
+      "result": "Downgrade restored only the Phase 00 schema and re-upgrade restored Phase 01 with readiness 200."
+    }
+  ],
+  "userAcceptance": "PASS: full live product flow and desktop/mobile behavior explicitly confirmed",
+  "pending": []
+}

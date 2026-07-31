@@ -1,0 +1,70 @@
+{
+  "auditMethod": "STRIDE + OWASP Top 10 + dependency, secret and current-container log scan",
+  "auditedAt": "2026-07-31T22:49:38+08:00",
+  "filesScanned": 78,
+  "summary": {
+    "criticalUnresolved": 0,
+    "highUnresolved": 0,
+    "highResolved": 2,
+    "medium": 1,
+    "low": 2,
+    "info": 3
+  },
+  "blockingFindings": [],
+  "controlsVerified": [
+    "Argon2id password hashing and dummy verification for missing users",
+    "database-backed hashed session tokens with revocation, idle and absolute expiry",
+    "pre-session CSRF and authenticated synchronizer tokens with login rotation",
+    "generic registration/login failures and per-account/per-IP limits",
+    "ownership predicates in subscription and paper queries",
+    "parameterized SQLAlchemy queries and PostgreSQL advisory locks",
+    "Crossref top-level/nested allowlists plus recursive forbidden-key checks",
+    "queue messages contain watch IDs only",
+    "production rejects insecure cookie configuration",
+    "current service logs contain zero raw/encoded contact, unredacted mailto, session, CSRF, authorization or connection-password matches",
+    "Python dependency and source secret scans returned zero findings"
+  ],
+  "resolvedFindings": [
+    {
+      "originalSeverity": "high",
+      "category": "Information Disclosure / OWASP A09",
+      "description": "Celery's INFO-level httpx logger emitted a live Crossref URL containing the configured mailto contact.",
+      "resolution": "Stopped live requests; suppressed httpx/httpcore request logs at the adapter boundary; added mailto and general-email redaction; added regression tests; recreated API/worker/beat containers; repeated live poll and exact current-log scans returned zero matches.",
+      "status": "RESOLVED"
+    },
+    {
+      "originalSeverity": "high",
+      "category": "Integrity / task transaction boundary",
+      "description": "The first live task reported success while an outer advisory-lock transaction rolled back rows and checkpoint on connection exit.",
+      "resolution": "Commit the implicit lock transaction before AsyncSession work and commit unlock; focused integration and real poll/replay now prove durable rows and checkpoint.",
+      "status": "RESOLVED"
+    }
+  ],
+  "findings": [
+    {
+      "severity": "medium",
+      "category": "Denial of Service / OWASP A05",
+      "description": "No global gateway request-body byte cap is configured. Pydantic field lengths bound parsed auth/subscription payloads, but a large raw HTTP body can consume resources before validation.",
+      "disposition": "Deferred to Phase 04 proxy/runtime hardening; not internet-exposed in the approved local Phase 01 boundary."
+    },
+    {
+      "severity": "low",
+      "category": "Repudiation / OWASP A09",
+      "description": "Request IDs and access logs exist, but authentication success/failure events do not yet have a durable structured audit sink.",
+      "disposition": "Deferred to Phase 04 operations/monitoring. Sensitive values must remain excluded."
+    },
+    {
+      "severity": "low",
+      "category": "Dependency reachability",
+      "description": "npm audit reports scanner-high advisories in Next-transitive postcss/sharp and a dev-only brace-expansion advisory.",
+      "disposition": "Contextually mitigated for Phase 01: CSS is trusted build input, no next/image, image upload or remote image processing exists, and brace-expansion is development-only. Track upstream patched Next dependency pins before production release."
+    }
+  ],
+  "dependencyAudit": {
+    "python": "PASS: 51 dependencies, 0 known vulnerabilities",
+    "nodeRaw": "0 critical, 4 high, 1 moderate",
+    "nodeProductionRaw": "0 critical, 3 high, 1 moderate",
+    "nodeReachability": "No affected postcss user-controlled build input and no sharp runtime image-processing route; effective Phase 01 severity low."
+  },
+  "secretScan": "PASS: no private keys, access tokens, JWTs or credential literals found outside explicit test/example material; current service log contact scan is zero"
+}

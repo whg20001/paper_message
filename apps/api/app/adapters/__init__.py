@@ -1,0 +1,1 @@
+"""External bibliographic source adapters."""
