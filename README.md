@@ -2,7 +2,7 @@
 
 面向科研人员的个性化论文日报平台。MVP 只聚合公开书目元数据，不采集或展示摘要、正文、图表及 PDF。
 
-当前实现范围为 **Phase 01：Crossref 核心垂直链路**：数据库会话认证、CSRF、按 ISSN 订阅、共享监控项、可重放 Crossref 增量轮询和当前期刊记录页面。OpenAlex、匹配评分、物化日报与 arXiv 属于后续阶段。
+当前已验证实现范围为 **Phase 01：Crossref 核心垂直链路**：数据库会话认证、CSRF、按 ISSN 订阅、共享监控项、可重放 Crossref 增量轮询和当前期刊记录页面。下一候选为 Phase 02 RESEARCH；OpenAlex、匹配评分、物化日报与 arXiv 尚未实现。
 
 ## Stack
 
@@ -150,6 +150,7 @@ Tasks are named `system.ping`, `source.dispatch_due`, and `source.poll`. `source
 - Architecture: `paper_daily_mvp_architecture.md`
 - Program plan: `process/features/paper-daily-mvp/active/paper_daily_mvp_PROGRAM_PLAN_31-07-26.md`
 - Completed Phase 00: `process/features/paper-daily-mvp/completed/completed_phase_00_foundation_PLAN_31-07-26.md`
-- Current execution plan: `process/features/paper-daily-mvp/active/phase_01_crossref_vertical_slice_PLAN_31-07-26.md`
+- Completed Phase 01: `process/features/paper-daily-mvp/completed/completed_phase_01_crossref_vertical_slice_PLAN_31-07-26.md`
+- Next research plan: `process/features/paper-daily-mvp/active/phase_02_openalex_matching_feeds_PLAN_31-07-26.md`
 - Approach A decision record: `PHASE_01_APPROACH_A_DECISIONS.md`
 - Context router: `process/context/all-context.md`

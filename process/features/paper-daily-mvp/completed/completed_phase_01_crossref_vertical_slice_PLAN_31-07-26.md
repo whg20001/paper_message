@@ -591,15 +591,15 @@ Green does not prove OpenAlex enrichment, domain matching, materialized daily fe
 ## Resume and Execution Handoff
 
 - Read this plan, umbrella, root `PHASE_01_APPROACH_A_DECISIONS.md`, Phase 01 report/harness, completed Phase 00 plan/report, `process/context/all-context.md` and `process/context/tests/all-tests.md`.
-- Exact testing anchor: `process/features/paper-daily-mvp/active/phase_01_crossref_vertical_slice_PLAN_31-07-26.md`.
+- Completed plan archive: `process/features/paper-daily-mvp/completed/completed_phase_01_crossref_vertical_slice_PLAN_31-07-26.md`.
 - Product implementation plus automated, live Crossref and user gates are complete; do not repeat or widen the verified phase.
 - A real monitored `CROSSREF_CONTACT_EMAIL` is configured locally; never commit, echo or copy it into durable artifacts.
 - Controlled live catalog/works/poll and replay completed for ISSN `2475-9066`; 12 papers/12 source records remained stable and forbidden-field scans returned zero.
 - User explicitly confirmed registration/login, subscription, feed/detail/DOI, pause/resume/delete and desktop/mobile behavior on 2026-07-31.
-- Create one logical execution commit, then enter UPDATE PROCESS before Phase 02.
+- Execution commit `e5cd105` is complete; UPDATE PROCESS archived this plan and refreshed durable context before Phase 02.
 
 ## Cursor Plan + RIPER-5 Guidance
 
-Cursor Plan has no unchecked implementation or acceptance item. It must remain constrained to Phase 01 cleanup and must not substitute persistent cursor, full Crossref payload or throughput-first behavior.
+Cursor Plan has no unchecked implementation or acceptance item. Phase 01 is closed; future work must not reopen it to substitute persistent cursor, full Crossref payload or throughput-first behavior.
 
-**Next Step**: Create the logical Phase 01 execution commit, then enter UPDATE PROCESS to archive this verified plan, refresh durable context and prepare Phase 02 research. Do not start Phase 02 before that transition.
+**Next Step**: Enter Phase 02 RESEARCH using `process/features/paper-daily-mvp/active/phase_02_openalex_matching_feeds_PLAN_31-07-26.md`. Re-verify OpenAlex official contracts and pause before any PLAN/EXECUTE transition.

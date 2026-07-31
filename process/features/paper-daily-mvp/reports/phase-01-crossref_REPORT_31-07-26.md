@@ -1,7 +1,7 @@
 # Phase 01 Crossref Vertical Slice — Execution Report
 
 **Date**: 2026-07-31
-**Selected plan**: `process/features/paper-daily-mvp/active/phase_01_crossref_vertical_slice_PLAN_31-07-26.md`
+**Completed plan**: `process/features/paper-daily-mvp/completed/completed_phase_01_crossref_vertical_slice_PLAN_31-07-26.md`
 **Approach**: Approach A — compliance-first and replay-first
 **Closeout state**: ✅ VERIFIED — automated, live Crossref and explicit user product gates pass
 
@@ -9,7 +9,7 @@
 
 Phase 01 product code is implemented across FastAPI, PostgreSQL, Redis, Celery, generated OpenAPI contracts and Next.js. Automated authentication, CSRF, ownership, migration, alias/watch uniqueness, idempotent ingestion, compliance, build, Compose and browser regression gates pass.
 
-A real monitored Crossref contact is configured locally and the controlled catalog/works/poll/replay acceptance passes. The user explicitly confirmed registration/login, subscription, populated feed, paper detail/DOI, pause/resume/delete and desktop/mobile behavior on 2026-07-31. Phase 01 is `✅ VERIFIED` and ready for its execution commit followed by UPDATE PROCESS archival.
+A real monitored Crossref contact is configured locally and the controlled catalog/works/poll/replay acceptance passes. The user explicitly confirmed registration/login, subscription, populated feed, paper detail/DOI, pause/resume/delete and desktop/mobile behavior on 2026-07-31. Phase 01 is `✅ VERIFIED`, committed as `e5cd105` and archived through UPDATE PROCESS.
 
 ## Delivered
 
@@ -174,4 +174,4 @@ The user completed the live flow at `http://127.0.0.1:8080` against ISSN `2475-9
 - pause, resume and delete behavior;
 - desktop and mobile/narrow layout.
 
-Post-confirmation verification found readiness healthy, 12 compliant papers retained, one successful checkpoint with no pending window, zero invalid session hashes, zero forbidden raw metadata and zero current contact/mailto/secret log matches. The selected plan is ready for UPDATE PROCESS archival after its execution commit.
+Post-confirmation verification found readiness healthy, 12 compliant papers retained, one successful checkpoint with no pending window, zero invalid session hashes, zero forbidden raw metadata and zero current contact/mailto/secret log matches. The completed plan is archived; Phase 02 RESEARCH is the next valid state.

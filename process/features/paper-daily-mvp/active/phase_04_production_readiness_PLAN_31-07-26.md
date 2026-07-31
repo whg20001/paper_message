@@ -102,9 +102,9 @@ docs/{deployment,operations,incident-response,source-policy}.md
 
 ### Stage 0 — Pre-Phase Research
 
-- [ ] 读取 Phase 03 report、所有 context 路由、真实部署/日志/任务配置和现有风险证据。
+- [ ] 读取 Phase 03 report、所有 context 路由、真实部署/日志/任务配置，以及 Phase 01 起积累的 security-audit/risk evidence。
 - [ ] 核实 Crossref、OpenAlex、arXiv 当前限流与联系/致谢要求。
-- [ ] 威胁建模：auth/session/CSRF、IDOR、SSRF、XSS、secret/logging、admin retry、容器网络、备份。
+- [ ] 威胁建模：auth/session/CSRF、IDOR、SSRF、XSS、raw request-body exhaustion、secret/sensitive URL logging、admin retry、容器网络、备份。
 - [ ] 盘点宿主机/目标 VPS 假设、域名/TLS、备份保留和磁盘容量；无真实目标时使用隔离 staging profile。
 - [ ] 展示生产差距、风险等级、破坏性操作清单和验证矩阵，暂停等待执行批准。
 
@@ -112,7 +112,8 @@ docs/{deployment,operations,incident-response,source-policy}.md
 
 - [ ] 实现来源独立 token bucket、并发、Retry-After、退避/jitter 和 circuit pause。
 - [ ] 实现可审计 retry_failed 与 stale lock/checkpoint 恢复。
-- [ ] 添加安全结构化日志、request/task correlation ID 和指标。
+- [ ] 添加安全结构化日志、request/task correlation ID 和指标；持久化认证成功/失败审计事件但禁止保存邮箱、密码、token、Cookie、contact 或完整外部请求 URL。
+- [ ] 保留并扩展 `httpx/httpcore` 敏感请求日志抑制回归，覆盖明文/URL-encoded `mailto` 和未来 API key query/header。
 - [ ] 用故障注入验证来源隔离、任务重试和无重复写入。
 
 ### Stage 2 — Admin, Corrections and Compliance UX
@@ -125,7 +126,7 @@ docs/{deployment,operations,incident-response,source-policy}.md
 
 ### Stage 3 — Production Containers and Backup
 
-- [ ] 创建 prod Compose override、TLS 代理、内部网络、资源限制、healthcheck 和 restart policy。
+- [ ] 创建 prod Compose override、TLS 代理、内部网络、资源限制、healthcheck 和 restart policy；在代理/ASGI 边界设置经过验证的全局 request-body 字节上限。
 - [ ] 容器非 root；可行时只读 FS/tmpfs；PostgreSQL/Redis 不映射公网端口。
 - [ ] 创建 Secret 注入说明和启动配置验证；保证示例/镜像/日志无密钥。
 - [ ] 实现每日备份脚本、保留策略、校验和与隔离恢复脚本。
@@ -136,7 +137,7 @@ docs/{deployment,operations,incident-response,source-policy}.md
 - [ ] 在全新隔离环境 build/up/migrate/seed/smoke。
 - [ ] 运行 unit、integration、contract、E2E、accessibility、security 和 compliance suites。
 - [ ] 运行 429/5xx/timeout、worker kill、Redis/Postgres restart、磁盘/备份恢复演练。
-- [ ] 完成 OWASP/STRIDE review 和依赖/镜像扫描，处理 critical/high finding。
+- [ ] 完成 OWASP/STRIDE review 和依赖/镜像扫描，处理 critical/high finding；重新评估并升级/消除 Phase 01 记录的 Next-transitive PostCSS/Sharp 与开发链 brace-expansion 告警。
 - [ ] 完成人工浏览器验收和完整 risk evidence pack。
 
 ## Test Procedure
@@ -201,7 +202,7 @@ FROM subscription_matches GROUP BY 1,2 HAVING count(*) > 1;
 ### Regression Check
 
 - Phase 00：全新 Compose、健康、迁移、契约、system ping。
-- Phase 01：认证/CSRF/ownership、Crossref 共享 watch/幂等/合规。
+- Phase 01：认证/CSRF/ownership、Crossref 共享 watch/幂等/合规、worker 事务持久化、精确 contact/mailto 日志扫描。
 - Phase 02：OpenAlex merge、matcher、preview、时区 feed。
 - Phase 03：arXiv ID/version、preprint badge、relations、attribution。
 

@@ -205,7 +205,7 @@ Green 只证明开发和测试底座可重复、服务能通信、迁移/契约�
 - 本计划已完成验证，并在 Phase 00 执行提交后通过 UPDATE PROCESS 归档。
 - 执行事实与偏差见 `process/features/paper-daily-mvp/reports/phase-00-foundation_REPORT_31-07-26.md`。
 - 本文件仅作为历史 execute anchor，不得再次用于执行。
-- 后续候选是 `process/features/paper-daily-mvp/active/phase_01_crossref_vertical_slice_PLAN_31-07-26.md`，必须从独立 RESEARCH 开始。
+- Phase 01 后续已完成并归档至 `process/features/paper-daily-mvp/completed/completed_phase_01_crossref_vertical_slice_PLAN_31-07-26.md`。
 
 ## Cursor Plan + RIPER-5 Guidance
 

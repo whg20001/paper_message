@@ -4,7 +4,7 @@
 **Phase**: Phase 01 — Crossref core vertical slice
 **Decision date**: 2026-07-31
 **Status**: Accepted
-**Selected plan**: `process/features/paper-daily-mvp/active/phase_01_crossref_vertical_slice_PLAN_31-07-26.md`
+**Completed plan**: `process/features/paper-daily-mvp/completed/completed_phase_01_crossref_vertical_slice_PLAN_31-07-26.md`
 
 ## Decision
 

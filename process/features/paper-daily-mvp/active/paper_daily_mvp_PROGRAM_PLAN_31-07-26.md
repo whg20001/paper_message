@@ -134,7 +134,7 @@ Browser -> Next.js -> FastAPI -> PostgreSQL
 | 顺序 | 阶段计划 | 状态 | 依赖 | Green check 证明 |
 |---|---|---|---|---|
 | 00 | `process/features/paper-daily-mvp/completed/completed_phase_00_foundation_PLAN_31-07-26.md` | ✅ VERIFIED | 无 | 自动化、runtime、故障注入与用户手工验收全部通过 |
-| 01 | `phase_01_crossref_vertical_slice_PLAN_31-07-26.md` | ⏳ PLANNED | Phase 00 | 用户可订阅 ISSN，Crossref 增量记录幂等入库并在 UI 展示 |
+| 01 | `process/features/paper-daily-mvp/completed/completed_phase_01_crossref_vertical_slice_PLAN_31-07-26.md` | ✅ VERIFIED | Phase 00 | 用户可订阅 ISSN，Crossref 增量记录幂等入库并在 UI 展示 |
 | 02 | `phase_02_openalex_matching_feeds_PLAN_31-07-26.md` | ⏳ PLANNED | Phase 01 | OpenAlex 增强、可解释匹配、预览和日报端到端成立 |
 | 03 | `phase_03_arxiv_preprints_PLAN_31-07-26.md` | ⏳ PLANNED | Phase 02 | arXiv 分类发现、预印本身份和关系模型成立且不误标正式发表 |
 | 04 | `phase_04_production_readiness_PLAN_31-07-26.md` | ⏳ PLANNED | Phase 03 | 限流恢复、管理、合规、安全、备份和生产部署达到上线门槛 |
@@ -260,11 +260,11 @@ Program 完成前汇总：测试命令与结果、SQL 查询摘要、Playwright 
 1. 先读本文件、`paper_daily_mvp_architecture.md` 和唯一选定的阶段计划。
 2. Phase 00 已验证并归档；先读 `process/features/paper-daily-mvp/reports/phase-00-foundation_REPORT_31-07-26.md`，随后读 `process/context/all-context.md` 及其路由到的深层文档。
 3. Phase 00 历史计划位于 `process/features/paper-daily-mvp/completed/completed_phase_00_foundation_PLAN_31-07-26.md`，不得再次作为 execute anchor。
-4. Phase 01 已按 Approach A 完成产品实现、自动化验证、真实 Crossref 验证和用户验收；当前清理锚点仍是 `process/features/paper-daily-mvp/active/phase_01_crossref_vertical_slice_PLAN_31-07-26.md`。
-5. Phase 01 当前为 `✅ VERIFIED`：静态、单元、集成、迁移、契约、Compose、E2E、合规、安全、真实 Crossref catalog/poll/replay 及用户完整 UI 确认全部通过。
+4. Phase 01 已按 Approach A 完成产品实现、自动化验证、真实 Crossref 验证和用户验收；执行提交为 `e5cd105`，归档计划位于 `process/features/paper-daily-mvp/completed/completed_phase_01_crossref_vertical_slice_PLAN_31-07-26.md`。
+5. Phase 02 是唯一下一阶段候选：`process/features/paper-daily-mvp/active/phase_02_openalex_matching_feeds_PLAN_31-07-26.md`。必须从 Stage 0 RESEARCH 开始，当前没有 EXECUTE 批准。
 
 ## Cursor Plan + RIPER-5 Guidance
 
-Cursor Plan 按单个阶段计划的 checklist 执行，完成验证前不得切换阶段。Phase 00 已完成 inter-phase UPDATE PROCESS，Program 现在处于 Phase 01 执行提交与 UPDATE PROCESS 检查点。
+Cursor Plan 按单个阶段计划的 checklist 执行，完成验证前不得切换阶段。Phase 00–01 已完成 inter-phase UPDATE PROCESS，Program 现在处于 Phase 02 RESEARCH 入口检查点。
 
-**Next Step**：提交 Phase 01 已验证执行改动，然后进入 UPDATE PROCESS 归档阶段计划、刷新 durable context 并准备 Phase 02 RESEARCH；不得直接开始 Phase 02 实现。
+**Next Step**：进入 Phase 02 RESEARCH，重新核实 OpenAlex 当前官方契约、认证/配额、字段边界、cursor、时间过滤与多来源 merge；展示研究结论并暂停，不得直接执行。

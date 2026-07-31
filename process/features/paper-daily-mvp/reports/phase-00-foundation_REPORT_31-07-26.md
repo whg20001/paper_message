@@ -129,4 +129,4 @@ On 2026-07-31 the user opened `http://127.0.0.1:8080` and explicitly replied `é¡
 
 ## Next Valid State
 
-Phase 00 is committed and archived. The next candidate is `process/features/paper-daily-mvp/active/phase_01_crossref_vertical_slice_PLAN_31-07-26.md`; enter its RESEARCH stage and do not start implementation before research approval and a new explicit EXECUTE transition.
+Phase 00 is committed and archived. Phase 01 subsequently completed and is archived at `process/features/paper-daily-mvp/completed/completed_phase_01_crossref_vertical_slice_PLAN_31-07-26.md`; its report remains under the feature `reports/` directory.

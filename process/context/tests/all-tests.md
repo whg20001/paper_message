@@ -2,19 +2,22 @@
 
 ## Scope
 
-Authoritative runner and command map for the Paper Daily monorepo. Read this file before changing tests, CI, Docker health checks, migrations, or generated API contracts.
+Authoritative runner and command map for the Paper Daily monorepo after verified Phase 01. Read this file before changing tests, external-source behavior, CI, Docker health checks, migrations, sessions or generated API contracts.
 
 ## Prerequisites
 
 ```bash
 source "$HOME/.nvm/nvm.sh"
 nvm use
-cp .env.example .env   # first run only; replace the local password placeholder
+cp .env.example .env   # first run only
+# Replace local password placeholders and keep DATABASE_URL consistent.
+# Live Crossref additionally requires a real monitored CROSSREF_CONTACT_EMAIL.
+chmod 600 .env
 pnpm install --frozen-lockfile
 uv sync --project apps/api --all-groups --frozen
 ```
 
-Never commit `.env`. All Docker tests use the isolated Compose project `paper-daily-mvp`.
+Never commit, echo or paste `.env`. All Docker tests use the isolated Compose project `paper-daily-mvp`. Do not stop or reuse unrelated Docker projects.
 
 ## Runner Map
 
@@ -22,15 +25,16 @@ Never commit `.env`. All Docker tests use the isolated Compose project `paper-da
 |---|---|---|
 | Web unit/component | Vitest + Testing Library + jsdom | `apps/web/tests/unit/` |
 | Browser E2E | Playwright Chromium | `apps/web/tests/e2e/` |
-| API unit | Pytest | `apps/api/tests/unit/` |
+| API unit/contract | Pytest | `apps/api/tests/unit/`, `apps/api/tests/contract/` |
 | API integration | Pytest inside API development image | `apps/api/tests/integration/` |
 | Python lint/format | Ruff | `apps/api/` |
 | Python types | Mypy strict | `apps/api/app/`, `apps/api/tests/` |
 | TypeScript lint | ESLint | `apps/web/` |
 | TypeScript types | `tsc --noEmit` | `apps/web/`, `packages/api-client/` |
 | Contract drift | FastAPI OpenAPI + openapi-typescript + diff | `scripts/check-openapi.sh` |
+| Runtime | Docker Compose + Caddy | `infra/docker-compose.yml` |
 
-## Quick Commands
+## Static and Unit Gate
 
 ```bash
 pnpm lint
@@ -41,41 +45,178 @@ pnpm openapi:check
 pnpm build
 ```
 
-All six must pass before container/E2E validation.
+All six must pass before container/E2E validation. The Phase 01 verified baseline had 4 Web tests, 18 API unit/contract tests and 5 API integration tests; counts may increase, so pass/fail and coverage of required behavior matter more than preserving exact counts.
 
 ## Container Integration
 
 ```bash
 pnpm compose:up
 pnpm api:test:integration
+pnpm test:e2e --grep @crossref
 pnpm test:e2e --grep @foundation
 pnpm compose:ps
 ```
 
-Foundation E2E expects `http://127.0.0.1:8080`. Install the matching browser once with:
+Both E2E tags use `http://127.0.0.1:8080` through Caddy. Base Compose must show seven running services and publish only Caddy on loopback 8080.
+
+Install the matching browser once with:
 
 ```bash
 pnpm --filter @paper-daily/web exec playwright install chromium
 ```
 
+### Browser Coverage
+
+- `@foundation`: landing page and ready-platform regression.
+- `@crossref`: register, explicit login, protected subscription dashboard, session persistence, logout and post-logout redirect.
+- Subscription catalog/feed/detail/pause/resume/delete and desktop/mobile behavior require component/integration coverage plus explicit user acceptance until a broader live browser fixture is added.
+
+Example-domain account emails are test fixtures only. They must never be used as `CROSSREF_CONTACT_EMAIL` for a live request.
+
 ## Migration Verification
 
-Run only against the local `paper-daily-mvp` database:
+Run destructive migration tests only against the isolated local `paper-daily-mvp` database. They delete Phase 01 data and sessions.
+
+Phase boundary round-trip:
 
 ```bash
-docker compose --env-file .env -f infra/docker-compose.yml exec api alembic current
-docker compose --env-file .env -f infra/docker-compose.yml exec api alembic downgrade base
+docker compose --env-file .env -f infra/docker-compose.yml exec api alembic check
+docker compose --env-file .env -f infra/docker-compose.yml exec api alembic downgrade 20260731_0001
 docker compose --env-file .env -f infra/docker-compose.yml exec api alembic upgrade head
 ```
 
-Never run downgrade commands against shared or production databases. After the round trip, verify `/health/ready` and the `users`, `user_sessions`, and `alembic_version` tables.
+Pass conditions:
+
+- downgrade leaves the Phase 00 `users`, `user_sessions` and `alembic_version` schema;
+- re-upgrade reaches `20260731_0002 (head)`;
+- `/health/ready` returns 200 afterward;
+- `alembic check` reports no new operations.
+
+Use `downgrade base` only for a deliberately disposable empty-environment test. Never downgrade shared or production databases.
+
+## Phase 01 Data Verification
+
+Required zero-row duplicate checks:
+
+```sql
+SELECT source_platform, watch_type, condition_key, count(*)
+FROM source_watches GROUP BY 1,2,3 HAVING count(*) > 1;
+
+SELECT issn, count(*) FROM journal_issns GROUP BY issn HAVING count(*) > 1;
+
+SELECT doi, count(*) FROM papers
+WHERE doi IS NOT NULL GROUP BY doi HAVING count(*) > 1;
+
+SELECT source_platform, source_record_id, count(*)
+FROM paper_source_records GROUP BY 1,2 HAVING count(*) > 1;
+
+SELECT paper_id, author_order, count(*)
+FROM paper_authors GROUP BY 1,2 HAVING count(*) > 1;
+```
+
+Additional assertions:
+
+- no database column contains `cursor`;
+- failed/retryable windows leave high-water unchanged and retain the fixed pending end;
+- completed windows clear pending end and advance high-water once;
+- replay leaves paper/source/author/keyword counts stable;
+- revoked/idle/absolute-expired sessions cannot authenticate;
+- stored session/CSRF hashes are 64-character SHA-256 hex values;
+- deleting the final subscription disables the orphan watch but preserves checkpoint/public papers.
+
+## Source Task Transaction Test
+
+Service-level upsert tests are insufficient. Every source task implementation must exercise the actual `_poll_source` boundary:
+
+1. acquire the PostgreSQL session advisory lock;
+2. end the implicit lock-query transaction;
+3. bind/use `AsyncSession` for page commits;
+4. complete the checkpoint;
+5. release and commit the advisory unlock;
+6. open a fresh session and assert rows/checkpoint survived connection exit.
+
+The regression is `test_poll_source_commits_rows_and_checkpoint`. It exists because a real task once returned `completed` while the outer connection rolled back every row and checkpoint change.
+
+For Phase 02, extend this exact boundary test before claiming an OpenAlex worker path is durable.
+
+## Crossref Contract and Sanitizer Tests
+
+Required fixture coverage:
+
+- ISSN modulus-11 and DOI normalization;
+- exact update-date filter string `yyyy-MM-ddTHH:mm:ss` without trailing `Z`;
+- cursor stays task-local;
+- top-level/nested allowlists remove abstract, body, full text, PDF, link, resource, reference, token, Cookie, authorization and email fields;
+- missing/invalid DOI/title, missing authors and partial dates;
+- 429 with/without `Retry-After`, 403, 5xx, timeout and malformed JSON;
+- no upstream response body appears in safe error messages.
+
+Do not let permissive mocks hide exact external parameter grammar. Mock handlers should inspect filter/select/cursor values, not only return success.
+
+## Controlled Live Crossref Acceptance
+
+Live requests are not part of the default automated suite. They require explicit approval and all of:
+
+1. local `.env` has a real monitored `CROSSREF_CONTACT_EMAIL`;
+2. example/reserved contact domains are rejected;
+3. use one known low-volume ISSN and a bounded update window;
+4. call through `CrossrefClient`, preserving the global single-flight lock and response-header pacing;
+5. never print the request URL, User-Agent, contact or raw response body;
+6. report only safe status/header summaries and sanitized item counts;
+7. dispatch one real `source.poll`, inspect durable rows/checkpoint in a new database session, then replay;
+8. require stable replay counts and zero forbidden metadata;
+9. scan current service logs for the exact raw and URL-encoded contact without printing either value.
+
+Phase 01 reference evidence used ISSN `2475-9066`: the first poll persisted 12 papers/12 source records/43 authors and replay added zero. Treat those counts as historical evidence, not a permanent API expectation.
+
+## Compliance Verification
+
+Scan selected JSONB, API responses, task arguments/results and current service logs for prohibited data:
+
+```text
+abstract|full_text|body|pdf|figure|table|cookie|authorization|token|resource|link|reference|email
+```
+
+Interpret code/test literals separately from persisted/runtime data. Production/live database and API output must have zero prohibited keys. Generated DOI official links are allowed; upstream `link`/`resource` fields are not.
+
+Current logs must also have zero matches for:
+
+- the exact contact value and its `%40` encoded form;
+- unredacted `mailto` query/user-agent material;
+- session/CSRF Cookie values;
+- authorization values;
+- database URLs containing a password.
+
+Do not print matching sensitive lines while scanning. Emit counts only. `httpx` and `httpcore` effective levels must remain at WARNING or higher before external calls.
+
+## Authentication and Ownership Matrix
+
+Required behavior:
+
+| Scenario | Expected result |
+|---|---|
+| New vs existing normalized registration email | Same 202 response class; no auto-login |
+| Missing user vs wrong password | Same 401/message and dummy Argon2 path |
+| Missing/invalid CSRF | 403 and no mutation |
+| Pre-session reused after login | Rejected; authenticated session is new |
+| Revoked/idle/absolute-expired session | 401 and cookie expiry |
+| Sixth account login attempt in window | 429 after five allowed failures |
+| Other user's subscription/paper | 404 |
+| Production with insecure Cookie config | Startup/config validation fails |
+
+Cross-origin state changes must fail. Ownership checks belong inside repository query predicates, not only route code.
 
 ## Error-Path Checks
 
-- Stop only `paper-daily-mvp-postgres-1`: liveness stays 200; readiness becomes 503 with database unavailable.
-- Stop only `paper-daily-mvp-redis-1`: liveness stays 200; readiness becomes 503 with Redis unavailable.
+- Stop only the Paper Daily PostgreSQL service: liveness remains 200; readiness becomes 503.
+- Stop only the Paper Daily Redis service: liveness remains 200; readiness becomes 503.
 - Restore each dependency and require readiness 200 before continuing.
-- Missing required environment variables must fail through `python -m app.validate_config` without displaying values.
+- Missing required environment variables fail through `python -m app.validate_config` without displaying values.
+- Missing Crossref contact returns safe `crossref_configuration`, performs no live call and does not advance high-water.
+- 403 disables only the affected watch; retryable failures preserve checkpoint progress.
+- Concurrent tasks for one watch allow one advisory-lock owner and one zero-HTTP exit.
+
+Never stop or rename unrelated Docker containers.
 
 ## Contract Updates
 
@@ -87,7 +228,7 @@ pnpm openapi:check
 pnpm typecheck
 ```
 
-Commit both `packages/api-client/openapi/openapi.json` and `packages/api-client/src/schema.d.ts` with the API change.
+Commit both generated OpenAPI JSON and TypeScript declarations with the API change. OpenAPI schemas must not expose forbidden metadata fields.
 
 ## Debugging
 
@@ -96,4 +237,12 @@ docker compose --env-file .env -f infra/docker-compose.yml logs --tail 200 api w
 pnpm --filter @paper-daily/web test:e2e -- --trace on
 ```
 
-Do not paste `.env`, database URLs containing passwords, authentication headers, or cookies into reports. Playwright artifacts live in ignored `test-results/` and `playwright-report/` directories.
+Before displaying logs, consider whether an external client can log a full URL containing `mailto`, API keys or other identity. Prefer count-only scans and logger-level assertions. Never paste `.env`, database URLs containing passwords, authentication headers, cookies, contact emails or raw external payloads into reports.
+
+Playwright artifacts live in ignored `test-results/` and `playwright-report/` directories.
+
+## Phase Regression Routing
+
+- Phase 00 regression: readiness, foundation E2E, migration baseline and `system.ping`.
+- Phase 01 regression: auth/CSRF/ownership, shared watch, exact Crossref request format, sanitizer, actual worker transaction persistence, replay and contact-log scan.
+- Phase 02 must run both Phase 00 and the narrow Phase 01 regression before verification.

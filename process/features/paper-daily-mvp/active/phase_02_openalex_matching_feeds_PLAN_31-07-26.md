@@ -59,11 +59,11 @@ apps/api/tests/{unit,integration,contract}/...
 ### Frontend
 
 ```text
-apps/web/app/(dashboard)/subscriptions/{new,[id]}/...
-apps/web/app/(dashboard)/feeds/{page,[date]}/...
-apps/web/components/subscriptions/...
-apps/web/components/feeds/...
-apps/web/components/papers/source-provenance.tsx
+apps/web/src/app/(dashboard)/subscriptions/{new,[id]}/...
+apps/web/src/app/(dashboard)/feeds/{page,[date]}/...
+apps/web/src/components/subscriptions/...
+apps/web/src/components/feeds/...
+apps/web/src/components/papers/source-provenance.tsx
 packages/api-client/...
 ```
 
@@ -102,19 +102,21 @@ OpenAlex evidence 仍进入 `paper_source_records`；不得在 `papers` 中保�
 
 ### Stage 0 — Pre-Phase Research
 
-- [ ] 读取 Phase 01 report、真实论文 schema、ingestion service 和 OpenAPI 约定。
-- [ ] 核实 OpenAlex 当前认证、免费额度、cursor、filter、select、Source/Topic/Keyword 字段和 DOI 格式。
+- [ ] 读取已归档 Phase 01 plan、Phase 01 report/security evidence、真实论文 schema、ingestion service、`source.poll` 事务测试和 OpenAPI 约定。
+- [ ] 核实 OpenAlex 当前认证、免费额度、cursor、filter、select、Source/Topic/Keyword 字段、DOI 和时间过滤格式；不得复用未经验证的 Crossref 参数语法。
 - [ ] 使用真实脱敏样本评估 ISSN/Source ID 映射、deleted/updated work 和缺失 DOI。
+- [ ] 评审每来源 checkpoint/cursor 语义、session advisory lock 的事务边界，以及包含 API key/contact/query identity 的 HTTP 日志策略。
 - [ ] 评审匹配 Unicode、短语边界、时区/DST 和历史重算策略。
-- [ ] 展示发现和必要计划修订，暂停等待执行批准。
+- [ ] 展示发现、Phase 01 回归矩阵和必要计划修订，暂停等待执行批准。
 
 ### Stage 1 — OpenAlex Adapter and Enrichment
 
-- [ ] 实现 OpenAlex API key 配置、来源独立限流、批量过滤、cursor 和 checkpoint。
-- [ ] 建立脱敏 fixtures，覆盖 DOI/无 DOI、多 topic、分页、429、deleted work。
+- [ ] 实现 OpenAlex API key 配置、来源独立限流、批量过滤、source-specific cursor/checkpoint；持久状态不得盲目复用 Crossref cursor/时间格式。
+- [ ] 建立脱敏 fixtures，覆盖 DOI/无 DOI、多 topic、分页、429、deleted work 和精确请求参数格式。
 - [ ] 实现 OpenAlex sanitizer/normalizer 与证据写入。
 - [ ] 按字段优先级 merge，不改变稳定 paper ID/DOI；记录冲突而非静默覆盖。
-- [ ] 注册 OpenAlex `source.poll`/`paper.enrich` 任务。
+- [ ] 注册 OpenAlex `source.poll`/`paper.enrich` 任务，并用真实 `_poll_source` 集成测试证明 advisory lock、page commit 和 checkpoint 在 worker 事务边界内持久化。
+- [ ] 验证 `httpx/httpcore` 不记录 API key、contact 或完整敏感 query URL。
 
 ### Stage 2 — Subscription Filters and Matcher
 
@@ -192,7 +194,7 @@ WHERE p.doi IS NOT NULL GROUP BY 1,2 ORDER BY 1;
 ### Regression Check
 
 - Phase 00：健康检查、空库迁移、foundation smoke。
-- Phase 01：登录/CSRF/ownership、同 ISSN 共享 watch、Crossref 幂等 fixture、禁存内容扫描。
+- Phase 01：登录/CSRF/ownership、同 ISSN 共享 watch、Crossref 幂等 fixture、真实 worker 事务持久化、日期过滤格式及 contact/mailto 日志扫描。
 
 ## Acceptance Criteria
 
@@ -220,13 +222,13 @@ Green 证明 Crossref + OpenAlex 多来源证据合并、规则匹配、预览�
 
 ## Resume and Execution Handoff
 
-- 先读 umbrella、本文件、Phase 01 report、`process/context/all-context.md` 及其数据/测试路由。
-- Phase 01 必须已验证并完成 UPDATE PROCESS。
-- 唯一 execute anchor：本文件。
+- 先读 umbrella、本文件、归档 Phase 01 plan、Phase 01 report/security evidence、`process/context/all-context.md` 及其数据/测试路由。
+- Phase 01 已验证并归档于 `process/features/paper-daily-mvp/completed/completed_phase_01_crossref_vertical_slice_PLAN_31-07-26.md`；执行提交为 `e5cd105`。
+- 当前只允许 Stage 0 RESEARCH；后续唯一 execute anchor 才是本文件，且仍需新的明确 EXECUTE 批准。
 - 完成后先提交实现和 UPDATE PROCESS，再选择 `phase_03_arxiv_preprints_PLAN_31-07-26.md`。
 
 ## Cursor Plan + RIPER-5 Guidance
 
 Stage 0 必须重新验证 OpenAlex 当前官方契约并暂停。不得在本阶段实现 arXiv。
 
-**Next Step**：等待 Phase 01 完成；届时进入本阶段 RESEARCH，获批后再 `ENTER EXECUTE MODE`。
+**Next Step**：进入本阶段 RESEARCH，核实 OpenAlex 官方契约与 Phase 01 后真实代码边界；展示研究结论并暂停，获批后才可进入 PLAN/EXECUTE。
