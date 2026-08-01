@@ -1,0 +1,29 @@
+{
+  "phase": "phase-02-openalex-matching-feeds",
+  "validatedAt": "2026-08-01T11:00:22+08:00",
+  "status": "PASS_AUTOMATED_LIVE_AND_USER",
+  "scenarios": [
+    {"scenario": "OpenAlex key absent", "result": "PASS", "evidence": "Fails before network request with safe non-retryable configuration error."},
+    {"scenario": "Plan-upgrade 429 versus quota 429", "result": "PASS", "evidence": "Plan requirement is non-retryable; quota reset is converted from epoch/delta and bounded to 24 hours."},
+    {"scenario": "Merged-entity redirect", "result": "PASS", "evidence": "One approved same-host HTTPS redirect succeeds; an unapproved port is rejected."},
+    {"scenario": "Nested forbidden upstream fields", "result": "PASS", "evidence": "Abstract, locations/PDF, raw author/affiliation and non-allowlisted institution data are removed before normalization."},
+    {"scenario": "No DOI OpenAlex Work", "result": "PASS", "evidence": "Stable OpenAlex identifier, generated openalex.org link, detail response and browser rendering pass."},
+    {"scenario": "Late DOI joins two Papers", "result": "PASS", "evidence": "Deterministic DOI survivor, alias creation, source-record move and one canonical Paper verified in PostgreSQL."},
+    {"scenario": "Crossref replay after OpenAlex enrichment", "result": "PASS", "evidence": "Repeated Crossref source-specific replacement preserves OpenAlex author and keyword rows."},
+    {"scenario": "Matcher AI token versus said", "result": "PASS", "evidence": "Unicode token equality rejects substring false positive."},
+    {"scenario": "CJK and exclusion precedence", "result": "PASS", "evidence": "NFKC/CJK substring matches and any exclusion suppresses the result."},
+    {"scenario": "100+ authors and partial taxonomy", "result": "PASS", "evidence": "Authors cap at 100 and incomplete hierarchy is discarded; missing title is rejected."},
+    {"scenario": "Preview CSRF and cross-origin request", "result": "PASS", "evidence": "Missing token and attacker origin return 403; authenticated same-origin preview succeeds."},
+    {"scenario": "Cross-user subscription/records/feed access", "result": "PASS", "evidence": "All inaccessible resources return 404 and browser fixture shows no paper leak."},
+    {"scenario": "Concurrent feed replay", "result": "PASS", "evidence": "Two materializers serialize with advisory lock and retain one paper/rank per feed."},
+    {"scenario": "Same Paper across subscriptions", "result": "PASS", "evidence": "Aggregate feed returns one Paper with two bounded subscription match snapshots."},
+    {"scenario": "Latest feed with historical rows present", "result": "PASS", "evidence": "Latest selects the newest date per subscription and excludes older snapshots."},
+    {"scenario": "DST zones", "result": "PASS", "evidence": "UTC, Asia/Shanghai, America/New_York and Europe/Berlin use instant-to-local-date conversion only."},
+    {"scenario": "Mobile asymmetric layout", "result": "PASS", "evidence": "390x844 fixture has no horizontal overflow and preserves feed controls/evidence."},
+    {"scenario": "Controlled live JOSS bootstrap and immediate replay", "result": "PASS", "evidence": "Bootstrap processed 100 records on one page and replay processed 9 recent records on one page; rows remained 101/101/101 records/identifiers/papers with zero duplicates or forbidden metadata."},
+    {"scenario": "Live credential and query leakage", "result": "PASS", "evidence": "Exact raw/encoded key/contact/password and API-key/mailto/cookie/auth/CSRF/full-query scans all returned zero."},
+    {"scenario": "Destructive integration command targets runtime database", "result": "PASS", "evidence": "Legacy runtime-target invocation fails before test bodies; isolated runner passes all 8 tests against paper_daily_test while runtime users/papers/source-record counts remain unchanged."},
+    {"scenario": "Desktop/mobile journal-first product acceptance", "result": "PASS", "evidence": "User explicitly confirmed the subscription, preview and feed experience on both desktop and mobile; post-user state has one ready subscription and one ready 20-item feed."}
+  ],
+  "notExecuted": []
+}

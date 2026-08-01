@@ -602,4 +602,4 @@ Green does not prove OpenAlex enrichment, domain matching, materialized daily fe
 
 Cursor Plan has no unchecked implementation or acceptance item. Phase 01 is closed; future work must not reopen it to substitute persistent cursor, full Crossref payload or throughput-first behavior.
 
-**Next Step**: Enter Phase 02 RESEARCH using `process/features/paper-daily-mvp/active/phase_02_openalex_matching_feeds_PLAN_31-07-26.md`. Re-verify OpenAlex official contracts and pause before any PLAN/EXECUTE transition.
+**Historical Next Step**: Phase 02 RESEARCH/EXECUTE is now complete and archived at `process/features/paper-daily-mvp/completed/completed_phase_02_openalex_matching_feeds_PLAN_31-07-26.md`. Current work routes to Phase 03 RESEARCH through the umbrella plan.

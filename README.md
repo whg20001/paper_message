@@ -2,7 +2,7 @@
 
 面向科研人员的个性化论文日报平台。MVP 只聚合公开书目元数据，不采集或展示摘要、正文、图表及 PDF。
 
-当前已验证实现范围为 **Phase 01：Crossref 核心垂直链路**：数据库会话认证、CSRF、按 ISSN 订阅、共享监控项、可重放 Crossref 增量轮询和当前期刊记录页面。下一候选为 Phase 02 RESEARCH；OpenAlex、匹配评分、物化日报与 arXiv 尚未实现。
+当前已验证实现范围为 **Phase 02：OpenAlex 增强、可解释匹配与物化日报**：数据库会话认证、CSRF、期刊名称/ISSN 入口、OpenAlex taxonomy、匹配预览、Crossref/OpenAlex 证据合并，以及今日/历史日报。下一候选为 Phase 03 RESEARCH；arXiv/预印本关系和生产上线加固尚未实现。
 
 ## Stack
 
@@ -37,7 +37,8 @@ docker compose version
 cp .env.example .env
 # Replace POSTGRES_PASSWORD and the matching password inside DATABASE_URL.
 # Before live Crossref use, set CROSSREF_CONTACT_EMAIL to a real monitored address.
-# Example-domain addresses are accepted by fixtures only and rejected for live calls.
+# Before live OpenAlex use, set OPENALEX_API_KEY locally.
+# Example-domain contacts and fixture keys must never be used for live calls.
 chmod 600 .env
 
 pnpm install --frozen-lockfile
@@ -91,8 +92,10 @@ pnpm test
 pnpm api:test
 pnpm openapi:check
 pnpm build
-pnpm api:test:integration
+pnpm api:test:integration   # guarded paper_daily_test + Redis 3/4/5
 pnpm test:e2e --grep @crossref
+pnpm test:e2e --grep @matching
+pnpm test:e2e --grep @feeds
 pnpm test:e2e --grep @foundation
 ```
 
@@ -132,7 +135,7 @@ docker compose --env-file .env -f infra/docker-compose.yml exec worker \
   celery -A app.tasks.celery_app:celery_app inspect ping
 ```
 
-Tasks are named `system.ping`, `source.dispatch_due`, and `source.poll`. `source.poll` carries only a watch ID, uses late acknowledgement and replays a fixed update-time window after failures. Redis databases are separated: broker `/0`, result backend `/1`, application pre-session/rate/pacing state `/2`.
+Tasks include `system.ping`, `source.dispatch_due`, `source.poll`, `paper.match`, `subscription.match`, `feed.materialize_due`, and `feed.materialize`. Source/feed tasks use late acknowledgement and idempotent database paths. Runtime Redis databases are broker `/0`, result backend `/1`, application/session/rate/preview/source state `/2`; API integration tests use isolated `/3`, `/4`, `/5`.
 
 ## Security and Compliance Defaults
 
@@ -141,7 +144,7 @@ Tasks are named `system.ping`, `source.dispatch_due`, and `source.poll`. `source
 - API logs are JSON-formatted and redact common secret patterns.
 - Database and Redis are not published to the host by the base Compose file.
 - The application boundary forbids abstracts, full text, PDF data and authentication material.
-- Crossref work requests use an explicit field projection plus recursive sanitizer; public links are generated from normalized DOI values.
+- Crossref/OpenAlex requests use explicit projections plus nested sanitizers; public links are generated only from normalized DOI or validated OpenAlex IDs.
 - Local HTTP explicitly uses `SESSION_COOKIE_SECURE=false`; production refuses that value and requires HTTPS cookie configuration.
 - Container images and application dependencies are lockfile/digest pinned.
 
@@ -151,6 +154,7 @@ Tasks are named `system.ping`, `source.dispatch_due`, and `source.poll`. `source
 - Program plan: `process/features/paper-daily-mvp/active/paper_daily_mvp_PROGRAM_PLAN_31-07-26.md`
 - Completed Phase 00: `process/features/paper-daily-mvp/completed/completed_phase_00_foundation_PLAN_31-07-26.md`
 - Completed Phase 01: `process/features/paper-daily-mvp/completed/completed_phase_01_crossref_vertical_slice_PLAN_31-07-26.md`
-- Next research plan: `process/features/paper-daily-mvp/active/phase_02_openalex_matching_feeds_PLAN_31-07-26.md`
+- Completed Phase 02: `process/features/paper-daily-mvp/completed/completed_phase_02_openalex_matching_feeds_PLAN_31-07-26.md`
+- Next research plan: `process/features/paper-daily-mvp/active/phase_03_arxiv_preprints_PLAN_31-07-26.md`
 - Approach A decision record: `PHASE_01_APPROACH_A_DECISIONS.md`
 - Context router: `process/context/all-context.md`

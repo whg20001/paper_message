@@ -1,6 +1,7 @@
 # Phase 03：arXiv 发现与预印本关系
 
 **Date**: 2026-07-31
+**Last revised**: 2026-08-01 after verified Phase 02
 **Complexity**: COMPLEX — Phase Program Stage 03
 **Status**: ⏳ PLANNED
 **Parent**: `paper_daily_mvp_PROGRAM_PLAN_31-07-26.md`
@@ -9,13 +10,14 @@
 
 ## Overview
 
-接入 arXiv 官方 API/OAI-PMH 允许的机器访问方式，支持按分类发现预印本、arXiv ID 幂等、版本日期与分类匹配，并以关系而非覆盖/删除方式关联正式 DOI 论文。UI 必须明确标记“预印本”并显示 arXiv 来源致谢。
+先重新研究 arXiv 发现如何融入已验证的期刊优先产品：独立预印本发现入口、期刊 taxonomy 到 arXiv category 的映射，或其他来源隐藏方案均需在 RESEARCH/INNOVATE 后选择，不能预设普通用户直接选择数据平台。获批后再通过 arXiv 官方 API/OAI-PMH 允许的机器访问方式发现预印本，保证 arXiv ID/version 幂等，并以关系而非覆盖/删除方式关联正式 DOI 论文。UI 必须明确标记“预印本”并显示 arXiv 来源致谢。
 
 ## Context and Goals
 
 ### Objective
 
-- 用户可选择 arXiv 平台和分类。
+- RESEARCH/INNOVATE 明确 arXiv 与期刊优先 UX 的产品入口；普通用户不得被迫理解 Crossref/OpenAlex/arXiv 平台差异。
+- 若获批方案包含分类选择，用户选择的是预印本研究范围而非底层数据源开关。
 - 全局 category watch 增量发现题目、作者、分类、首次提交/更新时间和可选 DOI。
 - arXiv 记录进入既有 matcher/feed，不被错误标记为正式发表。
 - DOI 对应的期刊版本与预印本保持独立身份并建立 `PUBLISHED_AS` 候选/确认关系。
@@ -32,7 +34,7 @@
 
 ## Architecture Decisions
 
-1. **Access path**：阶段研究依据当前条款在官方 API 与 OAI-PMH 中选择增量方案；禁止 HTML 抓取。
+1. **Product and access path**：先比较独立预印本入口、现有期刊 taxonomy 映射和来源隐藏分类选择；用户批准产品方向后，再依据当前条款在官方 API 与 OAI-PMH 中选择增量方案。禁止直接复用旧“用户选择平台”假设和 HTML 抓取。
 2. **Identity**：规范化 arXiv ID 去除 URL/前缀和版本后缀作为 work ID，版本号另存；`arXiv:xxxx.v2` 更新同一 paper 的 source evidence/version history，不制造重复论文。
 3. **Record type**：`record_kind=PREPRINT`；UI/Feed 始终显式显示预印本。
 4. **Dates**：保存首次提交、最近更新、来源创建/更新时间；展示优先首次提交或明确标注更新时间，不伪装为期刊 online date。
@@ -67,8 +69,10 @@ packages/api-client/...
 
 ## Public Contracts
 
+以下契约均为 Stage 0 研究后的候选，不是当前已批准 API：
+
 - `GET /api/v1/catalog/arxiv-categories`
-- Subscription source config 增加 `platform=arxiv`、`category_codes`。
+- Subscription 可增加来源隐藏的 preprint discovery/category 配置；不得在 RESEARCH 前锁定 `platform=arxiv` 为普通用户表单字段。
 - Paper/feed response 增加 `record_kind`, `arxiv_id`, `arxiv_version`, `relations`, `source_attribution`。
 - `GET /api/v1/papers/{paper_id}` 返回关系证据，但不将候选关系描述为已确认。
 
@@ -93,11 +97,12 @@ packages/api-client/...
 
 ### Stage 0 — Pre-Phase Research
 
-- [ ] 读取 Phase 02 report、真实 matcher/feed/identity 代码和 context。
+- [ ] 读取 archived Phase 02 plan/report、真实 journal-first wizard、matcher/feed/identity 代码和 context。
+- [ ] 重新研究并比较：独立预印本发现入口、期刊/OpenAlex taxonomy 到 arXiv category 映射、来源隐藏分类选择；说明各自对现有订阅与日报的影响。
 - [ ] 核实 arXiv 当前 API/OAI-PMH ToU、访问间隔、分页/重同步、分类 taxonomy 和 attribution 要求。
 - [ ] 收集不含持久化摘要的测试 fixtures：旧/新 ID、版本、DOI、有无 journal reference、跨分类。
 - [ ] 评审 ID/version 规范化、日期语义、关系自动确认阈值和迁移回填。
-- [ ] 展示发现和推荐访问方案，暂停等待执行批准。
+- [ ] 展示产品入口与访问方案的 RESEARCH 结论，进入 INNOVATE 比较并暂停；没有用户批准不得实现候选契约。
 
 ### Stage 1 — Schema and Catalog
 
@@ -135,7 +140,8 @@ packages/api-client/...
 ```bash
 pnpm lint && pnpm typecheck
 pnpm test
-pnpm api:test -- -m 'not live_api'
+pnpm api:test
+pnpm api:test:integration
 pnpm openapi:check
 pnpm build
 pnpm test:e2e --grep @arxiv
@@ -174,7 +180,7 @@ SELECT record_kind, count(*) FROM papers GROUP BY 1;
 
 ### Manual Test
 
-1. 创建 arXiv 分类订阅并确认同分类跨用户共享 watch。
+1. 按 Stage 0 获批的来源隐藏产品入口创建预印本发现配置，并确认相同 category watch 跨用户共享。
 2. 轮询受控 fixture/live smoke，查看预印本进入 feed。
 3. 检查 badge、版本、分类、日期、arXiv abs 链接和来源致谢。
 4. 检查有 DOI 的预印本与期刊论文关系，确认两条记录仍可分别查看。
@@ -212,12 +218,13 @@ Green 证明 arXiv 分类发现、预印本身份、版本和关系模型可与�
 ## Resume and Execution Handoff
 
 - 先读 umbrella、本文件、Phase 02 report、`process/context/all-context.md` 及数据源/测试文档。
-- Phase 02 必须已验证并完成 UPDATE PROCESS。
-- 唯一 execute anchor：本文件。
+- Phase 02 已验证并归档；先读取 `process/features/paper-daily-mvp/completed/completed_phase_02_openalex_matching_feeds_PLAN_31-07-26.md`、Phase 02 report/harness 和 execution commit `5125567`。
+- Integration tests 必须使用 guarded `paper_daily_test` 与 Redis 3/4/5；不得清空 runtime 用户/订阅。
+- 唯一 execute anchor：本文件，但 Stage 0 后必须按获批产品/访问结论修订本计划再进入 EXECUTE。
 - 完成后先提交实现和 UPDATE PROCESS，再选择 `phase_04_production_readiness_PLAN_31-07-26.md`。
 
 ## Cursor Plan + RIPER-5 Guidance
 
 Stage 0 必须基于当时官方 arXiv 文档重新研究并暂停。不得通过 HTML/PDF 捷径实现。
 
-**Next Step**：等待 Phase 02 完成；届时进入本阶段 RESEARCH，获批后再 `ENTER EXECUTE MODE`。
+**Next Step**：进入 Phase 03 RESEARCH，先回答 arXiv 如何融入期刊优先 UX 和当前官方机器访问约束；RESEARCH 后必须经过 INNOVATE/PLAN 与明确 `ENTER EXECUTE MODE`，不得直接实现。

@@ -1,0 +1,80 @@
+{
+  "auditMethod": "vc-security STRIDE + OWASP Top 10 + dependency, source, database, broker/result and current-container count-only scans",
+  "auditedAt": "2026-08-01T11:00:22+08:00",
+  "summary": {
+    "criticalUnresolved": 0,
+    "highUnresolved": 0,
+    "highResolved": 1,
+    "medium": 1,
+    "low": 1,
+    "info": 2
+  },
+  "blockingSecurityFindings": [],
+  "controlsVerified": [
+    "OpenAlex requests require a secret repr-hidden key and use only the approved production HTTPS host",
+    "OpenAlex query grammar, projection, cursor and redirect destination are server-controlled",
+    "one-hop merge redirect rejects non-HTTPS, foreign hosts and non-443 ports",
+    "top-level and nested allowlists remove abstract, location, content/PDF URL, raw author/affiliation and credential-shaped fields before RawPaper",
+    "OpenAlex Plan upgrade 429 is non-retryable while quota/5xx/network failures remain retryable",
+    "httpx/httpcore request logs remain suppressed and shared redaction covers api_key, mailto, email, authorization, cookies and connection passwords",
+    "preview and topic routes have opaque per-user/per-IP limits; preview cold bootstrap has a separate bounded limit",
+    "preview/create/update use authenticated CSRF and same-origin checks",
+    "subscription, records, feed and paper visibility queries enforce authenticated ownership and inaccessible IDs return 404",
+    "external evidence links are generated only from validated DOI or OpenAlex IDs",
+    "Celery messages contain internal scalar IDs/dates only",
+    "React renders match reasons and upstream display text without unsafe HTML",
+    "current database duplicate, alias-chain, durable-cursor and forbidden-metadata scans are zero",
+    "current service log secret/full-query scans are zero",
+    "broker argument and task-result forbidden-field scans are zero",
+    "destructive integration fixtures are confined to paper_daily_test and Redis 3/4/5 with fail-closed guards"
+  ],
+  "resolvedFindings": [
+    {
+      "originalSeverity": "high",
+      "category": "Integrity / test isolation",
+      "description": "The API integration runner inherited the runtime database and Redis configuration, so fixture TRUNCATE deleted the previous local user and subscriptions.",
+      "resolution": "Added a dedicated paper_daily_test runner, isolated Redis databases 3/4/5, removed live credentials from the test container, and added a session guard that rejects non-test environment, database names without _test, or Redis app DB other than 3 before test bodies run. Eight integration tests pass with runtime users/papers/source-record counts unchanged; the legacy unsafe command is blocked.",
+      "status": "RESOLVED"
+    }
+  ],
+  "findings": [
+    {
+      "severity": "medium",
+      "category": "Denial of Service / OWASP A05",
+      "description": "No global reverse-proxy raw request-body byte cap is configured. Pydantic bounds parsed Phase 02 fields, but transport-level body limits remain a Phase 04 control.",
+      "disposition": "Deferred to approved Phase 04 production-readiness scope; current host exposure remains local-only at 127.0.0.1:8080."
+    },
+    {
+      "severity": "low",
+      "category": "Repudiation / OWASP A09",
+      "description": "Authentication and subscription changes have request IDs but no durable privacy-safe audit event sink.",
+      "disposition": "Deferred to Phase 04 monitoring/audit work."
+    }
+  ],
+  "dependencyAudit": {
+    "python": "PASS: 68 resolved production packages, 0 known vulnerabilities",
+    "nodeProduction": "PASS: 0 critical, 0 high, 0 moderate, 0 low, 0 info"
+  },
+  "countOnlyScans": {
+    "databaseForbiddenRows": 0,
+    "durableCursorColumns": 0,
+    "rawOpenAlexKeyLogMatches": 0,
+    "encodedOpenAlexKeyLogMatches": 0,
+    "rawCrossrefContactLogMatches": 0,
+    "encodedCrossrefContactLogMatches": 0,
+    "databasePasswordLogMatches": 0,
+    "apiKeyQueryLogMatches": 0,
+    "mailtoLogMatches": 0,
+    "cookieLogMatches": 0,
+    "authorizationLogMatches": 0,
+    "csrfLogMatches": 0,
+    "fullExternalQueryUrlLogMatches": 0,
+    "brokerArgumentForbiddenMatches": 0,
+    "taskResultsScanned": 685,
+    "taskResultForbiddenMatches": 0,
+    "liveJossDuplicateCounts": 0,
+    "dangerousInnerHtmlMatches": 0,
+    "shellTrueMatches": 0
+  },
+  "liveBoundary": "PASS: approved JOSS Source/Topic and two-page total Works poll/replay completed; post-user exact raw/encoded key/contact/password, complete query URL, forbidden database metadata, broker arguments and 685 task results all scanned at zero matches."
+}

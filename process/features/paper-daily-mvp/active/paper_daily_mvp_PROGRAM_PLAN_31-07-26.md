@@ -2,7 +2,7 @@
 
 **Date**: 2026-07-31
 **Complexity**: COMPLEX — Phase Program
-**Status**: 🚧 IN PROGRESS — Phase 00 verified; Phase 01 pending
+**Status**: 🚧 IN PROGRESS — Phase 00–02 verified and archived; Phase 03 RESEARCH is next
 **Architecture source**: `paper_daily_mvp_architecture.md`
 
 ## Overview
@@ -25,8 +25,8 @@
 ### Goals
 
 - 用户可使用邮箱和密码注册、登录并管理账户。
-- 用户可按平台、ISSN/期刊、关键词、排除词和 arXiv 分类创建订阅。
-- 系统统一轮询 Crossref、OpenAlex 和 arXiv，不按用户重复调用外部 API。
+- Phase 02 的普通用户流程以期刊为中心：按名称/ISSN 选刊、选择 OpenAlex taxonomy 与包含/排除标签、预览匹配的最新论文后订阅；Crossref/OpenAlex 来源选择由后台自动完成。
+- 系统统一轮询 Crossref、OpenAlex 和后续 arXiv，不按用户重复调用外部 API；Phase 03 开始前必须重新确认 arXiv 如何融入期刊优先产品体验。
 - 论文以 DOI、arXiv ID 和来源记录 ID 幂等入库，并保留字段来源证据。
 - 用户可查看当日与历史日报、匹配原因、数据来源和官方落地页。
 - 系统具备限流、checkpoint、退避、失败恢复、审计、备份和 Docker Compose 上线能力。
@@ -42,7 +42,7 @@
 - 首期日报仅在 Web 展示，不发送邮件或即时消息。
 - UI 默认中文，元数据保留来源语言。
 - 本地和 CI 可使用 Docker、Node/pnpm、Python 3.12 与 `uv`。
-- `process/context/all-context.md` 当前不存在，由 Phase 00 根据真实脚手架创建；测试路由文档同阶段建立。
+- `process/context/all-context.md` 与 `process/context/tests/all-tests.md` 是当前 repo/context 与测试操作真相源；每阶段入口必须先读取并跟随路由。
 
 ### Non-Goals
 
@@ -90,9 +90,9 @@ FastAPI OpenAPI 是 REST 契约源；前端通过固定版本的 OpenAPI TypeScr
 
 邮箱密码使用 Argon2id；浏览器接收 Secure、HttpOnly、SameSite Cookie，服务器保存可撤销的哈希会话令牌。状态变更请求具备 CSRF 防护；登录、注册和密码验证限流。MVP 不依赖邮件服务，因此不包含邮件验证和找回流程。
 
-### AD-004：全局发现、订阅后匹配
+### AD-004：期刊优先、全局发现与订阅匹配
 
-`source_watches` 以来源与监控条件唯一化。一个 ISSN/来源组合只轮询一次，记录进入全局论文库后再匹配所有订阅。
+普通用户选择期刊与领域条件，不直接选择 Crossref/OpenAlex。`source_watches` 仍以来源与监控条件唯一化；一个 ISSN/来源组合只轮询一次。Phase 02 允许订阅前缓存优先 preview，并通过短期共享 lease 异步补齐冷数据；记录进入全局论文库后再匹配所有订阅。
 
 ### AD-005：元数据证据与合规清理
 
@@ -135,7 +135,7 @@ Browser -> Next.js -> FastAPI -> PostgreSQL
 |---|---|---|---|---|
 | 00 | `process/features/paper-daily-mvp/completed/completed_phase_00_foundation_PLAN_31-07-26.md` | ✅ VERIFIED | 无 | 自动化、runtime、故障注入与用户手工验收全部通过 |
 | 01 | `process/features/paper-daily-mvp/completed/completed_phase_01_crossref_vertical_slice_PLAN_31-07-26.md` | ✅ VERIFIED | Phase 00 | 用户可订阅 ISSN，Crossref 增量记录幂等入库并在 UI 展示 |
-| 02 | `phase_02_openalex_matching_feeds_PLAN_31-07-26.md` | ⏳ PLANNED | Phase 01 | OpenAlex 增强、可解释匹配、预览和日报端到端成立 |
+| 02 | `process/features/paper-daily-mvp/completed/completed_phase_02_openalex_matching_feeds_PLAN_31-07-26.md` | ✅ VERIFIED | Phase 01 | 期刊优先预览、匹配、日报、OpenAlex live replay 与桌面/移动验收通过 |
 | 03 | `phase_03_arxiv_preprints_PLAN_31-07-26.md` | ⏳ PLANNED | Phase 02 | arXiv 分类发现、预印本身份和关系模型成立且不误标正式发表 |
 | 04 | `phase_04_production_readiness_PLAN_31-07-26.md` | ⏳ PLANNED | Phase 03 | 限流恢复、管理、合规、安全、备份和生产部署达到上线门槛 |
 
@@ -168,7 +168,7 @@ Browser -> Next.js -> FastAPI -> PostgreSQL
 
 ### Internal Task Names
 
-`source.poll`, `paper.normalize`, `paper.enrich`, `paper.classify`, `subscription.match`, `feed.materialize`, `source.retry_failed`。
+当前已实现：`system.ping`, `source.dispatch_due`, `source.poll`, `paper.match`, `subscription.match`, `feed.materialize_due`, `feed.materialize`。Phase 03/04 新任务必须在对应计划获批后加入，不得把候选名称当成现有契约。
 
 ### Stable Identifiers
 
@@ -207,9 +207,10 @@ Browser -> Next.js -> FastAPI -> PostgreSQL
 ### Functional
 
 - [ ] 用户可注册、登录、退出并只访问自己的订阅和日报。
-- [ ] 用户可选择 Crossref、OpenAlex、arXiv，按 ISSN/名称或 arXiv 分类配置订阅。
+- [ ] 用户可按期刊名称/ISSN 选择期刊、配置 OpenAlex 领域层级与包含/排除标签，并在预览匹配的最新论文后订阅；Crossref/OpenAlex 由后台自动协作。
+- [ ] Phase 03 若继续加入 arXiv 分类，必须先重新研究并确认其与期刊优先 UX 的关系。
 - [ ] 用户可配置包含词、排除词并预览结果。
-- [ ] 三个来源支持增量发现；同一监控项不按用户重复轮询。
+- [ ] 三个来源按各自经研究确认的官方契约支持可重放发现；OpenAlex 免费层只承诺 publication-date 有界收敛，不声称完整 update stream；同一监控项不按用户重复轮询。
 - [ ] DOI、arXiv ID 与来源记录写入幂等，同一论文可追踪多个来源。
 - [ ] 日报展示标题、作者、来源、日期、关键词/标签、推荐原因和官方链接。
 - [ ] 用户可查看当天及历史日报和字段来源。
@@ -261,10 +262,11 @@ Program 完成前汇总：测试命令与结果、SQL 查询摘要、Playwright 
 2. Phase 00 已验证并归档；先读 `process/features/paper-daily-mvp/reports/phase-00-foundation_REPORT_31-07-26.md`，随后读 `process/context/all-context.md` 及其路由到的深层文档。
 3. Phase 00 历史计划位于 `process/features/paper-daily-mvp/completed/completed_phase_00_foundation_PLAN_31-07-26.md`，不得再次作为 execute anchor。
 4. Phase 01 已按 Approach A 完成产品实现、自动化验证、真实 Crossref 验证和用户验收；执行提交为 `e5cd105`，归档计划位于 `process/features/paper-daily-mvp/completed/completed_phase_01_crossref_vertical_slice_PLAN_31-07-26.md`。
-5. Phase 02 是唯一下一阶段候选：`process/features/paper-daily-mvp/active/phase_02_openalex_matching_feeds_PLAN_31-07-26.md`。必须从 Stage 0 RESEARCH 开始，当前没有 EXECUTE 批准。
+5. Phase 02 已于 2026-08-01 完成 Stage 1–5、自动化/安全/迁移门禁、受控 JOSS OpenAlex poll/replay 与桌面/移动用户验收；执行提交 `5125567`，归档计划位于 `process/features/paper-daily-mvp/completed/completed_phase_02_openalex_matching_feeds_PLAN_31-07-26.md`。
+6. Phase 03 必须从 RESEARCH 开始，先研究 arXiv 如何融入期刊优先 UX 与当前官方机器访问约束；没有 INNOVATE/PLAN 和明确 EXECUTE 批准不得实现。
 
 ## Cursor Plan + RIPER-5 Guidance
 
-Cursor Plan 按单个阶段计划的 checklist 执行，完成验证前不得切换阶段。Phase 00–01 已完成 inter-phase UPDATE PROCESS，Program 现在处于 Phase 02 RESEARCH 入口检查点。
+Cursor Plan 按单个阶段计划的 checklist 执行，完成验证前不得切换阶段。Phase 00–02 已完成 inter-phase UPDATE PROCESS 并归档；Phase 03 仍为 `⏳ PLANNED`。
 
-**Next Step**：进入 Phase 02 RESEARCH，重新核实 OpenAlex 当前官方契约、认证/配额、字段边界、cursor、时间过滤与多来源 merge；展示研究结论并暂停，不得直接执行。
+**Next Step**：进入 `phase_03_arxiv_preprints_PLAN_31-07-26.md` 的 RESEARCH；先给出产品入口、ToU/节流、identity/version/relation 建议并暂停，不能直接进入 EXECUTE。

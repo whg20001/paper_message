@@ -1,0 +1,51 @@
+{
+  "phase": "phase-02-openalex-matching-feeds",
+  "capturedAt": "2026-08-01T11:00:22+08:00",
+  "planAnchor": "process/features/paper-daily-mvp/completed/completed_phase_02_openalex_matching_feeds_PLAN_31-07-26.md",
+  "implementationAnchors": {
+    "migration": "apps/api/alembic/versions/20260801_0003_openalex_matching_feeds.py",
+    "openAlexBoundary": "apps/api/app/adapters/openalex.py",
+    "identity": "apps/api/app/repositories/paper_identity.py",
+    "sourceTasks": "apps/api/app/tasks/source.py",
+    "matcher": "apps/api/app/services/matching.py",
+    "preview": "apps/api/app/services/preview.py",
+    "feeds": [
+      "apps/api/app/repositories/feeds.py",
+      "apps/api/app/services/feeds.py",
+      "apps/api/app/api/v1/feeds.py"
+    ],
+    "web": [
+      "apps/web/src/components/subscriptions/subscription-wizard.tsx",
+      "apps/web/src/components/feeds/daily-feed.tsx",
+      "apps/web/src/components/papers/paper-detail.tsx"
+    ]
+  },
+  "lockedContracts": {
+    "productEntry": "journal name or ISSN; sources hidden from subscription decisions",
+    "openAlexDiscovery": "publication-date bounded convergence; no created/updated change-stream claim",
+    "identity": "DOI canonical when present; OpenAlex Work ID otherwise; aliases converge late DOI",
+    "matcher": "ruleset-2026-08-01-v1 with NFKC, casefold, Unicode tokens, CJK substring and exclusion-first scoring",
+    "feed": "UTC instant converted to IANA local date; immutable history and one subscription/date row",
+    "compliance": "public bibliographic allowlist only; no abstract, content, PDF or upstream location/link fields",
+    "integrationIsolation": "destructive fixtures require ENVIRONMENT=test, PostgreSQL database ending in _test and Redis app DB 3"
+  },
+  "liveAcceptance": {
+    "issn": "2475-9066",
+    "sourceIdMatchesExpected": true,
+    "worksPages": 2,
+    "bootstrapProcessed": 100,
+    "replayProcessed": 9,
+    "stablePaperAndSourceRecordCount": 101,
+    "forbiddenAndSecretCounts": 0
+  },
+  "userAcceptance": {
+    "status": "PASS",
+    "confirmedAt": "2026-08-01T11:00:22+08:00",
+    "surfaces": ["desktop", "mobile", "journal-first subscription", "matched preview", "feed"]
+  },
+  "remainingContext": [
+    "Phase 02 is verified and archived; Phase 03 begins with RESEARCH only.",
+    "Phase 03 must research how arXiv fits the journal-first UX before planning or implementation.",
+    "Phase 04 retains production TLS, request-body cap, auth audit sink, backup and operations hardening."
+  ]
+}

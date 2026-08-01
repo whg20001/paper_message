@@ -1,11 +1,11 @@
 # Paper Daily Repository Context
 
-Last updated: 2026-07-31
-**Scanned**: 2026-07-31T23:15:00+08:00
-**Mode**: UPDATE PROCESS reconciliation after Phase 01
-**Repository state**: Git repository with committed, verified Phase 00–01 baselines
+Last updated: 2026-08-01
+**Scanned**: 2026-08-01T11:12:30+08:00
+**Mode**: UPDATE PROCESS reconciliation after Phase 02
+**Repository state**: Git repository with committed, verified Phase 00–02 baselines
 **Current program**: `paper-daily-mvp`
-**Current phase**: Phase 01 is archived; Phase 02 OpenAlex/matching/feed is the next RESEARCH candidate and has no EXECUTE approval
+**Current phase**: Phase 02 is archived; Phase 03 arXiv/product-entry RESEARCH is the next valid state
 
 ## Routing Table
 
@@ -14,13 +14,13 @@ This file, `process/context/all-context.md`, is the repository context router.
 | Need | Read first | Then inspect |
 |---|---|---|
 | Product scope and compliance | `paper_daily_mvp_architecture.md` | Program and phase plans under `process/features/paper-daily-mvp/` |
-| Current phase research | `process/features/paper-daily-mvp/active/phase_02_openalex_matching_feeds_PLAN_31-07-26.md` | Completed Phase 01 plan, report and security evidence |
+| Current phase research | `process/features/paper-daily-mvp/active/phase_03_arxiv_preprints_PLAN_31-07-26.md` | Completed Phase 02 plan, report, live evidence and real identity/matcher/feed code |
 | Tests and verification commands | `process/context/tests/all-tests.md` | Package tests, root scripts and phase reports |
 | Frontend | This file | `apps/web/src/`, `apps/web/tests/`, `packages/api-client/` |
 | API/data/tasks | This file | `apps/api/app/`, `apps/api/alembic/`, `apps/api/tests/` |
 | Containers/runtime | This file | `infra/docker-compose.yml`, `infra/caddy/Caddyfile`, Dockerfiles |
 | API contract changes | `process/context/tests/all-tests.md` | `scripts/export-openapi.py`, `scripts/check-openapi.sh` |
-| Verified Phase 01 behavior | Phase 01 report | `reports/harness/phase-01/` and execution commit `e5cd105` |
+| Verified Phase 02 behavior | Phase 02 report | `reports/harness/phase-02/` and execution commit `5125567` |
 
 `all-*.md` files are routers. Follow the relevant row to source files before changing operational behavior.
 
@@ -32,7 +32,7 @@ Current context inventory has only this root router and `tests/all-tests.md`; no
 
 ## Current Features
 
-- `paper-daily-mvp` — active five-stage MVP program; Phase 00–01 are archived and Phase 02 RESEARCH is next.
+- `paper-daily-mvp` — active five-stage MVP program; Phase 00–02 are archived and Phase 03 RESEARCH is next.
 
 ## Harness Applicability
 
@@ -54,10 +54,10 @@ Selected stack and source roadmap:
 - Backend: FastAPI + PostgreSQL + Redis + Celery.
 - Sources: Crossref, then OpenAlex, then arXiv.
 - Deployment: single-host Docker Compose behind Caddy.
-- Verified implementation: Phase 01 Crossref vertical slice.
-- Not implemented: OpenAlex enrichment, matching score, materialized daily feeds, arXiv, production TLS/admin/backups.
+- Verified implementation: Phase 01 Crossref vertical slice plus Phase 02 OpenAlex enrichment, journal-first preview, versioned matching and materialized feeds.
+- Not implemented: arXiv/preprint relations and Phase 04 production TLS/admin/backups.
 
-Phase 01 labels its output “当前期刊记录” and returns `materialized=false`; it is not yet the materialized personalized daily feed promised by Phase 02.
+Phase 01's compatibility records endpoint remains source-neutral and `materialized=false`. Phase 02 adds the actual personalized latest/history feed without exposing Crossref/OpenAlex as a normal-user subscription choice.
 
 ## Technology Stack
 
@@ -106,7 +106,7 @@ Root scripts:
 - `pnpm typecheck`: TypeScript plus strict Mypy over `app` and `tests`.
 - `pnpm test`: workspace JavaScript tests.
 - `pnpm api:test`: Python unit/contract tests excluding integration.
-- `pnpm api:test:integration`: Pytest in the API development image.
+- `pnpm api:test:integration`: Pytest in the API development image against guarded `paper_daily_test` plus Redis 3/4/5; it refuses runtime database/Redis targets before destructive fixture reset.
 - `pnpm openapi:generate` / `pnpm openapi:check`: generated contract lifecycle.
 - `pnpm build`: production Web build.
 - `pnpm compose:up`, `compose:ps`, `compose:down`: isolated runtime.
@@ -144,15 +144,20 @@ Authentication:
 
 Catalog/subscriptions:
 
-- `GET /api/v1/catalog/platforms`
-- `GET /api/v1/catalog/journals?q=&platform=crossref`
+- `GET /api/v1/catalog/platforms` — compatibility diagnostics only; normal users do not choose Crossref/OpenAlex.
+- `GET /api/v1/catalog/journals?q=`
+- `GET /api/v1/catalog/topics?q=&limit=`
+- `POST /api/v1/subscriptions/preview`
 - `POST /api/v1/subscriptions`
 - `GET /api/v1/subscriptions`
 - `GET/PATCH/DELETE /api/v1/subscriptions/{subscription_id}`
 
-Current records/papers:
+Records/feeds/papers:
 
-- `GET /api/v1/subscriptions/{subscription_id}/feed`
+- `GET /api/v1/subscriptions/{subscription_id}/records` — non-materialized compatibility records.
+- `GET /api/v1/subscriptions/{subscription_id}/feed` — deprecated compatibility alias.
+- `GET /api/v1/feeds/latest`
+- `GET /api/v1/feeds/{feed_date}`
 - `GET /api/v1/papers/{paper_id}`
 - `GET /api/v1/papers/by-doi/{doi}`
 
@@ -187,14 +192,16 @@ Alembic revisions:
 
 - `20260731_0001`: Phase 00 `users` and `user_sessions` foundation.
 - `20260731_0002`: Phase 01 auth/session completion, journals/ISSNs, subscriptions, source watches/checkpoints, papers/evidence/authors/keywords and task failures.
+- `20260801_0003`: Phase 02 OpenAlex identities/evidence, taxonomy, subscription filters/matches and daily feeds.
 
 Key tables:
 
 - Identity/auth: `users`, `user_sessions`.
-- Journal identity: `journals`, `journal_issns`.
-- User configuration: `subscriptions`, `subscription_sources`, `subscription_journals`, `subscription_watches`.
+- Journal/Paper identity: `journals`, `journal_issns`, `journal_source_identifiers`, `paper_identifiers`, `paper_id_aliases`.
+- User configuration: `subscriptions`, `subscription_sources`, `subscription_journals`, `subscription_watches`, `subscription_filters`, `subscription_taxonomy_filters`.
 - Shared polling: `source_watches`, `source_checkpoints`.
-- Bibliographic records: `papers`, `paper_source_records`, `paper_authors`, `paper_keywords`.
+- Bibliographic records: `papers`, `paper_source_records`, `paper_authors`, `paper_keywords`, `paper_topics`, `taxonomy_nodes`.
+- Matching/feed: `subscription_matches`, `daily_feeds`, `feed_items`.
 - Diagnostics: `task_failures`.
 
 Durable rules:
@@ -202,10 +209,12 @@ Durable rules:
 - ISSNs use modulus-11 validation and normalized hyphen form.
 - Print/electronic aliases converge on one Journal; canonical priority is electronic, then print, then lexical fallback.
 - Shared watch uniqueness is non-null `(source_platform, watch_type, condition_key)`.
-- DOI and `(source_platform, source_record_id)` are idempotent identities.
-- Author ordering and subjects use explicit uniqueness constraints.
+- DOI is the canonical cross-source identifier; OpenAlex Work ID is stable when DOI is absent. Late DOI reconciliation creates a direct old-Paper-ID alias and preserves source evidence.
+- Author/keyword/topic replacement is source-specific; Crossref replay cannot remove OpenAlex evidence.
+- Match rows are versioned by classifier/filter version; Feed rows retain immutable reason snapshots.
+- Feed uniqueness is `(subscription_id, feed_date)` with unique Paper/rank items; latest aggregation selects only each subscription's newest date.
 - Raw metadata is sanitizer-controlled selected public bibliographic data, not a complete upstream payload.
-- There is no durable Crossref cursor column.
+- There is no durable Crossref or OpenAlex cursor column.
 
 ## 9. Crossref Adapter and Task Semantics
 
@@ -232,27 +241,49 @@ Rules:
 
 Verified live Phase 01 evidence used low-volume ISSN `2475-9066`: 12 papers and 12 source records persisted; immediate replay added zero rows; prohibited-field and current-log contact scans were zero.
 
+## 9b. OpenAlex, Matching and Feed Semantics
+
+Primary implementation:
+
+- `apps/api/app/adapters/openalex.py`
+- `apps/api/app/services/{enrichment,matching,preview,feeds,dates}.py`
+- `apps/api/app/repositories/{paper_identity,taxonomy,matches,feeds}.py`
+- `apps/api/app/tasks/{source,subscription,feed}.py`
+
+Rules:
+
+- Live OpenAlex requires `OPENALEX_API_KEY` from ignored `.env`; requests use the approved HTTPS host, fixed root projection and a global single-flight lock.
+- Nested allowlists discard abstract, locations, content/PDF URLs, raw author/affiliation and credential-shaped fields before `RawPaper`.
+- Free-tier discovery is publication-date bounded convergence: task-local cursor, 7-day overlap, capped bootstrap and periodic recent rescan. Do not claim a complete created/updated/deletion stream.
+- One-hop merged-entity redirects must remain HTTPS on the approved host/port. Plan-required 429 is non-retryable; quota reset supports delta/date/epoch forms and is bounded.
+- Matcher `ruleset-2026-08-01-v1` uses NFKC, casefold, Unicode Letter/Number tokens, CJK substring semantics and exclusion-first scoring. Persist reason, score, classifier version and filter version.
+- Preview is cache-first and matched-only. Cold journals use shared watches plus a 15-minute lease; HTTP never waits for unbounded Works scans.
+- UTC instants convert to IANA local `feed_date`; Phase 02 does not promise an exact delivery wall time.
+- Controlled JOSS evidence used Source `S4210214273`: one bootstrap Works page processed 100, one incremental replay page processed 9, durable OpenAlex record/identifier counts remained 101, and duplicate/forbidden/log-secret scans were zero.
+
 ## 10. Web Product Surface
 
 Routes:
 
 - `/`: product/foundation landing page.
 - `/register`, `/login`: pre-session CSRF auth forms.
-- `/subscriptions`: protected catalog search and subscription dashboard.
-- `/subscriptions/[id]`: current journal record feed.
-- `/papers`, `/papers/[id]`: current paper list/detail surfaces.
+- `/subscriptions`: protected journal-first subscription dashboard.
+- `/subscriptions/new`: journal confirmation, taxonomy/label rules and matched-only preview wizard.
+- `/subscriptions/[id]`: subscription settings and current-record diagnostics.
+- `/feeds`, `/feeds/[date]`: latest and historical materialized feeds.
+- `/papers`, `/papers/[id]`: Paper list/detail with match reasons and source provenance.
 
-Components are under `apps/web/src/components/{auth,subscriptions,papers}/`.
+Components are under `apps/web/src/components/{auth,subscriptions,feeds,papers}/`.
 
 Behavior:
 
 - Registration does not auto-login; users explicitly log in after generic account processing.
-- Dashboard supports Crossref journal search by title or ISSN, subscribe, pause, resume and delete.
+- Normal users search by journal name/ISSN, select OpenAlex taxonomy and optional include/exclude labels, preview matches, then save; they do not select Crossref/OpenAlex.
+- Preview exposes syncing/partial/ready/failed state and only matched Papers with versioned reasons.
+- Feed history is immutable; same-Paper multi-subscription aggregation keeps bounded evidence from each subscription.
+- DOI links are generated from normalized DOI; OpenAlex-only Papers use validated `openalex.org/{Work-ID}` links.
 - Deleting the final subscription disables an orphan watch but preserves its checkpoint and already collected public metadata.
-- Feed/detail show allowed bibliography, retrieval/source evidence and DOI official links only.
-- Loading, empty, failure and populated states exist; desktop/mobile layouts were explicitly accepted in Phase 01.
-
-Use `vc-frontend-design` for new Phase 02 feed/matcher UI work.
+- Loading, empty, failure and populated states plus desktop/mobile layouts were explicitly accepted in Phase 02.
 
 ## 11. Environment Variables
 
@@ -261,7 +292,7 @@ Documented names are in `.env.example`.
 Foundation:
 
 - `APP_NAME`, `APP_VERSION`, `ENVIRONMENT`, `LOG_LEVEL`
-- `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `DATABASE_URL`
+- `POSTGRES_DB`, `POSTGRES_TEST_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `DATABASE_URL`
 - `REDIS_URL`, `CELERY_BROKER_URL`, `CELERY_RESULT_BACKEND`
 - `ALLOWED_ORIGINS`, `TRUSTED_HOSTS`, `DEPENDENCY_TIMEOUT_SECONDS`
 - `API_INTERNAL_URL`, `PROXY_PORT`
@@ -272,6 +303,13 @@ Phase 01:
 - `CROSSREF_CONNECT_TIMEOUT_SECONDS`, `CROSSREF_READ_TIMEOUT_SECONDS`
 - `CROSSREF_INITIAL_LOOKBACK_DAYS`
 - `SESSION_COOKIE_SECURE`, `SESSION_IDLE_SECONDS`, `SESSION_ABSOLUTE_SECONDS`, `PRE_SESSION_SECONDS`
+
+Phase 02:
+
+- `OPENALEX_API_KEY`, `OPENALEX_BASE_URL`, `OPENALEX_ROWS`
+- `OPENALEX_CONNECT_TIMEOUT_SECONDS`, `OPENALEX_READ_TIMEOUT_SECONDS`
+- `OPENALEX_PUBLICATION_OVERLAP_DAYS`, `OPENALEX_BOOTSTRAP_MAX_PAGES`
+- `OPENALEX_INCREMENTAL_MAX_PAGES`, `OPENALEX_RESCAN_INTERVAL_DAYS`, `OPENALEX_POLL_INTERVAL_SECONDS`
 
 `.env` is ignored and must never be committed, printed, placed in reports or copied into task metadata. Base Compose publishes only Caddy on `127.0.0.1:8080`.
 
@@ -284,9 +322,11 @@ Read `process/context/tests/all-tests.md` for exact runner and live-smoke proced
 - Mypy runs strict over `app` and `tests`.
 - OpenAPI JSON and generated TypeScript declarations are committed artifacts; drift is failure.
 - External API tests default to fixtures/MockTransport.
-- Any approved live smoke must be low-frequency, use a real contact, avoid logging full URLs and scan current logs/data afterward.
+- API integration tests run through `scripts/run-api-integration.sh` against guarded `paper_daily_test` plus Redis 3/4/5; a session fixture rejects runtime targets before destructive reset.
+- Any approved live smoke must be low-frequency, use required local credentials, avoid logging full URLs and scan current logs/data afterward.
 - Task tests must prove database effects and checkpoint state after the real `_poll_source` transaction boundary, not only service-level commits.
 - Exact outbound request parameter tests are required for source API time/filter/cursor syntax.
+- Phase 02 verified 32 API unit/contract, 8 isolated integration, 7 Web unit and 5 Playwright tests including `@matching` and `@feeds`.
 
 ## 13. Security Posture
 
@@ -295,8 +335,8 @@ Read `process/context/tests/all-tests.md` for exact runner and live-smoke proced
 - Base images use recorded multi-architecture digests.
 - Caddy sends `nosniff`, `DENY` frame and strict referrer headers.
 - Argon2id, revocable hashed sessions, synchronizer CSRF, rate limits and ownership filters are verified.
-- Crossref allowlist/denylist cleaning occurs before domain objects, queue messages, database, API and UI.
-- Production configuration requires secure cookies and HTTPS Crossref base URL.
+- Crossref and OpenAlex allowlist/denylist cleaning occurs before domain objects, queue messages, database, API and UI.
+- Production configuration requires secure cookies and approved HTTPS source hosts.
 - Current app/worker logs must have zero raw/encoded contact, unredacted `mailto`, session, CSRF, authorization and connection-password matches.
 
 Deferred to Phase 04:
@@ -311,10 +351,10 @@ Deferred to Phase 04:
 Compose project name is `paper-daily-mvp`; no fixed container names are used. Services:
 
 - `postgres`, `redis`, `api`, `worker`, `beat`, `web`, `reverse-proxy`.
-- Redis DB `/0`: Celery broker; `/1`: result backend; `/2`: pre-session, rate-limit and Crossref pacing/lock state.
+- Runtime Redis DB `/0`: Celery broker; `/1`: result backend; `/2`: pre-session, rate limits, preview cache and source pacing/locks. Integration uses disposable `/3`, `/4`, `/5`.
 - API startup validates config, applies migrations, then starts Uvicorn.
-- Worker registers `system.ping`, `source.dispatch_due`, `source.poll`.
-- Beat dispatches due source watches every 60 seconds.
+- Worker registers `system.ping`, `source.dispatch_due`, `source.poll`, `paper.match`, `subscription.match`, `feed.materialize_due`, `feed.materialize`.
+- Beat dispatches due source watches every 60 seconds and due Feed materialization every 15 minutes.
 - Liveness does not depend on downstream services; readiness requires PostgreSQL and Redis.
 - Phase 04 owns production TLS/domain, backups, request-body cap, read-only hardening, metrics and admin operations.
 
@@ -328,7 +368,7 @@ Do not stop, modify or reuse unrelated Docker projects. Paper Daily base runtime
 - Database schema changes require additive/reversible Alembic migrations plus upgrade/downgrade/data checks.
 - New API response types originate in FastAPI and are generated for Web.
 - One phase plan is the execute anchor; do not widen into later phases.
-- Phase 02 must begin with fresh OpenAlex RESEARCH and may not reuse Crossref timestamp, cursor, authentication, quota or checkpoint assumptions without official verification.
+- Phase 03 must begin with fresh arXiv access/ToU and product-entry RESEARCH; do not assume users choose a source platform or that arXiv naturally fits the journal-first flow.
 - Source task integration tests must exercise the actual lock/session/commit boundary.
 - Never log complete external request URLs when query/header identity contains contact or credentials.
 
@@ -340,14 +380,17 @@ Do not stop, modify or reuse unrelated Docker projects. Paper Daily base runtime
 - Phase 01 archive: `process/features/paper-daily-mvp/completed/completed_phase_01_crossref_vertical_slice_PLAN_31-07-26.md`
 - Phase 01 report: `process/features/paper-daily-mvp/reports/phase-01-crossref_REPORT_31-07-26.md`
 - Phase 01 harness: `process/features/paper-daily-mvp/reports/harness/phase-01/`
-- Phase 02 research plan: `process/features/paper-daily-mvp/active/phase_02_openalex_matching_feeds_PLAN_31-07-26.md`
+- Phase 02 archive: `process/features/paper-daily-mvp/completed/completed_phase_02_openalex_matching_feeds_PLAN_31-07-26.md`
+- Phase 02 report: `process/features/paper-daily-mvp/reports/phase-02-openalex-feeds_REPORT_31-07-26.md`
+- Phase 02 harness: `process/features/paper-daily-mvp/reports/harness/phase-02/`
+- Phase 03 active plan: `process/features/paper-daily-mvp/active/phase_03_arxiv_preprints_PLAN_31-07-26.md`
 - Decision record: `PHASE_01_APPROACH_A_DECISIONS.md`
 - Testing router: `process/context/tests/all-tests.md`
 
 ## 17. Open Questions and Next State
 
-- OpenAlex current authentication, free quota, cursor/filter/select contract, Source/Topic/Keyword semantics and DOI normalization require fresh Phase 02 research.
+- Phase 03 must research current arXiv API/OAI-PMH terms and decide how preprint discovery fits the verified journal-first UX before changing contracts or implementation.
 - CI provider and remote Git hosting are not selected.
 - Production domain, TLS contact, deployment host and backup destination are not selected.
 - Phase 04 must resolve request-body limiting, durable auth audit events, dependency advisories and production hardening.
-- Phase 00–01 execution and user acceptance are complete. The next valid state is Phase 02 RESEARCH only; no Phase 02 EXECUTE approval exists.
+- Phase 00–02 execution, live evidence and user acceptance are complete. The next valid state is Phase 03 RESEARCH only; there is no Phase 03 EXECUTE approval.

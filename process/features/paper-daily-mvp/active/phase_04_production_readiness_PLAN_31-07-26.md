@@ -1,6 +1,7 @@
 # Phase 04：稳定性、安全、合规与生产上线
 
 **Date**: 2026-07-31
+**Last revised**: 2026-08-01 after Phase 02 isolation incident
 **Complexity**: COMPLEX — Phase Program Stage 04
 **Status**: ⏳ PLANNED
 **Parent**: `paper_daily_mvp_PROGRAM_PLAN_31-07-26.md`
@@ -102,7 +103,7 @@ docs/{deployment,operations,incident-response,source-policy}.md
 
 ### Stage 0 — Pre-Phase Research
 
-- [ ] 读取 Phase 03 report、所有 context 路由、真实部署/日志/任务配置，以及 Phase 01 起积累的 security-audit/risk evidence。
+- [ ] 读取 Phase 03 report、所有 context 路由、真实部署/日志/任务配置，以及 Phase 01 起积累的 security-audit/risk evidence；特别复核 Phase 02 integration runner 曾误清 runtime 数据及其 fail-closed 修复。
 - [ ] 核实 Crossref、OpenAlex、arXiv 当前限流与联系/致谢要求。
 - [ ] 威胁建模：auth/session/CSRF、IDOR、SSRF、XSS、raw request-body exhaustion、secret/sensitive URL logging、admin retry、容器网络、备份。
 - [ ] 盘点宿主机/目标 VPS 假设、域名/TLS、备份保留和磁盘容量；无真实目标时使用隔离 staging profile。
@@ -135,7 +136,7 @@ docs/{deployment,operations,incident-response,source-policy}.md
 ### Stage 4 — Full Validation and Launch Gate
 
 - [ ] 在全新隔离环境 build/up/migrate/seed/smoke。
-- [ ] 运行 unit、integration、contract、E2E、accessibility、security 和 compliance suites。
+- [ ] 运行 unit、guarded `paper_daily_test` integration、contract、E2E、accessibility、security 和 compliance suites；测试前后比较 runtime 用户/论文/订阅计数并要求完全不变。
 - [ ] 运行 429/5xx/timeout、worker kill、Redis/Postgres restart、磁盘/备份恢复演练。
 - [ ] 完成 OWASP/STRIDE review 和依赖/镜像扫描，处理 critical/high finding；重新评估并升级/消除 Phase 01 记录的 Next-transitive PostCSS/Sharp 与开发链 brace-expansion 告警。
 - [ ] 完成人工浏览器验收和完整 risk evidence pack。
@@ -149,6 +150,7 @@ pnpm install --frozen-lockfile
 pnpm lint && pnpm typecheck
 pnpm test
 pnpm api:test
+pnpm api:test:integration
 pnpm openapi:check
 pnpm build
 pnpm test:e2e
@@ -216,6 +218,7 @@ FROM subscription_matches GROUP BY 1,2 HAVING count(*) > 1;
 - [ ] 每日备份流程与隔离恢复演练成功，证据记录完整。
 - [ ] 隐私、来源/许可、arXiv attribution 和纠错入口可用。
 - [ ] unit/integration/contract/E2E/a11y/security/compliance 全部通过。
+- [ ] 所有 destructive integration/migration/restore 操作只针对显式 disposable database/project；运行环境用户、订阅、论文与 source evidence 计数不变。
 - [ ] 所有上游代表性回归通过，critical/high 安全问题为 0。
 - [ ] 用户人工验收并明确确认上线门禁结果。
 
@@ -246,7 +249,7 @@ Green 证明当前范围的单机 Docker Compose MVP 在隔离验收环境达到
 - 先读 umbrella、本文件、Phase 03 report、`process/context/all-context.md` 及 infra/tests 路由。
 - Phase 03 必须已验证并完成 UPDATE PROCESS。
 - 唯一 execute anchor：本文件。
-- 所有破坏性/恢复测试必须使用隔离 project、端口、卷和数据库。
+- 所有破坏性/恢复测试必须使用隔离 project、端口、卷和数据库；API integration 保持 `ENVIRONMENT=test`、数据库名 `_test` 后缀、Redis app DB `/3` 的 fail-closed guard。
 - 完成后推荐执行提交、最终 UPDATE PROCESS、归档所有阶段并更新 umbrella；Program 完成仍需用户上线确认。
 
 ## Cursor Plan + RIPER-5 Guidance

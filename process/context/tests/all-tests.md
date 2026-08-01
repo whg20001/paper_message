@@ -2,7 +2,7 @@
 
 ## Scope
 
-Authoritative runner and command map for the Paper Daily monorepo after verified Phase 01. Read this file before changing tests, external-source behavior, CI, Docker health checks, migrations, sessions or generated API contracts.
+Authoritative runner and command map for the Paper Daily monorepo after verified Phase 02. Read this file before changing tests, external-source behavior, CI, Docker health checks, migrations, sessions or generated API contracts.
 
 ## Prerequisites
 
@@ -12,6 +12,7 @@ nvm use
 cp .env.example .env   # first run only
 # Replace local password placeholders and keep DATABASE_URL consistent.
 # Live Crossref additionally requires a real monitored CROSSREF_CONTACT_EMAIL.
+# Live OpenAlex additionally requires a real OPENALEX_API_KEY.
 chmod 600 .env
 pnpm install --frozen-lockfile
 uv sync --project apps/api --all-groups --frozen
@@ -45,7 +46,7 @@ pnpm openapi:check
 pnpm build
 ```
 
-All six must pass before container/E2E validation. The Phase 01 verified baseline had 4 Web tests, 18 API unit/contract tests and 5 API integration tests; counts may increase, so pass/fail and coverage of required behavior matter more than preserving exact counts.
+All six must pass before container/E2E validation. The Phase 02 verified baseline had 7 Web unit tests, 32 API unit/contract tests and 8 API integration tests; counts may increase, so pass/fail and coverage of required behavior matter more than preserving exact counts.
 
 ## Container Integration
 
@@ -57,7 +58,9 @@ pnpm test:e2e --grep @foundation
 pnpm compose:ps
 ```
 
-Both E2E tags use `http://127.0.0.1:8080` through Caddy. Base Compose must show seven running services and publish only Caddy on loopback 8080.
+`pnpm api:test:integration` creates/reuses `POSTGRES_TEST_DB` (default `paper_daily_test`), migrates it to head, and uses isolated Redis databases 3/4/5. A session-level guard rejects any integration run whose PostgreSQL database does not end in `_test`, whose Redis app database is not `/3`, or whose environment is not `test`. Integration cleanup may `TRUNCATE` only this disposable test database; it must never target the runtime `paper_daily` database.
+
+Both E2E tags use `http://127.0.0.1:8080` through Caddy. Base Compose must show seven running services and publish only Caddy on loopback 8080. Browser E2E may create example-domain fixture users in the local runtime database, but must not truncate or replace existing users.
 
 Install the matching browser once with:
 
@@ -69,26 +72,28 @@ pnpm --filter @paper-daily/web exec playwright install chromium
 
 - `@foundation`: landing page and ready-platform regression.
 - `@crossref`: register, explicit login, protected subscription dashboard, session persistence, logout and post-logout redirect.
-- Subscription catalog/feed/detail/pause/resume/delete and desktop/mobile behavior require component/integration coverage plus explicit user acceptance until a broader live browser fixture is added.
+- `@matching`: source-neutral journal confirmation, taxonomy/labels, matched-only preview and save flow through deterministic route fixtures.
+- `@feeds`: latest/history states, match provenance, OpenAlex-only Paper and 390px no-overflow behavior through deterministic route fixtures.
+- Real external-source product behavior still requires an explicitly approved low-frequency live gate and user acceptance; browser fixtures do not prove upstream availability.
 
 Example-domain account emails are test fixtures only. They must never be used as `CROSSREF_CONTACT_EMAIL` for a live request.
 
 ## Migration Verification
 
-Run destructive migration tests only against the isolated local `paper-daily-mvp` database. They delete Phase 01 data and sessions.
+Run destructive migration tests only against a deliberately disposable database. API integration tests use `paper_daily_test`; manual phase-boundary migration round trips against the local runtime database require an explicit disposable-state checkpoint because they can delete phase data and sessions.
 
-Phase boundary round-trip:
+Phase 02 boundary round-trip:
 
 ```bash
 docker compose --env-file .env -f infra/docker-compose.yml exec api alembic check
-docker compose --env-file .env -f infra/docker-compose.yml exec api alembic downgrade 20260731_0001
+docker compose --env-file .env -f infra/docker-compose.yml exec api alembic downgrade 20260731_0002
 docker compose --env-file .env -f infra/docker-compose.yml exec api alembic upgrade head
 ```
 
 Pass conditions:
 
-- downgrade leaves the Phase 00 `users`, `user_sessions` and `alembic_version` schema;
-- re-upgrade reaches `20260731_0002 (head)`;
+- downgrade removes only Phase 02 schema while preserving the Phase 01 baseline;
+- re-upgrade reaches `20260801_0003 (head)` without creating an alias-ID sequence;
 - `/health/ready` returns 200 afterward;
 - `alembic check` reports no new operations.
 
@@ -153,6 +158,19 @@ Required fixture coverage:
 
 Do not let permissive mocks hide exact external parameter grammar. Mock handlers should inspect filter/select/cursor values, not only return success.
 
+## Phase 02 Data Verification
+
+Required zero-count checks include:
+
+- duplicate source-watch identity, source records and Paper identifiers;
+- duplicate source-specific author order, keywords and topics;
+- duplicate versioned subscription matches, subscription/date Feeds, Feed Paper and Feed rank;
+- self aliases and multi-hop alias chains;
+- durable cursor columns;
+- forbidden keys in sanitizer-controlled JSONB.
+
+Feed replay must prove one row per subscription/date and stable Paper/rank uniqueness. Aggregate latest must select only each subscription's newest date and deduplicate one Paper across subscriptions while retaining bounded match evidence.
+
 ## Controlled Live Crossref Acceptance
 
 Live requests are not part of the default automated suite. They require explicit approval and all of:
@@ -168,6 +186,22 @@ Live requests are not part of the default automated suite. They require explicit
 9. scan current service logs for the exact raw and URL-encoded contact without printing either value.
 
 Phase 01 reference evidence used ISSN `2475-9066`: the first poll persisted 12 papers/12 source records/43 authors and replay added zero. Treat those counts as historical evidence, not a permanent API expectation.
+
+## Controlled Live OpenAlex Acceptance
+
+Live OpenAlex is not part of automated tests. It requires explicit user approval and a real `OPENALEX_API_KEY` only in ignored `.env`.
+
+1. Recreate only Paper Daily API/worker/beat if the key was configured after container creation.
+2. Use JOSS ISSN `2475-9066` and expected Source `S4210214273`.
+3. Bound the run to one Topic search and at most two total Works pages across poll/replay.
+4. Plan Source resolution as part of the worker flow or persist the preflight mapping; do not accidentally perform a duplicate Source singleton request.
+5. Capture only safe status, count and quota-header summaries; never print key, contact, full URL or raw response.
+6. Verify Source ID, records, identifiers, authors, topics, keywords and checkpoint from a fresh database session.
+7. Immediate replay must keep identity/evidence counts stable and all duplicate/forbidden checks at zero.
+8. Scan exact raw/encoded key/contact/password plus `api_key`, mailto, Cookie, auth, CSRF, complete external query URL, broker arguments and task results using count-only output.
+9. Restore normal page caps and beat state after the bounded check.
+
+Phase 02 reference evidence: bootstrap processed 100 JOSS Works on one page; immediate seven-day replay processed 9 on one page; records/identifiers/Papers remained 101; forbidden and secret scans were zero. Counts are historical evidence, not permanent API expectations.
 
 ## Compliance Verification
 
@@ -246,3 +280,4 @@ Playwright artifacts live in ignored `test-results/` and `playwright-report/` di
 - Phase 00 regression: readiness, foundation E2E, migration baseline and `system.ping`.
 - Phase 01 regression: auth/CSRF/ownership, shared watch, exact Crossref request format, sanitizer, actual worker transaction persistence, replay and contact-log scan.
 - Phase 02 must run both Phase 00 and the narrow Phase 01 regression before verification.
+- Phase 03 must additionally run OpenAlex identity merge, matcher truth table, matched preview, local-date feed and integration-isolation regressions.
