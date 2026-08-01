@@ -18,7 +18,7 @@
     "api:typecheck": "cd apps/api && uv run mypy app tests",
     "test": "pnpm -r --if-present test",
     "api:test": "cd apps/api && uv run pytest -m 'not integration'",
-    "api:test:integration": "docker compose --env-file .env -f infra/docker-compose.yml run --rm api pytest -m integration",
+    "api:test:integration": "bash scripts/run-api-integration.sh",
     "build": "pnpm -r --if-present build",
     "openapi:generate": "cd apps/api && uv run python ../../scripts/export-openapi.py ../../packages/api-client/openapi/openapi.json && cd ../.. && pnpm --filter @paper-daily/api-client generate",
     "openapi:check": "bash scripts/check-openapi.sh",

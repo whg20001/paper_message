@@ -9,7 +9,7 @@ test("@foundation shows a ready platform", async ({ page, request }) => {
   expect(readyResponse.ok()).toBeTruthy();
 
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "论文日报基础设施" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "按期刊，读真正相关的论文。" })).toBeVisible();
   await expect(page.getByText("Paper Daily API 0.1.0")).toBeVisible();
   await expect(page.getByText("PostgreSQL", { exact: true })).toBeVisible();
   await expect(page.getByText("Redis", { exact: true })).toBeVisible();

@@ -1,9 +1,10 @@
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 
 from sqlalchemy import (
     BigInteger,
     Boolean,
+    Date,
     DateTime,
     ForeignKey,
     Integer,
@@ -35,6 +36,7 @@ class SourceWatch(Base):
     poll_interval_seconds: Mapped[int] = mapped_column(Integer, default=3600, server_default="3600")
     next_run_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
     enabled: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
+    preview_lease_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
@@ -64,8 +66,13 @@ class SourceCheckpoint(Base):
         ForeignKey("source_watches.id", ondelete="CASCADE"),
         primary_key=True,
     )
-    high_water_updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    high_water_updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     pending_window_end: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    high_water_publication_date: Mapped[date | None] = mapped_column(Date)
+    pending_publication_start: Mapped[date | None] = mapped_column(Date)
+    pending_publication_end: Mapped[date | None] = mapped_column(Date)
+    bootstrap_complete: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    last_rescan_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     last_attempt_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     last_success_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     consecutive_errors: Mapped[int] = mapped_column(Integer, default=0, server_default="0")

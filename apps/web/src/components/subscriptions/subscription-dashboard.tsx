@@ -2,25 +2,23 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { FormEvent, useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import type { components } from "@paper-daily/api-client";
 
-import { LogoutButton } from "@/components/auth/logout-button";
+import { DashboardNav } from "@/components/dashboard-nav";
 import { apiClient, fetchCsrfToken, publicApiError } from "@/lib/api";
 
 type User = components["schemas"]["UserPublic"];
 type Subscription = components["schemas"]["SubscriptionResponse"];
-type CatalogJournal = components["schemas"]["JournalCatalogResponse"];
 
 export function SubscriptionDashboard() {
   const router = useRouter();
   const [user, setUser] = useState<User | null>(null);
   const [subscriptions, setSubscriptions] = useState<Subscription[]>([]);
-  const [query, setQuery] = useState("");
-  const [results, setResults] = useState<CatalogJournal[]>([]);
   const [message, setMessage] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
     const api = apiClient();
@@ -37,66 +35,22 @@ export function SubscriptionDashboard() {
     }
     setUser(me.data);
     setSubscriptions(list.data.items);
+    setLoading(false);
   }, [router]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
-      void load().catch(() => setMessage("无法加载订阅，请稍后重试。"));
+      void load().catch(() => {
+        setMessage("无法加载订阅，请稍后重试。");
+        setLoading(false);
+      });
     }, 0);
     return () => window.clearTimeout(timer);
   }, [load]);
 
-  const search = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setBusy(true);
-    setMessage(null);
-    try {
-      const result = await apiClient().GET("/api/v1/catalog/journals", {
-        params: { query: { q: query, platform: "crossref" } },
-      });
-      if (!result.data) {
-        throw new Error(publicApiError(result.error, "期刊查询失败。"));
-      }
-      setResults(result.data.items);
-      if (result.data.items.length === 0) {
-        setMessage("未找到带有效 ISSN 的期刊。请尝试完整刊名或 ISSN。" );
-      }
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : "期刊查询失败。" );
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const subscribe = async (journal: CatalogJournal) => {
-    setBusy(true);
-    setMessage(null);
-    try {
-      const csrfToken = await fetchCsrfToken();
-      const result = await apiClient().POST("/api/v1/subscriptions", {
-        body: {
-          name: journal.title,
-          source_platform: "crossref",
-          journal_issn: journal.canonical_issn,
-        },
-        headers: { "x-csrf-token": csrfToken },
-      });
-      if (!result.data) {
-        throw new Error(publicApiError(result.error, "无法创建订阅。"));
-      }
-      setMessage(`已订阅 ${result.data.journal_name}`);
-      setResults([]);
-      setQuery("");
-      await load();
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : "无法创建订阅。" );
-    } finally {
-      setBusy(false);
-    }
-  };
-
   const setEnabled = async (subscription: Subscription, enabled: boolean) => {
-    setBusy(true);
+    setBusyId(subscription.id);
+    setMessage(null);
     try {
       const csrfToken = await fetchCsrfToken();
       const result = await apiClient().PATCH("/api/v1/subscriptions/{subscription_id}", {
@@ -109,9 +63,9 @@ export function SubscriptionDashboard() {
       }
       await load();
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "无法更新订阅。" );
+      setMessage(error instanceof Error ? error.message : "无法更新订阅。");
     } finally {
-      setBusy(false);
+      setBusyId(null);
     }
   };
 
@@ -119,7 +73,8 @@ export function SubscriptionDashboard() {
     if (!window.confirm(`删除“${subscription.name}”订阅？已采集的公开书目记录不会立即删除。`)) {
       return;
     }
-    setBusy(true);
+    setBusyId(subscription.id);
+    setMessage(null);
     try {
       const csrfToken = await fetchCsrfToken();
       const result = await apiClient().DELETE("/api/v1/subscriptions/{subscription_id}", {
@@ -131,106 +86,106 @@ export function SubscriptionDashboard() {
       }
       await load();
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "无法删除订阅。" );
+      setMessage(error instanceof Error ? error.message : "无法删除订阅。");
     } finally {
-      setBusy(false);
+      setBusyId(null);
     }
   };
 
   return (
-    <main className="dashboard-shell">
-      <header className="dashboard-header">
+    <main className="dashboard-shell" id="main-content">
+      <DashboardNav email={user?.email} />
+      <section className="dashboard-intro dashboard-intro-split">
         <div>
-          <Link className="brand-link" href="/">PAPER DAILY</Link>
-          <p>{user ? user.email : "正在验证会话…"}</p>
+          <p className="section-kicker">期刊书架 / {subscriptions.length.toString().padStart(2, "0")}</p>
+          <h1>你的期刊观察列表</h1>
+          <p className="lede">按期刊组织公开书目记录，用领域与标签筛出真正需要跟进的论文。</p>
         </div>
-        <LogoutButton />
-      </header>
-
-      <section className="dashboard-intro">
-        <p className="eyebrow">CROSSREF · PHASE 01</p>
-        <h1>你的期刊观察列表</h1>
-        <p className="lede">按刊名或 ISSN 添加期刊。系统只整理公开书目字段与 DOI 官方链接。</p>
+        <div className="intro-action">
+          <span>不保存摘要、全文或 PDF</span>
+          <Link className="primary-link large" href="/subscriptions/new">新建期刊订阅</Link>
+        </div>
       </section>
 
-      <section className="catalog-panel" aria-labelledby="catalog-heading">
-        <div>
-          <p className="eyebrow">ADD JOURNAL</p>
-          <h2 id="catalog-heading">查找 Crossref 期刊</h2>
+      {message ? <p className="form-message dashboard-message" role="status">{message}</p> : null}
+
+      <section className="subscription-section" aria-labelledby="subscriptions-heading">
+        <div className="section-heading rule-heading">
+          <div>
+            <p className="section-kicker">Watching</p>
+            <h2 id="subscriptions-heading">已保存订阅</h2>
+          </div>
+          <Link className="text-link" href="/feeds">查看今日日报 →</Link>
         </div>
-        <form className="search-form" onSubmit={search}>
-          <label className="sr-only" htmlFor="journal-query">期刊名称或 ISSN</label>
-          <input
-            id="journal-query"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            minLength={2}
-            maxLength={100}
-            placeholder="例如 Nature Materials 或 1476-4660"
-            required
-          />
-          <button className="primary-button" type="submit" disabled={busy}>查询</button>
-        </form>
-        {message ? <p className="form-message" role="status">{message}</p> : null}
-        {results.length > 0 ? (
-          <div className="catalog-results">
-            {results.map((journal) => (
-              <article className="catalog-item" key={journal.canonical_issn}>
-                <div>
-                  <h3>{journal.title}</h3>
-                  <p>{journal.publisher ?? "Publisher 未提供"}</p>
-                  <div className="tag-row">
-                    {journal.issns.map((alias) => (
-                      <span className="data-tag" key={alias.issn}>{alias.issn} · {alias.media_type}</span>
-                    ))}
+        {loading ? <SubscriptionSkeleton /> : null}
+        {!loading && subscriptions.length === 0 ? (
+          <div className="empty-state editorial-empty">
+            <span aria-hidden="true">01</span>
+            <strong>从一本期刊开始</strong>
+            <p>确认期刊、选择领域，再预览最新匹配论文。数据源会在后台自动协作。</p>
+            <Link className="primary-link" href="/subscriptions/new">建立第一个订阅</Link>
+          </div>
+        ) : null}
+        {!loading && subscriptions.length > 0 ? (
+          <div className="subscription-ledger">
+            {subscriptions.map((subscription, index) => {
+              const includes = subscription.filters.filter((filter) => filter.filter_type === "include_keyword");
+              const excludes = subscription.filters.filter((filter) => filter.filter_type === "exclude_keyword");
+              const waiting = subscription.configuration_status === "needs_filters";
+              return (
+                <article className="subscription-row" key={subscription.id}>
+                  <span className="ledger-index">{String(index + 1).padStart(2, "0")}</span>
+                  <div className="subscription-copy">
+                    <div className="subscription-title-line">
+                      <h3>{subscription.name}</h3>
+                      <span className={`status-label ${subscription.enabled && !waiting ? "active" : ""}`}>
+                        {waiting ? "待配置领域" : subscription.enabled ? "日报已启用" : "已暂停"}
+                      </span>
+                    </div>
+                    <p>{subscription.journal_name} · {subscription.canonical_issn}</p>
+                    <div className="tag-row" aria-label="订阅筛选条件">
+                      {subscription.taxonomy_nodes.map((node) => (
+                        <span className="data-tag taxonomy" key={node.id}>{node.display_name}</span>
+                      ))}
+                      {includes.map((filter) => <span className="data-tag" key={`i-${filter.value}`}>＋ {filter.value}</span>)}
+                      {excludes.map((filter) => <span className="data-tag exclusion" key={`e-${filter.value}`}>− {filter.value}</span>)}
+                    </div>
+                    <p className="subscription-meta">{subscription.timezone} · 每日最多 {subscription.daily_item_limit} 篇 · 规则 v{subscription.filter_version}</p>
                   </div>
-                </div>
-                <button className="secondary-button" type="button" onClick={() => void subscribe(journal)} disabled={busy}>
-                  订阅
-                </button>
-              </article>
-            ))}
+                  <div className="row-actions">
+                    <Link className="primary-link" href={`/subscriptions/${subscription.id}`}>
+                      {waiting ? "完成配置" : "管理"}
+                    </Link>
+                    {!waiting ? <Link className="secondary-link" href={`/feeds?subscription_id=${subscription.id}`}>日报</Link> : null}
+                    <button
+                      className="text-button"
+                      disabled={busyId === subscription.id}
+                      onClick={() => void setEnabled(subscription, !subscription.enabled)}
+                      type="button"
+                    >
+                      {subscription.enabled ? "暂停" : "恢复"}
+                    </button>
+                    <button
+                      className="danger-button"
+                      disabled={busyId === subscription.id}
+                      onClick={() => void remove(subscription)}
+                      type="button"
+                    >删除</button>
+                  </div>
+                </article>
+              );
+            })}
           </div>
         ) : null}
       </section>
-
-      <section className="subscription-section" aria-labelledby="subscriptions-heading">
-        <div className="section-heading">
-          <div>
-            <p className="eyebrow">WATCHING</p>
-            <h2 id="subscriptions-heading">当前订阅</h2>
-          </div>
-          <span className="count-badge">{subscriptions.length}</span>
-        </div>
-        {subscriptions.length === 0 ? (
-          <div className="empty-state"><strong>尚无期刊订阅</strong><p>从上方搜索开始建立你的观察列表。</p></div>
-        ) : (
-          <div className="subscription-grid">
-            {subscriptions.map((subscription) => (
-              <article className="subscription-card" key={subscription.id}>
-                <div className="card-topline">
-                  <span className={subscription.enabled ? "status-pill active" : "status-pill"}>
-                    {subscription.enabled ? "采集中" : "已暂停"}
-                  </span>
-                  <span>Crossref</span>
-                </div>
-                <h3>{subscription.name}</h3>
-                <p>{subscription.journal_name}</p>
-                <div className="tag-row">
-                  {subscription.issns.map((issn) => <span className="data-tag" key={issn}>{issn}</span>)}
-                </div>
-                <div className="card-actions">
-                  <Link className="primary-link" href={`/subscriptions/${subscription.id}`}>查看记录</Link>
-                  <button className="text-button" type="button" disabled={busy} onClick={() => void setEnabled(subscription, !subscription.enabled)}>
-                    {subscription.enabled ? "暂停" : "恢复"}
-                  </button>
-                  <button className="danger-button" type="button" disabled={busy} onClick={() => void remove(subscription)}>删除</button>
-                </div>
-              </article>
-            ))}
-          </div>
-        )}
-      </section>
     </main>
+  );
+}
+
+function SubscriptionSkeleton() {
+  return (
+    <div className="skeleton-ledger" aria-label="正在加载订阅" role="status">
+      {[0, 1].map((item) => <div className="skeleton-row" key={item}><i /><span /><b /></div>)}
+    </div>
   );
 }

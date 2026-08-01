@@ -4,7 +4,8 @@ from typing import Any
 
 from celery import Task
 from redis.asyncio import Redis
-from sqlalchemy import text
+from sqlalchemy import select, text
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.crossref import (
@@ -13,15 +14,31 @@ from app.adapters.crossref import (
     CrossrefError,
     CrossrefRetryableError,
 )
-from app.core.config import get_settings
+from app.adapters.openalex import (
+    OpenAlexCapacityError,
+    OpenAlexClient,
+    OpenAlexConfigurationError,
+    OpenAlexError,
+    OpenAlexNotFoundError,
+    OpenAlexPlanError,
+    OpenAlexRetryableError,
+    OpenAlexSource,
+)
+from app.core.config import Settings, get_settings
 from app.core.database import create_database_engine, create_session_factory
+from app.models.journal import JournalISSN
+from app.models.paper_identity import JournalSourceIdentifier
 from app.repositories.watches import (
+    WatchContext,
     claim_due_watch_ids,
+    complete_openalex_window,
     complete_window,
     get_watch_context,
+    prepare_openalex_window,
     prepare_window,
     record_watch_error,
 )
+from app.services.enrichment import normalize_openalex_paper, upsert_openalex_paper
 from app.services.ingestion import record_item_failure, upsert_crossref_paper
 from app.services.normalization import normalize_crossref_paper
 from app.tasks.celery_app import celery_app
@@ -45,7 +62,7 @@ def dispatch_due() -> dict[str, int]:
 def poll_source(self: Task, source_watch_id: int) -> dict[str, Any]:
     try:
         return asyncio.run(_poll_source(source_watch_id))
-    except CrossrefRetryableError as exc:
+    except (CrossrefRetryableError, OpenAlexRetryableError) as exc:
         retries = int(self.request.retries)
         countdown = exc.retry_after or min(300.0, (2**retries) + _jitter())
         raise self.retry(exc=exc, countdown=countdown) from exc
@@ -74,9 +91,6 @@ async def _poll_source(source_watch_id: int) -> dict[str, Any]:
     settings = get_settings()
     engine = create_database_engine(settings.database_url)
     redis = Redis.from_url(settings.redis_url, decode_responses=True)
-    processed = 0
-    failed = 0
-    pages = 0
     try:
         async with engine.connect() as connection:
             locked = bool(
@@ -85,8 +99,6 @@ async def _poll_source(source_watch_id: int) -> dict[str, Any]:
                     {"watch_id": source_watch_id},
                 )
             )
-            # The session-level advisory lock survives commit. End the implicit
-            # connection transaction so AsyncSession commits own durable work.
             await connection.commit()
             if not locked:
                 return {"status": "locked", "watch_id": source_watch_id}
@@ -95,77 +107,58 @@ async def _poll_source(source_watch_id: int) -> dict[str, Any]:
                 context = await get_watch_context(db, source_watch_id)
                 if context is None:
                     return {"status": "inactive", "watch_id": source_watch_id}
-                window_end = await prepare_window(db, context.checkpoint)
-                cursor = "*"
-                async with CrossrefClient(settings, redis) as client:
-                    while True:
-                        page = await client.get_works_page(
-                            issn=context.journal.canonical_issn,
-                            from_updated_at=context.checkpoint.high_water_updated_at,
-                            until_updated_at=window_end,
-                            cursor=cursor,
-                        )
-                        pages += 1
-                        for item_failure in page.failures:
-                            failed += 1
-                            await record_item_failure(
-                                db,
-                                watch_id=source_watch_id,
-                                source_record_id=item_failure.source_record_id,
-                                error_code=item_failure.error_code,
-                                message=item_failure.message,
-                            )
-                        for raw_paper in page.items:
-                            try:
-                                paper = normalize_crossref_paper(raw_paper)
-                            except ValueError as exc:
-                                failed += 1
-                                await record_item_failure(
-                                    db,
-                                    watch_id=source_watch_id,
-                                    source_record_id=raw_paper.source_record_id,
-                                    error_code="normalization_failed",
-                                    message=str(exc),
-                                )
-                                continue
-                            await upsert_crossref_paper(
-                                db,
-                                journal_id=context.journal.id,
-                                paper=paper,
-                            )
-                            processed += 1
-                        await db.commit()
-                        if page.item_count < settings.crossref_rows:
-                            break
-                        if not page.next_cursor:
-                            raise CrossrefRetryableError(
-                                "Crossref full page did not provide a next cursor"
-                            )
-                        cursor = page.next_cursor
-                await complete_window(db, context=context, window_end=window_end)
+                if context.watch.source_platform == "crossref":
+                    return await _poll_crossref(
+                        db=db,
+                        redis=redis,
+                        settings=settings,
+                        context=context,
+                    )
+                if context.watch.source_platform == "openalex":
+                    return await _poll_openalex(
+                        db=db,
+                        redis=redis,
+                        settings=settings,
+                        context=context,
+                    )
+                await record_watch_error(
+                    db,
+                    context=context,
+                    code="unsupported_source",
+                    message="Source platform is not supported",
+                    disable=True,
+                )
                 return {
-                    "status": "completed",
+                    "status": "disabled",
                     "watch_id": source_watch_id,
-                    "pages": pages,
-                    "processed": processed,
-                    "failed": failed,
+                    "code": "unsupported_source",
                 }
-            except CrossrefError as exc:
+            except (CrossrefError, OpenAlexError) as exc:
                 await db.rollback()
                 context = await get_watch_context(db, source_watch_id)
                 if context is not None:
+                    disable = isinstance(
+                        exc,
+                        (
+                            CrossrefBlockedError,
+                            OpenAlexConfigurationError,
+                            OpenAlexPlanError,
+                            OpenAlexNotFoundError,
+                            OpenAlexCapacityError,
+                        ),
+                    )
                     await record_watch_error(
                         db,
                         context=context,
                         code=exc.code,
                         message=str(exc),
-                        disable=isinstance(exc, CrossrefBlockedError),
-                        schedule_next=not exc.retryable,
+                        disable=disable,
+                        schedule_next=not exc.retryable and not disable,
                     )
                 if exc.retryable:
                     raise
                 return {
-                    "status": "disabled" if isinstance(exc, CrossrefBlockedError) else "failed",
+                    "status": "disabled" if disable else "failed",
                     "watch_id": source_watch_id,
                     "code": exc.code,
                 }
@@ -179,3 +172,211 @@ async def _poll_source(source_watch_id: int) -> dict[str, Any]:
     finally:
         await redis.aclose()
         await engine.dispose()
+
+
+async def _poll_crossref(
+    *,
+    db: AsyncSession,
+    redis: Redis,
+    settings: Settings,
+    context: WatchContext,
+) -> dict[str, Any]:
+    window_end = await prepare_window(db, context.checkpoint)
+    from_updated = context.checkpoint.high_water_updated_at
+    if from_updated is None:
+        raise RuntimeError("Crossref checkpoint has no update-time high-water")
+    cursor = "*"
+    processed = 0
+    failed = 0
+    pages = 0
+    async with CrossrefClient(settings, redis) as client:
+        while True:
+            page = await client.get_works_page(
+                issn=context.journal.canonical_issn,
+                from_updated_at=from_updated,
+                until_updated_at=window_end,
+                cursor=cursor,
+            )
+            pages += 1
+            for item_failure in page.failures:
+                failed += 1
+                await record_item_failure(
+                    db,
+                    watch_id=context.watch.id,
+                    source_record_id=item_failure.source_record_id,
+                    error_code=item_failure.error_code,
+                    message=item_failure.message,
+                )
+            matched_paper_ids: list[int] = []
+            for raw_paper in page.items:
+                try:
+                    paper = normalize_crossref_paper(raw_paper)
+                except ValueError as exc:
+                    failed += 1
+                    await record_item_failure(
+                        db,
+                        watch_id=context.watch.id,
+                        source_record_id=raw_paper.source_record_id,
+                        error_code="normalization_failed",
+                        message=str(exc),
+                    )
+                    continue
+                paper_id = await upsert_crossref_paper(
+                    db,
+                    journal_id=context.journal.id,
+                    paper=paper,
+                )
+                matched_paper_ids.append(paper_id)
+                processed += 1
+            await db.commit()
+            _dispatch_paper_matches(matched_paper_ids)
+            if page.item_count < settings.crossref_rows:
+                break
+            if not page.next_cursor:
+                raise CrossrefRetryableError("Crossref full page did not provide a next cursor")
+            cursor = page.next_cursor
+    await complete_window(db, context=context, window_end=window_end)
+    return {
+        "status": "completed",
+        "watch_id": context.watch.id,
+        "pages": pages,
+        "processed": processed,
+        "failed": failed,
+    }
+
+
+async def _poll_openalex(
+    *,
+    db: AsyncSession,
+    redis: Redis,
+    settings: Settings,
+    context: WatchContext,
+) -> dict[str, Any]:
+    window = await prepare_openalex_window(
+        db,
+        context=context,
+        overlap_days=settings.openalex_publication_overlap_days,
+        bootstrap_max_pages=settings.openalex_bootstrap_max_pages,
+        incremental_max_pages=settings.openalex_incremental_max_pages,
+        rescan_interval_days=settings.openalex_rescan_interval_days,
+    )
+    processed = 0
+    failed = 0
+    pages = 0
+    cursor = "*"
+    async with OpenAlexClient(settings, redis) as client:
+        source_id = await _resolve_openalex_source(db, client=client, context=context)
+        while True:
+            page = await client.get_works_page(
+                source_id=source_id,
+                cursor=cursor,
+                from_publication_date=window.from_publication_date,
+                to_publication_date=window.to_publication_date,
+            )
+            pages += 1
+            for item_failure in page.failures:
+                failed += 1
+                await record_item_failure(
+                    db,
+                    watch_id=context.watch.id,
+                    source_record_id=item_failure.source_record_id,
+                    error_code=item_failure.error_code,
+                    message=item_failure.message,
+                )
+            matched_paper_ids: list[int] = []
+            for raw_paper in page.items:
+                try:
+                    paper = normalize_openalex_paper(raw_paper)
+                except ValueError as exc:
+                    failed += 1
+                    await record_item_failure(
+                        db,
+                        watch_id=context.watch.id,
+                        source_record_id=raw_paper.source_record_id,
+                        error_code="normalization_failed",
+                        message=str(exc),
+                    )
+                    continue
+                paper_id = await upsert_openalex_paper(
+                    db,
+                    journal_id=context.journal.id,
+                    paper=paper,
+                )
+                matched_paper_ids.append(paper_id)
+                processed += 1
+            await db.commit()
+            _dispatch_paper_matches(matched_paper_ids)
+            if page.item_count < settings.openalex_rows or not page.next_cursor:
+                break
+            if pages >= window.max_pages:
+                if window.mode == "incremental":
+                    raise OpenAlexCapacityError("OpenAlex publication window exceeded its page cap")
+                break
+            cursor = page.next_cursor
+    await complete_openalex_window(db, context=context, window=window)
+    return {
+        "status": "completed",
+        "watch_id": context.watch.id,
+        "mode": window.mode,
+        "pages": pages,
+        "processed": processed,
+        "failed": failed,
+    }
+
+
+async def _resolve_openalex_source(
+    db: AsyncSession,
+    *,
+    client: OpenAlexClient,
+    context: WatchContext,
+) -> str:
+    existing = await db.scalar(
+        select(JournalSourceIdentifier).where(
+            JournalSourceIdentifier.journal_id == context.journal.id,
+            JournalSourceIdentifier.source_platform == "openalex",
+        )
+    )
+    if existing is not None:
+        return existing.source_id
+    aliases = list(
+        (
+            await db.scalars(
+                select(JournalISSN.issn)
+                .where(JournalISSN.journal_id == context.journal.id)
+                .order_by(JournalISSN.issn)
+            )
+        ).all()
+    )
+    if context.journal.canonical_issn not in aliases:
+        aliases.append(context.journal.canonical_issn)
+    resolved: dict[str, OpenAlexSource] = {}
+    for issn in aliases:
+        try:
+            source = await client.get_source_by_issn(issn)
+        except OpenAlexNotFoundError:
+            continue
+        resolved[source.source_id] = source
+    if not resolved:
+        raise OpenAlexNotFoundError("OpenAlex Source could not be resolved for this journal")
+    if len(resolved) > 1:
+        raise OpenAlexError("Journal ISSN aliases resolve to conflicting OpenAlex Sources")
+    source = next(iter(resolved.values()))
+    await db.execute(
+        insert(JournalSourceIdentifier)
+        .values(
+            journal_id=context.journal.id,
+            source_platform="openalex",
+            source_id=source.source_id,
+        )
+        .on_conflict_do_update(
+            constraint="uq_journal_source_platform",
+            set_={"source_id": source.source_id},
+        )
+    )
+    await db.commit()
+    return source.source_id
+
+
+def _dispatch_paper_matches(paper_ids: list[int]) -> None:
+    for paper_id in sorted(set(paper_ids)):
+        celery_app.send_task("paper.match", args=[paper_id])

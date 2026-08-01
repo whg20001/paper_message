@@ -10,7 +10,11 @@ from app.core.config import Settings
 from app.models.journal import Journal, JournalISSN
 from app.models.source_watch import SourceCheckpoint, SourceWatch, SubscriptionWatch
 from app.models.subscription import Subscription, SubscriptionJournal, SubscriptionSource
-from app.repositories.subscriptions import SubscriptionView, get_subscription
+from app.repositories.subscriptions import (
+    SubscriptionView,
+    get_subscription,
+    replace_subscription_configuration,
+)
 from app.security.sessions import utc_now
 
 
@@ -18,14 +22,7 @@ class JournalIdentityConflictError(RuntimeError):
     pass
 
 
-async def create_journal_subscription(
-    db: AsyncSession,
-    *,
-    user_id: uuid.UUID,
-    name: str,
-    journal: CatalogJournal,
-    settings: Settings,
-) -> SubscriptionView:
+async def resolve_journal(db: AsyncSession, *, journal: CatalogJournal) -> Journal:
     for alias in journal.aliases:
         await db.execute(
             text("SELECT pg_advisory_xact_lock(hashtextextended(:issn, 0))"),
@@ -79,37 +76,143 @@ async def create_journal_subscription(
     )
     if resolved_ids != {journal_model.id}:
         raise JournalIdentityConflictError("ISSN alias reconciliation failed")
+    return journal_model
 
+
+async def ensure_journal_watches(
+    db: AsyncSession,
+    *,
+    journal_id: int,
+    settings: Settings,
+    preview_lease: bool,
+) -> dict[str, int]:
     now = utc_now()
-    watch_id = await db.scalar(
-        insert(SourceWatch)
-        .values(
-            source_platform="crossref",
-            watch_type="journal",
-            condition_key=f"journal:{journal_model.id}",
-            journal_id=journal_model.id,
-            poll_interval_seconds=3600,
-            next_run_at=now,
-            enabled=True,
+    lease_until = now + timedelta(minutes=15) if preview_lease else None
+    result: dict[str, int] = {}
+    for platform, interval in (
+        ("crossref", 3600),
+        ("openalex", settings.openalex_poll_interval_seconds),
+    ):
+        values: dict[str, object] = {
+            "source_platform": platform,
+            "watch_type": "journal",
+            "condition_key": f"journal:{journal_id}",
+            "journal_id": journal_id,
+            "poll_interval_seconds": interval,
+            "next_run_at": now,
+            "enabled": True,
+        }
+        updates: dict[str, object] = {
+            "enabled": True,
+            "journal_id": journal_id,
+            "poll_interval_seconds": interval,
+            "next_run_at": now,
+        }
+        if lease_until is not None:
+            values["preview_lease_until"] = lease_until
+            updates["preview_lease_until"] = lease_until
+        watch_id = await db.scalar(
+            insert(SourceWatch)
+            .values(**values)
+            .on_conflict_do_update(
+                constraint="uq_source_watch_identity",
+                set_=updates,
+            )
+            .returning(SourceWatch.id)
         )
-        .on_conflict_do_update(
-            constraint="uq_source_watch_identity",
-            set_={"enabled": True, "journal_id": journal_model.id, "next_run_at": now},
+        if watch_id is None:
+            raise RuntimeError("Could not resolve source watch")
+        result[platform] = int(watch_id)
+        checkpoint_values: dict[str, object] = {
+            "source_watch_id": watch_id,
+            "consecutive_errors": 0,
+            "bootstrap_complete": False,
+        }
+        if platform == "crossref":
+            checkpoint_values["high_water_updated_at"] = now - timedelta(
+                days=settings.crossref_initial_lookback_days
+            )
+        await db.execute(
+            insert(SourceCheckpoint)
+            .values(**checkpoint_values)
+            .on_conflict_do_nothing(index_elements=[SourceCheckpoint.source_watch_id])
         )
-        .returning(SourceWatch.id)
-    )
-    if watch_id is None:
-        raise RuntimeError("Could not resolve source watch")
-    await db.execute(
-        insert(SourceCheckpoint)
-        .values(
-            source_watch_id=watch_id,
-            high_water_updated_at=now - timedelta(days=settings.crossref_initial_lookback_days),
-            consecutive_errors=0,
-        )
-        .on_conflict_do_nothing(index_elements=[SourceCheckpoint.source_watch_id])
-    )
+    return result
 
+
+async def create_configured_journal_subscription(
+    db: AsyncSession,
+    *,
+    user_id: uuid.UUID,
+    name: str,
+    journal: CatalogJournal,
+    include_keywords: list[str],
+    exclude_keywords: list[str],
+    taxonomy_node_ids: list[int],
+    timezone: str,
+    daily_item_limit: int,
+    settings: Settings,
+) -> SubscriptionView:
+    journal_model = await resolve_journal(db, journal=journal)
+    watches = await ensure_journal_watches(
+        db,
+        journal_id=journal_model.id,
+        settings=settings,
+        preview_lease=False,
+    )
+    subscription = Subscription(
+        user_id=user_id,
+        name=name.strip(),
+        enabled=True,
+        timezone=timezone,
+        daily_item_limit=daily_item_limit,
+        configuration_status="needs_filters",
+        filter_version=0,
+    )
+    db.add(subscription)
+    await db.flush()
+    db.add_all(
+        [
+            SubscriptionSource(subscription_id=subscription.id, source_platform="crossref"),
+            SubscriptionSource(subscription_id=subscription.id, source_platform="openalex"),
+            SubscriptionJournal(subscription_id=subscription.id, journal_id=journal_model.id),
+            *[
+                SubscriptionWatch(subscription_id=subscription.id, source_watch_id=watch_id)
+                for watch_id in watches.values()
+            ],
+        ]
+    )
+    await replace_subscription_configuration(
+        db,
+        subscription=subscription,
+        include_keywords=include_keywords,
+        exclude_keywords=exclude_keywords,
+        taxonomy_node_ids=taxonomy_node_ids,
+        timezone=timezone,
+        daily_item_limit=daily_item_limit,
+    )
+    await db.commit()
+    result = await get_subscription(db, subscription_id=subscription.id, user_id=user_id)
+    if result is None:
+        raise RuntimeError("Created subscription could not be loaded")
+    return result
+
+
+async def create_journal_subscription(
+    db: AsyncSession,
+    *,
+    user_id: uuid.UUID,
+    name: str,
+    journal: CatalogJournal,
+    settings: Settings,
+) -> SubscriptionView:
+    journal_model = await resolve_journal(db, journal=journal)
+    watches = await ensure_journal_watches(
+        db,
+        journal_id=journal_model.id,
+        settings=settings,
+        preview_lease=False,
+    )
     subscription = Subscription(user_id=user_id, name=name.strip(), enabled=True)
     db.add(subscription)
     await db.flush()
@@ -117,7 +220,10 @@ async def create_journal_subscription(
         [
             SubscriptionSource(subscription_id=subscription.id, source_platform="crossref"),
             SubscriptionJournal(subscription_id=subscription.id, journal_id=journal_model.id),
-            SubscriptionWatch(subscription_id=subscription.id, source_watch_id=watch_id),
+            SubscriptionWatch(
+                subscription_id=subscription.id,
+                source_watch_id=watches["crossref"],
+            ),
         ]
     )
     await db.commit()

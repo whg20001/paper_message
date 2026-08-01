@@ -3,6 +3,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.paper import Paper, PaperAuthor, PaperKeyword, PaperSourceRecord
+from app.models.paper_identity import PaperIdentifier
 from app.models.task_failure import TaskFailure
 from app.security.sessions import utc_now
 from app.services.normalization import NormalizedPaper
@@ -86,7 +87,25 @@ async def upsert_crossref_paper(
             },
         )
     )
-    await db.execute(delete(PaperAuthor).where(PaperAuthor.paper_id == paper_id))
+    await db.execute(
+        insert(PaperIdentifier)
+        .values(
+            paper_id=paper_id,
+            scheme="doi",
+            normalized_value=paper.doi,
+            source_platform="crossref",
+        )
+        .on_conflict_do_update(
+            constraint="uq_paper_identifier_identity",
+            set_={"paper_id": paper_id, "source_platform": "crossref"},
+        )
+    )
+    await db.execute(
+        delete(PaperAuthor).where(
+            PaperAuthor.paper_id == paper_id,
+            PaperAuthor.source_platform == "crossref",
+        )
+    )
     if paper.authors:
         await db.execute(
             insert(PaperAuthor),
@@ -94,6 +113,7 @@ async def upsert_crossref_paper(
                 {
                     "paper_id": paper_id,
                     "author_order": author.order,
+                    "source_platform": "crossref",
                     "given_name": author.given_name,
                     "family_name": author.family_name,
                     "display_name": author.display_name,
@@ -103,7 +123,12 @@ async def upsert_crossref_paper(
                 for author in paper.authors
             ],
         )
-    await db.execute(delete(PaperKeyword).where(PaperKeyword.paper_id == paper_id))
+    await db.execute(
+        delete(PaperKeyword).where(
+            PaperKeyword.paper_id == paper_id,
+            PaperKeyword.source_platform == "crossref",
+        )
+    )
     if paper.subjects:
         await db.execute(
             insert(PaperKeyword),

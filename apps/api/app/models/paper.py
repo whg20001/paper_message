@@ -67,6 +67,7 @@ class PaperSourceRecord(Base):
     source_created_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     source_deposited_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     source_indexed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    source_updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     retrieved_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
@@ -74,13 +75,18 @@ class PaperSourceRecord(Base):
 
 class PaperAuthor(Base):
     __tablename__ = "paper_authors"
-    __table_args__ = (UniqueConstraint("paper_id", "author_order", name="uq_paper_author_order"),)
+    __table_args__ = (
+        UniqueConstraint(
+            "paper_id", "source_platform", "author_order", name="uq_paper_author_source_order"
+        ),
+    )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
     paper_id: Mapped[int] = mapped_column(
         BigInteger, ForeignKey("papers.id", ondelete="CASCADE"), index=True
     )
     author_order: Mapped[int] = mapped_column(Integer)
+    source_platform: Mapped[str] = mapped_column(String(32), default="crossref")
     given_name: Mapped[str | None] = mapped_column(String(255))
     family_name: Mapped[str | None] = mapped_column(String(255))
     display_name: Mapped[str] = mapped_column(String(500))

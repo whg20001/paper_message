@@ -8,7 +8,7 @@ def test_redact_hides_url_passwords_and_tokens() -> None:
         "database=postgresql://paper:secret@example/db "
         "authorization=Bearer-secret cookie=session-value "
         "url=https://api.crossref.org/works?mailto=contact%40mail.example "
-        "user=researcher@mail.example"
+        "api_key=openalex-fixture-secret user=researcher@mail.example"
     )
 
     redacted = redact(message)
@@ -17,6 +17,7 @@ def test_redact_hides_url_passwords_and_tokens() -> None:
     assert "session-value" not in redacted
     assert "contact%40mail.example" not in redacted
     assert "researcher@mail.example" not in redacted
+    assert "openalex-fixture-secret" not in redacted
     assert "***" in redacted
 
 

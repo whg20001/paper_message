@@ -7,7 +7,12 @@ celery_app = Celery(
     "paper_daily",
     broker=settings.celery_broker_url,
     backend=settings.celery_result_backend,
-    include=["app.tasks.system", "app.tasks.source"],
+    include=[
+        "app.tasks.system",
+        "app.tasks.source",
+        "app.tasks.subscription",
+        "app.tasks.feed",
+    ],
 )
 celery_app.conf.update(
     accept_content=["json"],
@@ -25,6 +30,10 @@ celery_app.conf.update(
         "dispatch-due-source-watches": {
             "task": "source.dispatch_due",
             "schedule": 60.0,
-        }
+        },
+        "materialize-due-feeds": {
+            "task": "feed.materialize_due",
+            "schedule": 900.0,
+        },
     },
 )

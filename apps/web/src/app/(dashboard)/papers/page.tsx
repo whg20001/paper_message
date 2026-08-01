@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
 
 export default function PapersPage() {
-  redirect("/subscriptions");
+  redirect("/feeds");
 }

@@ -123,6 +123,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/catalog/topics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Search Topics */
+        get: operations["search_topics_api_v1_catalog_topics_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/feeds/latest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Latest */
+        get: operations["latest_api_v1_feeds_latest_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/feeds/{feed_date}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** History */
+        get: operations["history_api_v1_feeds__feed_date__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/papers/by-doi/{doi}": {
         parameters: {
             query?: never;
@@ -175,6 +226,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/subscriptions/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview */
+        post: operations["preview_api_v1_subscriptions_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/subscriptions/{subscription_id}": {
         parameters: {
             query?: never;
@@ -201,8 +269,28 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Feed */
+        /**
+         * Feed
+         * @deprecated
+         */
         get: operations["feed_api_v1_subscriptions__subscription_id__feed_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/subscriptions/{subscription_id}/records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Feed */
+        get: operations["feed_api_v1_subscriptions__subscription_id__records_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -276,6 +364,8 @@ export interface components {
             orcid: string | null;
             /** Order */
             order: number;
+            /** Source Platform */
+            source_platform: string;
         };
         /** ComponentStatus */
         ComponentStatus: {
@@ -316,6 +406,22 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** FeedSubscriptionMatchResponse */
+        FeedSubscriptionMatchResponse: {
+            /** Reasons */
+            reasons: {
+                [key: string]: unknown;
+            }[];
+            /** Score */
+            score: number;
+            /**
+             * Subscription Id
+             * Format: uuid
+             */
+            subscription_id: string;
+            /** Subscription Name */
+            subscription_name: string;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -347,6 +453,15 @@ export interface components {
             /** Items */
             items: components["schemas"]["JournalCatalogResponse"][];
         };
+        /** KeywordResponse */
+        KeywordResponse: {
+            /** Keyword Type */
+            keyword_type: string;
+            /** Source Platform */
+            source_platform: string;
+            /** Value */
+            value: string;
+        };
         /** LiveResponse */
         LiveResponse: {
             /**
@@ -368,6 +483,36 @@ export interface components {
             csrf_token: string;
             user: components["schemas"]["UserPublic"];
         };
+        /** MaterializedFeedItemResponse */
+        MaterializedFeedItemResponse: {
+            /** Matches */
+            matches: components["schemas"]["FeedSubscriptionMatchResponse"][];
+            paper: components["schemas"]["PaperResponse"];
+        };
+        /** MaterializedFeedResponse */
+        MaterializedFeedResponse: {
+            /** Feed Dates */
+            feed_dates: string[];
+            /** Items */
+            items: components["schemas"]["MaterializedFeedItemResponse"][];
+            /** Retry After Seconds */
+            retry_after_seconds: number | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "building" | "partial" | "ready" | "failed";
+        };
+        /** PaperMatchResponse */
+        PaperMatchResponse: {
+            paper: components["schemas"]["PaperResponse"];
+            /** Reasons */
+            reasons: {
+                [key: string]: unknown;
+            }[];
+            /** Score */
+            score: number;
+        };
         /** PaperResponse */
         PaperResponse: {
             /** Article Number */
@@ -377,13 +522,15 @@ export interface components {
             /** Container Title */
             container_title: string | null;
             /** Doi */
-            doi: string;
+            doi: string | null;
             /** Id */
             id: number;
             /** Issue */
             issue: string | null;
             /** Issued Date */
             issued_date: string | null;
+            /** Keywords */
+            keywords: components["schemas"]["KeywordResponse"][];
             /**
              * Last Verified At
              * Format: date-time
@@ -405,6 +552,8 @@ export interface components {
             subjects: string[];
             /** Title */
             title: string;
+            /** Topics */
+            topics: components["schemas"]["TopicEvidenceResponse"][];
             /** Volume */
             volume: string | null;
             /** Work Type */
@@ -424,6 +573,23 @@ export interface components {
         PlatformsResponse: {
             /** Items */
             items: components["schemas"]["PlatformResponse"][];
+        };
+        /** PreviewSourceState */
+        PreviewSourceState: {
+            /** Code */
+            code: string | null;
+            /** Last Success At */
+            last_success_at: string | null;
+            /**
+             * Platform
+             * @enum {string}
+             */
+            platform: "crossref" | "openalex";
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "syncing" | "ready" | "failed";
         };
         /** ReadyResponse */
         ReadyResponse: {
@@ -455,37 +621,126 @@ export interface components {
              * Format: date-time
              */
             retrieved_at: string;
+            /** Source Created At */
+            source_created_at: string | null;
             /** Source Record Id */
             source_record_id: string;
+            /** Source Updated At */
+            source_updated_at: string | null;
+            /** Source Url */
+            source_url: string;
         };
         /** SubscriptionCreate */
         SubscriptionCreate: {
+            /**
+             * Daily Item Limit
+             * @default 20
+             */
+            daily_item_limit: number;
+            /** Exclude Keywords */
+            exclude_keywords?: string[];
+            /** Include Keywords */
+            include_keywords?: string[];
             /** Journal Issn */
             journal_issn: string;
             /** Name */
             name: string;
+            /** Source Platform */
+            source_platform?: "crossref" | null;
+            /** Taxonomy Node Ids */
+            taxonomy_node_ids: number[];
             /**
-             * Source Platform
-             * @constant
+             * Timezone
+             * @default UTC
              */
-            source_platform: "crossref";
+            timezone: string;
+        };
+        /** SubscriptionFilterResponse */
+        SubscriptionFilterResponse: {
+            /**
+             * Filter Type
+             * @enum {string}
+             */
+            filter_type: "include_keyword" | "exclude_keyword";
+            /** Value */
+            value: string;
         };
         /** SubscriptionListResponse */
         SubscriptionListResponse: {
             /** Items */
             items: components["schemas"]["SubscriptionResponse"][];
         };
+        /** SubscriptionPreviewRequest */
+        SubscriptionPreviewRequest: {
+            /**
+             * Daily Item Limit
+             * @default 20
+             */
+            daily_item_limit: number;
+            /** Exclude Keywords */
+            exclude_keywords?: string[];
+            /** Include Keywords */
+            include_keywords?: string[];
+            /** Journal Issn */
+            journal_issn: string;
+            /** Taxonomy Node Ids */
+            taxonomy_node_ids: number[];
+            /**
+             * Timezone
+             * @default UTC
+             */
+            timezone: string;
+        };
+        /** SubscriptionPreviewResponse */
+        SubscriptionPreviewResponse: {
+            /** Candidate Count */
+            candidate_count: number;
+            /** Canonical Issn */
+            canonical_issn: string;
+            /** Is Complete */
+            is_complete: boolean;
+            /** Issns */
+            issns: string[];
+            /** Items */
+            items: components["schemas"]["PaperMatchResponse"][];
+            /** Journal Id */
+            journal_id: number;
+            /** Journal Name */
+            journal_name: string;
+            /** Match Count */
+            match_count: number;
+            /** Retry After Seconds */
+            retry_after_seconds: number | null;
+            /** Source States */
+            source_states: components["schemas"]["PreviewSourceState"][];
+            /**
+             * Sync State
+             * @enum {string}
+             */
+            sync_state: "syncing" | "partial" | "ready" | "failed";
+        };
         /** SubscriptionResponse */
         SubscriptionResponse: {
             /** Canonical Issn */
             canonical_issn: string;
             /**
+             * Configuration Status
+             * @enum {string}
+             */
+            configuration_status: "needs_filters" | "ready";
+            /**
              * Created At
              * Format: date-time
              */
             created_at: string;
+            /** Daily Item Limit */
+            daily_item_limit: number;
             /** Enabled */
             enabled: boolean;
+            /** Filter Version */
+            filter_version: number;
+            /** Filters */
+            filters: components["schemas"]["SubscriptionFilterResponse"][];
             /**
              * Id
              * Format: uuid
@@ -499,25 +754,50 @@ export interface components {
             journal_name: string;
             /** Name */
             name: string;
-            /**
-             * Source Platform
-             * @constant
-             */
-            source_platform: "crossref";
-            /** Source Watch Id */
-            source_watch_id: number;
+            /** Source Platforms */
+            source_platforms: string[];
+            /** Source Watch Ids */
+            source_watch_ids: number[];
+            /** Taxonomy Nodes */
+            taxonomy_nodes: components["schemas"]["SubscriptionTaxonomyResponse"][];
+            /** Timezone */
+            timezone: string;
             /**
              * Updated At
              * Format: date-time
              */
             updated_at: string;
         };
+        /** SubscriptionTaxonomyResponse */
+        SubscriptionTaxonomyResponse: {
+            /** Display Name */
+            display_name: string;
+            /** Id */
+            id: number;
+            /**
+             * Node Type
+             * @enum {string}
+             */
+            node_type: "domain" | "field" | "subfield" | "topic";
+            /** Source Id */
+            source_id: string;
+        };
         /** SubscriptionUpdate */
         SubscriptionUpdate: {
+            /** Daily Item Limit */
+            daily_item_limit?: number | null;
             /** Enabled */
             enabled?: boolean | null;
+            /** Exclude Keywords */
+            exclude_keywords?: string[] | null;
+            /** Include Keywords */
+            include_keywords?: string[] | null;
             /** Name */
             name?: string | null;
+            /** Taxonomy Node Ids */
+            taxonomy_node_ids?: number[] | null;
+            /** Timezone */
+            timezone?: string | null;
         };
         /** SystemInfoResponse */
         SystemInfoResponse: {
@@ -530,6 +810,53 @@ export interface components {
             name: string;
             /** Version */
             version: string;
+        };
+        /** TaxonomyNodeResponse */
+        TaxonomyNodeResponse: {
+            /** Display Name */
+            display_name: string;
+            /** Id */
+            id: number;
+            /**
+             * Node Type
+             * @enum {string}
+             */
+            node_type: "domain" | "field" | "subfield" | "topic";
+            /** Source Id */
+            source_id: string;
+        };
+        /** TopicCatalogResponse */
+        TopicCatalogResponse: {
+            domain: components["schemas"]["TaxonomyNodeResponse"];
+            field: components["schemas"]["TaxonomyNodeResponse"];
+            /** Path Label */
+            path_label: string;
+            subfield: components["schemas"]["TaxonomyNodeResponse"];
+            topic: components["schemas"]["TaxonomyNodeResponse"];
+        };
+        /** TopicEvidenceResponse */
+        TopicEvidenceResponse: {
+            /** Domain Name */
+            domain_name: string;
+            /** Field Name */
+            field_name: string;
+            /** Score */
+            score: number | null;
+            /** Source Platform */
+            source_platform: string;
+            /** Subfield Name */
+            subfield_name: string;
+            /** Topic Id */
+            topic_id: number;
+            /** Topic Name */
+            topic_name: string;
+            /** Topic Source Id */
+            topic_source_id: string;
+        };
+        /** TopicSearchResponse */
+        TopicSearchResponse: {
+            /** Items */
+            items: components["schemas"]["TopicCatalogResponse"][];
         };
         /** UserPublic */
         UserPublic: {
@@ -696,7 +1023,7 @@ export interface operations {
         parameters: {
             query: {
                 q: string;
-                platform: string;
+                platform?: string | null;
             };
             header?: never;
             path?: never;
@@ -740,6 +1067,102 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlatformsResponse"];
+                };
+            };
+        };
+    };
+    search_topics_api_v1_catalog_topics_get: {
+        parameters: {
+            query: {
+                q: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TopicSearchResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    latest_api_v1_feeds_latest_get: {
+        parameters: {
+            query?: {
+                subscription_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaterializedFeedResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    history_api_v1_feeds__feed_date__get: {
+        parameters: {
+            query?: {
+                subscription_id?: string | null;
+            };
+            header?: never;
+            path: {
+                feed_date: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaterializedFeedResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -859,6 +1282,39 @@ export interface operations {
             };
         };
     };
+    preview_api_v1_subscriptions_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubscriptionPreviewRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubscriptionPreviewResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     detail_api_v1_subscriptions__subscription_id__get: {
         parameters: {
             query?: never;
@@ -955,6 +1411,40 @@ export interface operations {
         };
     };
     feed_api_v1_subscriptions__subscription_id__feed_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                subscription_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    feed_api_v1_subscriptions__subscription_id__records_get: {
         parameters: {
             query?: {
                 limit?: number;

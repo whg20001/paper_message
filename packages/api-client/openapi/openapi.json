@@ -32,13 +32,18 @@
           "order": {
             "title": "Order",
             "type": "integer"
+          },
+          "source_platform": {
+            "title": "Source Platform",
+            "type": "string"
           }
         },
         "required": [
           "order",
           "display_name",
           "orcid",
-          "affiliation"
+          "affiliation",
+          "source_platform"
         ],
         "title": "AuthorResponse",
         "type": "object"
@@ -121,6 +126,39 @@
           "items"
         ],
         "title": "FeedResponse",
+        "type": "object"
+      },
+      "FeedSubscriptionMatchResponse": {
+        "properties": {
+          "reasons": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Reasons",
+            "type": "array"
+          },
+          "score": {
+            "title": "Score",
+            "type": "integer"
+          },
+          "subscription_id": {
+            "format": "uuid",
+            "title": "Subscription Id",
+            "type": "string"
+          },
+          "subscription_name": {
+            "title": "Subscription Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "subscription_id",
+          "subscription_name",
+          "score",
+          "reasons"
+        ],
+        "title": "FeedSubscriptionMatchResponse",
         "type": "object"
       },
       "HTTPValidationError": {
@@ -213,6 +251,29 @@
         "title": "JournalSearchResponse",
         "type": "object"
       },
+      "KeywordResponse": {
+        "properties": {
+          "keyword_type": {
+            "title": "Keyword Type",
+            "type": "string"
+          },
+          "source_platform": {
+            "title": "Source Platform",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "keyword_type",
+          "source_platform"
+        ],
+        "title": "KeywordResponse",
+        "type": "object"
+      },
       "LiveResponse": {
         "properties": {
           "status": {
@@ -266,6 +327,100 @@
         "title": "LoginResponse",
         "type": "object"
       },
+      "MaterializedFeedItemResponse": {
+        "properties": {
+          "matches": {
+            "items": {
+              "$ref": "#/components/schemas/FeedSubscriptionMatchResponse"
+            },
+            "title": "Matches",
+            "type": "array"
+          },
+          "paper": {
+            "$ref": "#/components/schemas/PaperResponse"
+          }
+        },
+        "required": [
+          "paper",
+          "matches"
+        ],
+        "title": "MaterializedFeedItemResponse",
+        "type": "object"
+      },
+      "MaterializedFeedResponse": {
+        "properties": {
+          "feed_dates": {
+            "items": {
+              "format": "date",
+              "type": "string"
+            },
+            "title": "Feed Dates",
+            "type": "array"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MaterializedFeedItemResponse"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "retry_after_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retry After Seconds"
+          },
+          "status": {
+            "enum": [
+              "building",
+              "partial",
+              "ready",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "feed_dates",
+          "retry_after_seconds",
+          "items"
+        ],
+        "title": "MaterializedFeedResponse",
+        "type": "object"
+      },
+      "PaperMatchResponse": {
+        "properties": {
+          "paper": {
+            "$ref": "#/components/schemas/PaperResponse"
+          },
+          "reasons": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Reasons",
+            "type": "array"
+          },
+          "score": {
+            "title": "Score",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "paper",
+          "score",
+          "reasons"
+        ],
+        "title": "PaperMatchResponse",
+        "type": "object"
+      },
       "PaperResponse": {
         "properties": {
           "article_number": {
@@ -298,8 +453,15 @@
             "title": "Container Title"
           },
           "doi": {
-            "title": "Doi",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Doi"
           },
           "id": {
             "title": "Id",
@@ -326,6 +488,13 @@
               }
             ],
             "title": "Issued Date"
+          },
+          "keywords": {
+            "items": {
+              "$ref": "#/components/schemas/KeywordResponse"
+            },
+            "title": "Keywords",
+            "type": "array"
           },
           "last_verified_at": {
             "format": "date-time",
@@ -398,6 +567,13 @@
             "title": "Title",
             "type": "string"
           },
+          "topics": {
+            "items": {
+              "$ref": "#/components/schemas/TopicEvidenceResponse"
+            },
+            "title": "Topics",
+            "type": "array"
+          },
           "volume": {
             "anyOf": [
               {
@@ -438,6 +614,8 @@
           "official_url",
           "authors",
           "subjects",
+          "keywords",
+          "topics",
           "sources",
           "last_verified_at"
         ],
@@ -477,6 +655,58 @@
           "items"
         ],
         "title": "PlatformsResponse",
+        "type": "object"
+      },
+      "PreviewSourceState": {
+        "properties": {
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "last_success_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Success At"
+          },
+          "platform": {
+            "enum": [
+              "crossref",
+              "openalex"
+            ],
+            "title": "Platform",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "syncing",
+              "ready",
+              "failed"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "platform",
+          "state",
+          "last_success_at",
+          "code"
+        ],
+        "title": "PreviewSourceState",
         "type": "object"
       },
       "ReadyResponse": {
@@ -546,14 +776,45 @@
             "title": "Retrieved At",
             "type": "string"
           },
+          "source_created_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Created At"
+          },
           "source_record_id": {
             "title": "Source Record Id",
+            "type": "string"
+          },
+          "source_updated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Updated At"
+          },
+          "source_url": {
+            "title": "Source Url",
             "type": "string"
           }
         },
         "required": [
           "platform",
           "source_record_id",
+          "source_url",
+          "source_created_at",
+          "source_updated_at",
           "retrieved_at"
         ],
         "title": "SourceEvidenceResponse",
@@ -561,6 +822,29 @@
       },
       "SubscriptionCreate": {
         "properties": {
+          "daily_item_limit": {
+            "default": 20,
+            "maximum": 50.0,
+            "minimum": 1.0,
+            "title": "Daily Item Limit",
+            "type": "integer"
+          },
+          "exclude_keywords": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 20,
+            "title": "Exclude Keywords",
+            "type": "array"
+          },
+          "include_keywords": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 20,
+            "title": "Include Keywords",
+            "type": "array"
+          },
           "journal_issn": {
             "maxLength": 9,
             "minLength": 8,
@@ -574,17 +858,62 @@
             "type": "string"
           },
           "source_platform": {
-            "const": "crossref",
-            "title": "Source Platform",
+            "anyOf": [
+              {
+                "const": "crossref",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Platform"
+          },
+          "taxonomy_node_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "maxItems": 10,
+            "minItems": 1,
+            "title": "Taxonomy Node Ids",
+            "type": "array"
+          },
+          "timezone": {
+            "default": "UTC",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Timezone",
             "type": "string"
           }
         },
         "required": [
-          "name",
-          "source_platform",
-          "journal_issn"
+          "journal_issn",
+          "taxonomy_node_ids",
+          "name"
         ],
         "title": "SubscriptionCreate",
+        "type": "object"
+      },
+      "SubscriptionFilterResponse": {
+        "properties": {
+          "filter_type": {
+            "enum": [
+              "include_keyword",
+              "exclude_keyword"
+            ],
+            "title": "Filter Type",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "filter_type",
+          "value"
+        ],
+        "title": "SubscriptionFilterResponse",
         "type": "object"
       },
       "SubscriptionListResponse": {
@@ -603,10 +932,158 @@
         "title": "SubscriptionListResponse",
         "type": "object"
       },
+      "SubscriptionPreviewRequest": {
+        "properties": {
+          "daily_item_limit": {
+            "default": 20,
+            "maximum": 50.0,
+            "minimum": 1.0,
+            "title": "Daily Item Limit",
+            "type": "integer"
+          },
+          "exclude_keywords": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 20,
+            "title": "Exclude Keywords",
+            "type": "array"
+          },
+          "include_keywords": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 20,
+            "title": "Include Keywords",
+            "type": "array"
+          },
+          "journal_issn": {
+            "maxLength": 9,
+            "minLength": 8,
+            "title": "Journal Issn",
+            "type": "string"
+          },
+          "taxonomy_node_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "maxItems": 10,
+            "minItems": 1,
+            "title": "Taxonomy Node Ids",
+            "type": "array"
+          },
+          "timezone": {
+            "default": "UTC",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Timezone",
+            "type": "string"
+          }
+        },
+        "required": [
+          "journal_issn",
+          "taxonomy_node_ids"
+        ],
+        "title": "SubscriptionPreviewRequest",
+        "type": "object"
+      },
+      "SubscriptionPreviewResponse": {
+        "properties": {
+          "candidate_count": {
+            "title": "Candidate Count",
+            "type": "integer"
+          },
+          "canonical_issn": {
+            "title": "Canonical Issn",
+            "type": "string"
+          },
+          "is_complete": {
+            "title": "Is Complete",
+            "type": "boolean"
+          },
+          "issns": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Issns",
+            "type": "array"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PaperMatchResponse"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "journal_id": {
+            "title": "Journal Id",
+            "type": "integer"
+          },
+          "journal_name": {
+            "title": "Journal Name",
+            "type": "string"
+          },
+          "match_count": {
+            "title": "Match Count",
+            "type": "integer"
+          },
+          "retry_after_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retry After Seconds"
+          },
+          "source_states": {
+            "items": {
+              "$ref": "#/components/schemas/PreviewSourceState"
+            },
+            "title": "Source States",
+            "type": "array"
+          },
+          "sync_state": {
+            "enum": [
+              "syncing",
+              "partial",
+              "ready",
+              "failed"
+            ],
+            "title": "Sync State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "journal_id",
+          "journal_name",
+          "canonical_issn",
+          "issns",
+          "sync_state",
+          "source_states",
+          "retry_after_seconds",
+          "is_complete",
+          "candidate_count",
+          "match_count",
+          "items"
+        ],
+        "title": "SubscriptionPreviewResponse",
+        "type": "object"
+      },
       "SubscriptionResponse": {
         "properties": {
           "canonical_issn": {
             "title": "Canonical Issn",
+            "type": "string"
+          },
+          "configuration_status": {
+            "enum": [
+              "needs_filters",
+              "ready"
+            ],
+            "title": "Configuration Status",
             "type": "string"
           },
           "created_at": {
@@ -614,9 +1091,24 @@
             "title": "Created At",
             "type": "string"
           },
+          "daily_item_limit": {
+            "title": "Daily Item Limit",
+            "type": "integer"
+          },
           "enabled": {
             "title": "Enabled",
             "type": "boolean"
+          },
+          "filter_version": {
+            "title": "Filter Version",
+            "type": "integer"
+          },
+          "filters": {
+            "items": {
+              "$ref": "#/components/schemas/SubscriptionFilterResponse"
+            },
+            "title": "Filters",
+            "type": "array"
           },
           "id": {
             "format": "uuid",
@@ -642,14 +1134,30 @@
             "title": "Name",
             "type": "string"
           },
-          "source_platform": {
-            "const": "crossref",
-            "title": "Source Platform",
-            "type": "string"
+          "source_platforms": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Source Platforms",
+            "type": "array"
           },
-          "source_watch_id": {
-            "title": "Source Watch Id",
-            "type": "integer"
+          "source_watch_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Source Watch Ids",
+            "type": "array"
+          },
+          "taxonomy_nodes": {
+            "items": {
+              "$ref": "#/components/schemas/SubscriptionTaxonomyResponse"
+            },
+            "title": "Taxonomy Nodes",
+            "type": "array"
+          },
+          "timezone": {
+            "title": "Timezone",
+            "type": "string"
           },
           "updated_at": {
             "format": "date-time",
@@ -661,20 +1169,73 @@
           "id",
           "name",
           "enabled",
-          "source_platform",
+          "source_platforms",
           "journal_id",
           "journal_name",
           "canonical_issn",
           "issns",
-          "source_watch_id",
+          "source_watch_ids",
+          "filters",
+          "taxonomy_nodes",
+          "timezone",
+          "daily_item_limit",
+          "filter_version",
+          "configuration_status",
           "created_at",
           "updated_at"
         ],
         "title": "SubscriptionResponse",
         "type": "object"
       },
+      "SubscriptionTaxonomyResponse": {
+        "properties": {
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "node_type": {
+            "enum": [
+              "domain",
+              "field",
+              "subfield",
+              "topic"
+            ],
+            "title": "Node Type",
+            "type": "string"
+          },
+          "source_id": {
+            "title": "Source Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "node_type",
+          "source_id",
+          "display_name"
+        ],
+        "title": "SubscriptionTaxonomyResponse",
+        "type": "object"
+      },
       "SubscriptionUpdate": {
         "properties": {
+          "daily_item_limit": {
+            "anyOf": [
+              {
+                "maximum": 50.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Daily Item Limit"
+          },
           "enabled": {
             "anyOf": [
               {
@@ -685,6 +1246,36 @@
               }
             ],
             "title": "Enabled"
+          },
+          "exclude_keywords": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 20,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exclude Keywords"
+          },
+          "include_keywords": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 20,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Include Keywords"
           },
           "name": {
             "anyOf": [
@@ -698,6 +1289,35 @@
               }
             ],
             "title": "Name"
+          },
+          "taxonomy_node_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "maxItems": 10,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Taxonomy Node Ids"
+          },
+          "timezone": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timezone"
           }
         },
         "title": "SubscriptionUpdate",
@@ -729,6 +1349,140 @@
           "environment"
         ],
         "title": "SystemInfoResponse",
+        "type": "object"
+      },
+      "TaxonomyNodeResponse": {
+        "properties": {
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "node_type": {
+            "enum": [
+              "domain",
+              "field",
+              "subfield",
+              "topic"
+            ],
+            "title": "Node Type",
+            "type": "string"
+          },
+          "source_id": {
+            "title": "Source Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "node_type",
+          "source_id",
+          "display_name"
+        ],
+        "title": "TaxonomyNodeResponse",
+        "type": "object"
+      },
+      "TopicCatalogResponse": {
+        "properties": {
+          "domain": {
+            "$ref": "#/components/schemas/TaxonomyNodeResponse"
+          },
+          "field": {
+            "$ref": "#/components/schemas/TaxonomyNodeResponse"
+          },
+          "path_label": {
+            "title": "Path Label",
+            "type": "string"
+          },
+          "subfield": {
+            "$ref": "#/components/schemas/TaxonomyNodeResponse"
+          },
+          "topic": {
+            "$ref": "#/components/schemas/TaxonomyNodeResponse"
+          }
+        },
+        "required": [
+          "domain",
+          "field",
+          "subfield",
+          "topic",
+          "path_label"
+        ],
+        "title": "TopicCatalogResponse",
+        "type": "object"
+      },
+      "TopicEvidenceResponse": {
+        "properties": {
+          "domain_name": {
+            "title": "Domain Name",
+            "type": "string"
+          },
+          "field_name": {
+            "title": "Field Name",
+            "type": "string"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          },
+          "source_platform": {
+            "title": "Source Platform",
+            "type": "string"
+          },
+          "subfield_name": {
+            "title": "Subfield Name",
+            "type": "string"
+          },
+          "topic_id": {
+            "title": "Topic Id",
+            "type": "integer"
+          },
+          "topic_name": {
+            "title": "Topic Name",
+            "type": "string"
+          },
+          "topic_source_id": {
+            "title": "Topic Source Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "topic_id",
+          "topic_name",
+          "topic_source_id",
+          "subfield_name",
+          "field_name",
+          "domain_name",
+          "score",
+          "source_platform"
+        ],
+        "title": "TopicEvidenceResponse",
+        "type": "object"
+      },
+      "TopicSearchResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TopicCatalogResponse"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "TopicSearchResponse",
         "type": "object"
       },
       "UserPublic": {
@@ -960,11 +1714,18 @@
           {
             "in": "query",
             "name": "platform",
-            "required": true,
+            "required": false,
             "schema": {
-              "pattern": "^crossref$",
-              "title": "Platform",
-              "type": "string"
+              "anyOf": [
+                {
+                  "pattern": "^crossref$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Platform"
             }
           }
         ],
@@ -1014,6 +1775,172 @@
         "summary": "Platforms",
         "tags": [
           "catalog"
+        ]
+      }
+    },
+    "/api/v1/catalog/topics": {
+      "get": {
+        "operationId": "search_topics_api_v1_catalog_topics_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": true,
+            "schema": {
+              "maxLength": 100,
+              "minLength": 2,
+              "title": "Q",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 10,
+              "maximum": 20,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TopicSearchResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Search Topics",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/api/v1/feeds/latest": {
+      "get": {
+        "operationId": "latest_api_v1_feeds_latest_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "subscription_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Subscription Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MaterializedFeedResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Latest",
+        "tags": [
+          "feeds"
+        ]
+      }
+    },
+    "/api/v1/feeds/{feed_date}": {
+      "get": {
+        "operationId": "history_api_v1_feeds__feed_date__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "feed_date",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "Feed Date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "subscription_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Subscription Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MaterializedFeedResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "History",
+        "tags": [
+          "feeds"
         ]
       }
     },
@@ -1161,6 +2088,47 @@
         ]
       }
     },
+    "/api/v1/subscriptions/preview": {
+      "post": {
+        "operationId": "preview_api_v1_subscriptions_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubscriptionPreviewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubscriptionPreviewResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Preview",
+        "tags": [
+          "subscriptions"
+        ]
+      }
+    },
     "/api/v1/subscriptions/{subscription_id}": {
       "delete": {
         "operationId": "remove_api_v1_subscriptions__subscription_id__delete",
@@ -1291,7 +2259,74 @@
     },
     "/api/v1/subscriptions/{subscription_id}/feed": {
       "get": {
+        "deprecated": true,
         "operationId": "feed_api_v1_subscriptions__subscription_id__feed_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "subscription_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Subscription Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Feed",
+        "tags": [
+          "papers"
+        ]
+      }
+    },
+    "/api/v1/subscriptions/{subscription_id}/records": {
+      "get": {
+        "operationId": "feed_api_v1_subscriptions__subscription_id__records_get",
         "parameters": [
           {
             "in": "path",

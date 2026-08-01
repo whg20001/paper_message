@@ -17,7 +17,7 @@ test("@crossref register, login, protect dashboard and logout", async ({ page })
   await expect(page).toHaveURL(/\/subscriptions$/);
   await expect(page.getByRole("heading", { name: "你的期刊观察列表" })).toBeVisible();
   await expect(page.getByText(email)).toBeVisible();
-  await expect(page.getByText("尚无期刊订阅")).toBeVisible();
+  await expect(page.getByText("从一本期刊开始")).toBeVisible();
 
   await page.reload();
   await expect(page.getByRole("heading", { name: "你的期刊观察列表" })).toBeVisible();

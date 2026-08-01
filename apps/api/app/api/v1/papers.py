@@ -12,7 +12,8 @@ from app.schemas.paper import FeedResponse, PaperResponse
 router = APIRouter(tags=["papers"])
 
 
-@router.get("/subscriptions/{subscription_id}/feed", response_model=FeedResponse)
+@router.get("/subscriptions/{subscription_id}/records", response_model=FeedResponse)
+@router.get("/subscriptions/{subscription_id}/feed", response_model=FeedResponse, deprecated=True)
 async def feed(
     subscription_id: uuid.UUID,
     auth: CurrentAuthDep,

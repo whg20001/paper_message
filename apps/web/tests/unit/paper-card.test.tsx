@@ -22,12 +22,17 @@ const paper: Paper = {
   pages: "1-9",
   article_number: null,
   official_url: "https://doi.org/10.1000/example",
-  authors: [{ order: 0, display_name: "Ada Lovelace", orcid: null, affiliation: null }],
+  authors: [{ order: 0, display_name: "Ada Lovelace", orcid: null, affiliation: null, source_platform: "crossref" }],
   subjects: ["Research"],
+  keywords: [{ value: "Research", keyword_type: "subject", source_platform: "crossref" }],
+  topics: [],
   sources: [
     {
       platform: "crossref",
       source_record_id: "10.1000/example",
+      source_url: "https://doi.org/10.1000/example",
+      source_created_at: null,
+      source_updated_at: null,
       retrieved_at: "2026-07-31T00:00:00Z",
     },
   ],
@@ -43,7 +48,7 @@ describe("PaperCard", () => {
       "href",
       "/papers/1",
     );
-    expect(screen.getByRole("link", { name: "DOI ↗" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "DOI 官方页 ↗" })).toHaveAttribute(
       "href",
       "https://doi.org/10.1000/example",
     );

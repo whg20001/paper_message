@@ -33,10 +33,13 @@ async def _reset(settings: Settings) -> None:
         async with engine.begin() as connection:
             await connection.execute(
                 text(
-                    "TRUNCATE task_failures, paper_keywords, paper_authors, paper_source_records, "
-                    "papers, source_checkpoints, subscription_watches, source_watches, "
-                    "subscription_journals, subscription_sources, subscriptions, journal_issns, "
-                    "journals, user_sessions, users RESTART IDENTITY CASCADE"
+                    "TRUNCATE feed_items, daily_feeds, subscription_matches, "
+                    "subscription_taxonomy_filters, subscription_filters, paper_topics, "
+                    "taxonomy_nodes, paper_id_aliases, paper_identifiers, "
+                    "journal_source_identifiers, task_failures, paper_keywords, paper_authors, "
+                    "paper_source_records, papers, source_checkpoints, subscription_watches, "
+                    "source_watches, subscription_journals, subscription_sources, subscriptions, "
+                    "journal_issns, journals, user_sessions, users RESTART IDENTITY CASCADE"
                 )
             )
     finally:
@@ -184,7 +187,7 @@ async def test_aliases_share_watch_and_ingestion_is_idempotent() -> None:
                 )
                 await db.commit()
             assert await db.scalar(select(func.count()).select_from(Journal)) == 1
-            assert await db.scalar(select(func.count()).select_from(SourceWatch)) == 1
+            assert await db.scalar(select(func.count()).select_from(SourceWatch)) == 2
             assert await db.scalar(select(func.count()).select_from(Subscription)) == 2
             assert await db.scalar(select(func.count()).select_from(Paper)) == 1
             assert await db.scalar(select(func.count()).select_from(PaperSourceRecord)) == 1
@@ -308,6 +311,8 @@ async def test_poll_source_commits_rows_and_checkpoint(
             assert await db.scalar(select(func.count()).select_from(PaperSourceRecord)) == 1
             completed = await get_watch_context(db, subscription.source_watch_id)
             assert completed is not None
+            assert original_high_water is not None
+            assert completed.checkpoint.high_water_updated_at is not None
             assert completed.checkpoint.high_water_updated_at > original_high_water
             assert completed.checkpoint.pending_window_end is None
             assert completed.checkpoint.last_success_at is not None

@@ -1,6 +1,6 @@
-import { SubscriptionFeed } from "@/components/papers/subscription-feed";
+import { SubscriptionSettings } from "@/components/subscriptions/subscription-settings";
 
-export default async function SubscriptionFeedPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function SubscriptionDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  return <SubscriptionFeed subscriptionId={id} />;
+  return <SubscriptionSettings subscriptionId={id} />;
 }
