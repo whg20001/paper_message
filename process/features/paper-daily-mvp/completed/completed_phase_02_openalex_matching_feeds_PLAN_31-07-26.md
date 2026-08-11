@@ -937,4 +937,4 @@ Green 不证明：OpenAlex 免费层完整历史 change stream、deletion tombst
 - VERIFY：✅ 自动化、迁移、安全、受控 live replay 与桌面/移动用户验收通过。
 - UPDATE PROCESS：✅ 计划已归档，context/umbrella/downstream handoff 已刷新。
 
-**Next Step**：进入 `process/features/paper-daily-mvp/active/phase_03_arxiv_preprints_PLAN_31-07-26.md` 的 RESEARCH；不得直接进入 Phase 03 EXECUTE。
+**Historical Next Step**：Phase 03 已完成并归档至 `process/features/paper-daily-mvp/completed/completed_phase_03_arxiv_preprints_PLAN_31-07-26.md`。当前下一阶段为 `process/features/paper-daily-mvp/active/phase_04_production_readiness_PLAN_31-07-26.md` 的 RESEARCH。

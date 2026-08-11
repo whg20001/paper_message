@@ -1,0 +1,68 @@
+{
+  "phase": "phase-03-arxiv-preprints",
+  "capturedAt": "2026-08-11T12:26:17+08:00",
+  "planAnchor": "process/features/paper-daily-mvp/completed/completed_phase_03_arxiv_preprints_PLAN_31-07-26.md",
+  "implementationAnchors": {
+    "migrations": [
+      "apps/api/alembic/versions/20260801_0004_arxiv_preprints.py",
+      "apps/api/alembic/versions/20260801_0005_preprint_topic_recommendations.py"
+    ],
+    "officialCatalog": ["apps/api/app/data/arxiv_categories.json", "apps/api/app/services/arxiv_catalog.py"],
+    "recommendations": ["apps/api/app/data/arxiv_topic_recommendations.json", "apps/api/app/services/arxiv_topic_recommendations.py", "apps/api/app/api/v1/catalog.py"],
+    "oaiBoundary": "apps/api/app/adapters/arxiv.py",
+    "normalization": "apps/api/app/services/arxiv_normalization.py",
+    "ingestion": "apps/api/app/services/arxiv_ingestion.py",
+    "relations": ["apps/api/app/services/relations.py", "apps/api/app/repositories/relations.py"],
+    "matchingAndFeeds": ["apps/api/app/services/matching.py", "apps/api/app/repositories/matches.py", "apps/api/app/services/feeds.py"],
+    "subscriptionApi": "apps/api/app/api/v1/subscriptions.py",
+    "web": [
+      "apps/web/src/components/subscriptions/arxiv-topic-recommendations.tsx",
+      "apps/web/src/components/subscriptions/arxiv-category-browser.tsx",
+      "apps/web/src/components/subscriptions/preprint-match-mode.tsx",
+      "apps/web/src/components/subscriptions/preprint-subscription-wizard.tsx",
+      "apps/web/src/components/subscriptions/subscription-settings.tsx"
+    ]
+  },
+  "lockedContracts": {
+    "productEntry": "Natural-language intent is primary; users explicitly confirm official arXiv categories and no source-platform toggle exists. The wizard verifies /auth/me before mounting protected catalog components and redirects expired sessions.",
+    "recommendation": "arxiv-topic-recommendations-2026-08-01-v1 contains exactly 20 product-authored bilingual profiles; deterministic local ranking, no external service or query persistence.",
+    "browse": "All 155 active official categories remain browsable by group/archive and locally filterable.",
+    "matchMode": "Existing/API default broad; Web defaults focused. Focused is Preprint-only and requires category plus include hit; exclusions are terminal.",
+    "matcher": "ruleset-2026-08-01-v3 with unchanged score/reason values and source-specific arxiv_category evidence.",
+    "feedRefresh": "Current old-version feeds queue subscription.match; Matches commit before same-transaction current-feed materialization. Historical feeds never rebuild.",
+    "identity": "Versionless arXiv ID owns Preprint; DOI is relation evidence only.",
+    "revision": "v1..vN belong to one Preprint and FeedItem snapshots selected revision.",
+    "oai": "Fixed category/datestamp windows, task-local token, one global connection, >=3-second pace. Exact transport path is /oai. Product category codes are converted at the catalog seam to official group:archive:CATEGORY SetSpecs before reaching the Adapter.",
+    "compliance": "Allowlisted public bibliography only; generated abs URL only; required attribution; no abstract/PDF.",
+    "liveSafety": "The first approved gate failed safely at 2/2 requests. Stage 12 corrected SetSpec mapping. Corrected Stage 13 then completed a valid empty window in 1/2 requests. ARXIV_LIVE_ENABLED=false and disabled Watches are restored; no additional or continuous live access is authorized."
+  },
+  "currentState": {
+    "phaseStatus": "VERIFIED",
+    "automatedGates": "PASS_STAGE12_AND_CORRECTED_STAGE13",
+    "migrationHead": "20260801_0005",
+    "runtimeClassifier": "ruleset-2026-08-01-v3",
+    "runtimeV3Matches": 123,
+    "runtimeCurrentFeedItems": 20,
+    "runtimeArxivRows": 0,
+    "liveGate": "PASS_CORRECTED_STAGE13_EMPTY_WINDOW",
+    "liveGateRowsPersisted": 0,
+    "postLiveComplianceScan": "PASS",
+    "stage12SetSpecProof": "155 categories / 155 unique SetSpecs / cs.DL truth PASS",
+    "stage12ExternalOaiRequests": 0,
+    "stage13OaiRequests": 1,
+    "stage13RequestBudget": 2,
+    "stage13CompletedWindows": 1,
+    "stage13ProcessedRows": 0,
+    "stage13PostLiveScan": "PASS",
+    "userAcceptance": "PASS_EXPLICIT_DESKTOP_AND_390PX_2026_08_11",
+    "postAcceptancePlaywright": "PASS_9_ARXIV_SCENARIOS",
+    "nextAction": "Enter Phase 04 RESEARCH using process/features/paper-daily-mvp/active/phase_04_production_readiness_PLAN_31-07-26.md. No further live request is needed or authorized."
+  },
+  "phase04Boundary": [
+    "TLS/HSTS",
+    "global request-body cap",
+    "durable auth/admin audit",
+    "backup/restore",
+    "production metrics and alerts"
+  ]
+}

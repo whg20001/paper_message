@@ -1,0 +1,107 @@
+{
+  "auditMethod": "vc-security STRIDE + OWASP review covering OAI/XML, SSRF/redirect, recommendation-query privacy, rate limits, explicit apply, mode migration, database, logs, broker/results and dependencies",
+  "auditedAt": "2026-08-11T12:26:17+08:00",
+  "status": "PASS_VERIFIED_PHASE03",
+  "summary": {
+    "criticalUnresolved": 0,
+    "highUnresolved": 0,
+    "mediumDeferred": 1,
+    "lowDeferred": 1,
+    "info": 2
+  },
+  "blockingSecurityFindings": [],
+  "controlsVerified": [
+    "ARXIV_LIVE_ENABLED defaults false; the approved two-request gate temporarily enabled one direct transaction path, then restored live-off with zero active arXiv watches",
+    "recommendations use a checked-in strict-schema catalog and make zero network calls",
+    "natural-language intent is accepted in an authenticated POST body and is not echoed, logged, queued, cached or persisted",
+    "recommendation rate limits use opaque user/IP digests only and responses are no-store",
+    "the topic-first wizard verifies the session before mounting protected catalogs and redirects any later 401 without exposing protected state",
+    "React renders recommendation text as escaped content and no HTML injection surface was added",
+    "bounded 100-character input, 20-profile catalog and bounded edit distance limit CPU work",
+    "suggestions never mutate form state without explicit Apply; category/label overflow is atomic",
+    "focused mode is Preprint-only at API, service and database layers and requires an include label",
+    "classifier v3 refresh is serialized and materializes only after current-version Matches commit",
+    "historical Feed snapshots remain immutable across mode/filter/classifier changes",
+    "DTD/entity declarations, malformed XML, unknown elements/attributes and schema drift fail closed",
+    "forbidden arXivRaw fields are omitted before RawPaper construction",
+    "resumption tokens remain task-local and no durable cursor exists",
+    "preprint identity uses only versionless arXiv IDs; DOI evidence cannot become a Preprint identity",
+    "Preview/Create/Update retain authentication, CSRF, ownership and bounded rate controls",
+    "Celery messages carry scalar internal IDs only and use late acknowledgement with worker-loss rejection",
+    "only generated arxiv.org abs links are exposed; no PDF/source action is generated",
+    "the exact OAI base path is asserted as /oai without a trailing slash after the first live request exposed a safe 404",
+    "all 155 checked-in categories derive unique validated OAI SetSpecs at one catalog seam; task/Adapter callers cannot pass arbitrary user text",
+    "catalog/SetSpec inconsistency is converted to terminal catalog drift before transport creation or checkpoint attempt",
+    "both live attempts failed before ingestion; zero arXiv source records, Revisions or relations were persisted",
+    "corrected Stage 13 completed a valid empty fixed window in 1/2 requests, cleared checkpoint error/pending state and issued no second request",
+    "post-live database, current service logs, safe gate output and Redis 0-5 have zero prohibited/SetSpec/query/XML/token/secret matches"
+  ],
+  "resolvedFindings": [
+    {
+      "originalSeverity": "high",
+      "category": "Vulnerable production dependency",
+      "resolution": "Pinned tested sharp/PostCSS versions; current Python and Node production audits report zero known vulnerabilities.",
+      "status": "RESOLVED"
+    },
+    {
+      "originalSeverity": "medium",
+      "category": "Unapproved external access",
+      "resolution": "ARXIV_LIVE_ENABLED=false rejects before transport and recommendation search has no external client.",
+      "status": "RESOLVED"
+    },
+    {
+      "originalSeverity": "high",
+      "category": "Classifier migration stale feed",
+      "resolution": "Current feeds queue full Subscription refresh; match-before-feed ordering and migration 0005 converge existing broad subscriptions on v3 while preserving history.",
+      "status": "RESOLVED"
+    }
+  ],
+  "deferredFindings": [
+    {
+      "severity": "medium",
+      "category": "Transport denial of service",
+      "description": "The reverse proxy still lacks a global raw request-body byte cap.",
+      "disposition": "Retained in approved Phase 04; Pydantic still limits the recommendation field to 100 characters and current exposure is loopback-only."
+    },
+    {
+      "severity": "low",
+      "category": "Repudiation",
+      "description": "Authentication and subscription mutations still lack a durable privacy-safe audit event sink.",
+      "disposition": "Retained in Phase 04 audit/monitoring scope; recommendation queries must not enter that future sink."
+    }
+  ],
+  "dependencyAudit": {
+    "python": "PASS: 0 known vulnerabilities; no recommendation dependency added",
+    "nodeProduction": "PASS: 0 known vulnerabilities; no recommendation dependency added"
+  },
+  "countOnlyScans": {
+    "databaseInvariantChecks": 19,
+    "databaseSourceRecordsScanned": 639,
+    "databaseFailures": 0,
+    "logServicesScanned": 5,
+    "logChecks": 15,
+    "logFailures": 0,
+    "brokerResultKeys": 73,
+    "brokerResultValues": 91,
+    "brokerResultForbiddenOrQueryMatches": 0,
+    "recommendationScopedRedisQueryMatches": 0,
+    "recommendationExternalClientMarkers": 0,
+    "runtimeArxivSourceRecords": 0,
+    "runtimeArxivRevisions": 0,
+    "runtimeArxivRelations": 0,
+    "stage12SetSpecCount": 155,
+    "stage12SetSpecLeakMatches": 0,
+    "stage12LogChecks": 9,
+    "stage12ExternalOaiRequests": 0,
+    "stage13ExternalOaiRequests": 1,
+    "stage13RequestBudget": 2,
+    "stage13CompletedWindows": 1,
+    "stage13ProcessedRows": 0,
+    "stage13TaskFailures": 0
+  },
+  "notes": [
+    "A broad all-Redis term scan found one pre-existing OpenAlex topic-search cache value containing a related phrase; namespace-scoped review proved it was unrelated to the new recommendation endpoint.",
+    "The prior badArgument was an operational protocol-contract blocker, not a security-boundary failure. Stage 12 corrected the SetSpec contract and Stage 13 completed the preserved window; associated Watches remain disabled because continuous harvesting is not authorized."
+  ],
+  "liveBoundary": "PASS_CORRECTED_GATE: the prior 2/2-request gate remains historical FAILED SAFE. After SetSpec correction, separately approved Stage 13 completed a valid empty fixed window in 1/2 requests, persisted no arXiv rows, passed post-live scans and restored live-off. No further or continuous live request is authorized."
+}

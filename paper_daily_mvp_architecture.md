@@ -1,7 +1,7 @@
 # 论文日报平台 MVP 技术架构方案
 
-> 版本：v1.0
-> 日期：2026-07-30
+> 版本：v1.1
+> 日期：2026-08-11（同步已验证 Phase 03）
 > 产品边界：仅聚合公开书目元数据，不采集或展示论文摘要、正文、图表及 PDF。
 
 ---
@@ -10,8 +10,8 @@
 
 建设一个面向科研人员的论文日报平台。用户可以：
 
-1. 选择需要关注的数据平台；
-2. 选择指定期刊、预印本分类或学科领域；
+1. 从期刊订阅或预印本发现等产品入口开始，不直接选择数据平台；
+2. 选择指定期刊、OpenAlex 领域或经用户确认的 arXiv 官方分类；
 3. 配置包含关键词、排除关键词和主题标签；
 4. 获取最新论文的书目信息；
 5. 查看论文 DOI 和出版商官方地址；
@@ -48,7 +48,7 @@ MVP 展示字段：
 
 ## 2. MVP 数据源选择
 
-用户界面可以让用户选择“数据平台”，但后台应将平台分为：
+普通用户不直接选择“数据平台”；产品入口决定后台来源协作方式。后台将平台分为：
 
 - **发现源**：负责发现新论文；
 - **元数据主源**：负责补全 DOI、作者、期刊、日期等；
@@ -69,15 +69,15 @@ MVP 展示字段：
 
 ### 2.2 推荐的用户选择方式
 
-前端不要求用户理解每个 API 的差异，而是提供场景化选项：
+前端不要求用户理解每个 API 的差异，而是提供场景化产品入口：
 
-| 用户选项 | 后台数据源组合 |
+| 用户入口 | 后台数据源组合 |
 |---|---|
-| 综合期刊 | Crossref + OpenAlex |
-| 生物医学 | PubMed + Europe PMC + Crossref |
-| 计算机/数学/物理预印本 | arXiv + OpenAlex + Crossref |
-| 仅开放获取论文 | 上述来源 + DOAJ/Unpaywall |
-| 自定义 | 用户自行勾选数据源 |
+| 期刊订阅 | Crossref + OpenAlex 自动协作 |
+| 预印本发现 | arXiv 分类 Watch；DOI 只用于连接已存在或后续发现的正式论文 |
+| 生物医学等未来扩展 | 必须先研究并通过新计划决定 PubMed/Europe PMC 等来源组合 |
+
+不提供普通用户“自定义勾选数据源”入口。
 
 ### 2.3 数据源优先级
 
@@ -328,7 +328,7 @@ source.retry_failed
 | OpenAlex | 每 1–3 小时 | 免费 API 配额有限，优先批量查询 |
 | PubMed | 每 1–3 小时 | 用时间条件搜索并批量拉取 |
 | Europe PMC | 每 1–3 小时 | 生物医学补充 |
-| arXiv | 每 3–6 小时 | 遵守 API 访问节奏 |
+| arXiv | 默认关闭；获批运行时按每日固定窗口 | OAI 单连接且请求间隔至少 3 秒；持续 live 需要单独计划/授权 |
 | DOAJ | 每日 | 主要用于 OA 期刊状态增强 |
 | Unpaywall | 新 DOI 入库时查询一次，之后低频刷新 | 不用于发现论文 |
 
@@ -452,18 +452,18 @@ AND
 
 用途：
 
-- 用户选择 arXiv 分类；
-- 获取题目、作者、首次提交时间、更新日期和分类；
-- 保存 arXiv ID；
-- 如记录具有 DOI，则与期刊版本关联；
-- DOI 缺失时，以 arXiv ID 为主键。
+- 用户以自然语言研究意图获得本地、确定性、可解释的产品建议，再显式确认官方 arXiv 分类；也可浏览完整官方目录；
+- 通过 OAI-PMH 固定 category/datestamp window 获取严格投影的题目、保守作者展示、分类、版本标签/日期和可选 DOI 关系证据；
+- 使用版本无关 arXiv ID 标识一个 Preprint，v1..vN 作为同一 Paper 的 Revision；
+- DOI 只能产生 `PREPRINT --PUBLISHED_AS--> JOURNAL_ARTICLE` 关系证据，不能把两种身份合并。
 
 注意：
 
+- OAI transport 必须使用精确 `/oai`、catalog-owned `group:archive:CATEGORY` SetSpec、任务内 resumption token、全局单连接和至少 3 秒 pacing；
+- `ARXIV_LIVE_ENABLED=false` 默认在 transport 前 fail closed，任何持续 live 需要新计划；
 - arXiv 是预印本平台，不应在 UI 中统一标注为“已正式发表”；
-- 页面应显示“预印本”；
-- 产品页面应按 arXiv 要求进行数据来源致谢；
-- 不通过普通网页进行自动抓取。
+- 页面显示“预印本”、Revision、关系状态与 arXiv 来源致谢；
+- 仅生成验证后的 `https://arxiv.org/abs/{id}`，不提供 PDF/source 操作，也不通过普通网页抓取。
 
 ---
 
@@ -516,16 +516,13 @@ MVP 中第 5 种只生成“疑似重复”，不自动合并，避免错误合�
 
 ## 8.3 预印本与正式论文
 
-预印本和正式论文可能拥有不同标识符。建议使用关系表表示：
+预印本和正式论文拥有不同身份。当前 MVP 只自动建立单向 `PUBLISHED_AS` 关系；Revision 属于同一 Preprint，不使用关系表表示版本，也不因 DOI 合并身份。
 
 ```text
-PREPRINT_OF
-VERSION_OF
-UPDATED_BY
-PUBLISHED_AS
+PREPRINT --PUBLISHED_AS--> JOURNAL_ARTICLE
 ```
 
-不要直接删除预印本记录。
+不要直接删除预印本记录；candidate 与 confirmed 关系状态必须保留可解释证据。
 
 ---
 
@@ -767,21 +764,24 @@ CREATE TABLE subscription_matches (
 
 ```http
 GET /api/v1/catalog/platforms
-GET /api/v1/catalog/journals?platform=crossref&q=nature
-GET /api/v1/catalog/topics?platform=openalex&q=protein
-GET /api/v1/catalog/arxiv-categories
-GET /api/v1/catalog/mesh-terms?q=protein
+GET /api/v1/catalog/journals?q=nature
+GET /api/v1/catalog/topics?q=protein&limit=10
+GET  /api/v1/catalog/arxiv-categories
+POST /api/v1/catalog/arxiv-topic-suggestions
+GET  /api/v1/catalog/mesh-terms?q=protein
 ```
 
 ## 11.2 订阅
 
 ```http
 POST   /api/v1/subscriptions
+POST   /api/v1/subscriptions/preprints/preview
+POST   /api/v1/subscriptions/preprints
 GET    /api/v1/subscriptions
 GET    /api/v1/subscriptions/{id}
 PATCH  /api/v1/subscriptions/{id}
 DELETE /api/v1/subscriptions/{id}
-POST   /api/v1/subscriptions/{id}/preview
+POST   /api/v1/subscriptions/preview
 ```
 
 `preview` 使用最近已有数据进行预览，不立即触发大范围外部 API 查询。
@@ -856,14 +856,14 @@ GET /api/v1/papers/by-doi/{doi}
 
 ### 12.2 创建订阅
 
-四步向导：
+产品提供两条独立向导：
 
 ```text
-1. 选择平台
-2. 选择期刊/分类
-3. 配置领域关键词与排除词
-4. 预览并保存
+期刊订阅：确认期刊 → 选择 OpenAlex Topic → 配置包含/排除标签 → 预览并保存
+预印本发现：输入研究方向 → 显式应用/编辑 arXiv 分类和标签 → 选择 broad/focused → 预览并保存
 ```
+
+普通用户不选择 Crossref、OpenAlex 或 arXiv 平台。
 
 ### 12.3 今日论文
 
@@ -1208,12 +1208,12 @@ paper-daily/
 
 ### 功能
 
-- 用户可以选择至少两个数据平台；
-- 用户可以通过 ISSN 或名称选择期刊；
+- 用户可以从期刊订阅和预印本发现两个产品入口开始，无需选择数据平台；
+- 用户可以通过 ISSN 或名称选择期刊，也可通过自然语言建议或完整目录确认 arXiv 分类；
 - 用户可以配置包含关键词和排除关键词；
 - 系统可以增量发现新论文；
-- 同一 DOI 不重复入库；
-- 同一论文可记录多个来源；
+- 同一 DOI 或版本无关 arXiv ID 不重复入库；
+- 同一论文可记录多个来源；Preprint Revision 保持同一 Paper，正式版本通过关系连接；
 - 页面展示标题、作者、日期、期刊、关键词、标签、DOI；
 - DOI 可以正确跳转官方地址；
 - 每篇推荐显示匹配原因；
@@ -1284,19 +1284,19 @@ Next.js
 + Celery
 + Crossref
 + OpenAlex
-+ PubMed 或 arXiv 二选一
++ arXiv
 ```
 
 核心链路：
 
 ```text
-用户选择平台、期刊和领域
-→ 后台按唯一期刊/来源统一轮询
-→ 使用 DOI 和来源 ID 去重
-→ 使用公开元数据补全
-→ 用关键词及平台主题进行可解释分类
-→ 生成用户日报
-→ 展示 DOI 与官方论文地址
+用户选择期刊，或通过自然语言建议确认预印本分类
+→ 后台按唯一 Watch 统一轮询已授权来源
+→ 使用 DOI、版本无关 arXiv ID 和来源 ID 去重
+→ 使用严格投影的公开元数据补全
+→ 用关键词、OpenAlex Topic 或 arXiv Category 可解释匹配
+→ 生成共享用户日报并保留 Revision/关系证据
+→ 展示 DOI 或 arXiv 官方落地页
 ```
 
 第一期不要做：

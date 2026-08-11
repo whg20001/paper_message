@@ -2,7 +2,7 @@
 
 **Date**: 2026-07-31
 **Complexity**: COMPLEX — Phase Program
-**Status**: 🚧 IN PROGRESS — Phase 00–02 verified and archived; Phase 03 RESEARCH is next
+**Status**: 🚧 IN PROGRESS — Phase 00–03 verified and archived; Phase 04 production-readiness RESEARCH is next
 **Architecture source**: `paper_daily_mvp_architecture.md`
 
 ## Overview
@@ -136,7 +136,7 @@ Browser -> Next.js -> FastAPI -> PostgreSQL
 | 00 | `process/features/paper-daily-mvp/completed/completed_phase_00_foundation_PLAN_31-07-26.md` | ✅ VERIFIED | 无 | 自动化、runtime、故障注入与用户手工验收全部通过 |
 | 01 | `process/features/paper-daily-mvp/completed/completed_phase_01_crossref_vertical_slice_PLAN_31-07-26.md` | ✅ VERIFIED | Phase 00 | 用户可订阅 ISSN，Crossref 增量记录幂等入库并在 UI 展示 |
 | 02 | `process/features/paper-daily-mvp/completed/completed_phase_02_openalex_matching_feeds_PLAN_31-07-26.md` | ✅ VERIFIED | Phase 01 | 期刊优先预览、匹配、日报、OpenAlex live replay 与桌面/移动验收通过 |
-| 03 | `phase_03_arxiv_preprints_PLAN_31-07-26.md` | ⏳ PLANNED | Phase 02 | arXiv 分类发现、预印本身份和关系模型成立且不误标正式发表 |
+| 03 | `process/features/paper-daily-mvp/completed/completed_phase_03_arxiv_preprints_PLAN_31-07-26.md` | ✅ VERIFIED | Phase 02 | 独立预印本发现、自然语言主题建议、版本身份、发表关系、受控 OAI 与桌面/移动验收通过 |
 | 04 | `phase_04_production_readiness_PLAN_31-07-26.md` | ⏳ PLANNED | Phase 03 | 限流恢复、管理、合规、安全、备份和生产部署达到上线门槛 |
 
 ### Per-Phase Workflow
@@ -168,7 +168,7 @@ Browser -> Next.js -> FastAPI -> PostgreSQL
 
 ### Internal Task Names
 
-当前已实现：`system.ping`, `source.dispatch_due`, `source.poll`, `paper.match`, `subscription.match`, `feed.materialize_due`, `feed.materialize`。Phase 03/04 新任务必须在对应计划获批后加入，不得把候选名称当成现有契约。
+当前已实现：`system.ping`, `source.dispatch_due`, `source.poll`, `paper.match`, `paper.relate`, `subscription.match`, `feed.materialize_due`, `feed.materialize`。Phase 04 新任务必须在对应计划获批后加入，不得把候选名称当成现有契约。
 
 ### Stable Identifiers
 
@@ -206,28 +206,28 @@ Browser -> Next.js -> FastAPI -> PostgreSQL
 
 ### Functional
 
-- [ ] 用户可注册、登录、退出并只访问自己的订阅和日报。
-- [ ] 用户可按期刊名称/ISSN 选择期刊、配置 OpenAlex 领域层级与包含/排除标签，并在预览匹配的最新论文后订阅；Crossref/OpenAlex 由后台自动协作。
-- [ ] Phase 03 若继续加入 arXiv 分类，必须先重新研究并确认其与期刊优先 UX 的关系。
-- [ ] 用户可配置包含词、排除词并预览结果。
-- [ ] 三个来源按各自经研究确认的官方契约支持可重放发现；OpenAlex 免费层只承诺 publication-date 有界收敛，不声称完整 update stream；同一监控项不按用户重复轮询。
-- [ ] DOI、arXiv ID 与来源记录写入幂等，同一论文可追踪多个来源。
-- [ ] 日报展示标题、作者、来源、日期、关键词/标签、推荐原因和官方链接。
-- [ ] 用户可查看当天及历史日报和字段来源。
+- [x] 用户可注册、登录、退出并只访问自己的订阅和日报。
+- [x] 用户可按期刊名称/ISSN 选择期刊、配置 OpenAlex 领域层级与包含/排除标签，并在预览匹配的最新论文后订阅；Crossref/OpenAlex 由后台自动协作。
+- [x] 用户可通过独立预印本发现入口输入自然语言研究意图、确认官方 arXiv 分类并选择 broad/focused，而无需选择数据平台。
+- [x] 用户可配置包含词、排除词并预览结果。
+- [x] 三个来源按各自经研究确认的官方契约支持可重放发现；OpenAlex 免费层只承诺 publication-date 有界收敛，arXiv 仅完成受控协议 gate 且持续 live 仍关闭；同一监控项不按用户重复轮询。
+- [x] DOI、arXiv ID 与来源记录写入幂等；Revision 属于同一 Preprint，正式发表以 `PUBLISHED_AS` 关系连接而不合并身份。
+- [x] 日报展示标题、作者、来源、日期、关键词/标签、推荐原因和官方链接。
+- [x] 用户可查看当天及历史日报和字段来源。
 
 ### Reliability and Security
 
-- [ ] 429/5xx/超时不会推进错误 checkpoint，也不会产生重复数据。
+- [x] 429/5xx/超时不会推进错误 checkpoint，也不会产生重复数据。
 - [ ] 单来源故障不阻塞其他来源；失败可在管理端查看和安全重试。
-- [ ] 密钥、密码、会话和认证头不会写入日志或元数据。
+- [x] 密钥、密码、会话和认证头不会写入日志或元数据。
 - [ ] PostgreSQL 备份和隔离环境恢复演练成功。
 - [ ] OWASP 关键路径、安全 headers、权限隔离和 CSRF 检查通过。
 
 ### Compliance
 
-- [ ] 数据库、API、页面和日志均不含摘要、正文、PDF 或认证数据。
-- [ ] 所有展示记录可追溯来源和获取时间。
-- [ ] arXiv 来源致谢可见；官方链接优先级符合架构文档。
+- [x] 数据库、API、页面和日志均不含摘要、正文、PDF 或认证数据。
+- [x] 所有展示记录可追溯来源和获取时间。
+- [x] arXiv 来源致谢可见；官方链接优先级符合架构文档。
 - [ ] 作者/机构信息具备纠错入口。
 
 ## Verification Evidence
@@ -263,10 +263,11 @@ Program 完成前汇总：测试命令与结果、SQL 查询摘要、Playwright 
 3. Phase 00 历史计划位于 `process/features/paper-daily-mvp/completed/completed_phase_00_foundation_PLAN_31-07-26.md`，不得再次作为 execute anchor。
 4. Phase 01 已按 Approach A 完成产品实现、自动化验证、真实 Crossref 验证和用户验收；执行提交为 `e5cd105`，归档计划位于 `process/features/paper-daily-mvp/completed/completed_phase_01_crossref_vertical_slice_PLAN_31-07-26.md`。
 5. Phase 02 已于 2026-08-01 完成 Stage 1–5、自动化/安全/迁移门禁、受控 JOSS OpenAlex poll/replay 与桌面/移动用户验收；执行提交 `5125567`，归档计划位于 `process/features/paper-daily-mvp/completed/completed_phase_02_openalex_matching_feeds_PLAN_31-07-26.md`。
-6. Phase 03 必须从 RESEARCH 开始，先研究 arXiv 如何融入期刊优先 UX 与当前官方机器访问约束；没有 INNOVATE/PLAN 和明确 EXECUTE 批准不得实现。
+6. Phase 03 已于 2026-08-11 完成 arXiv 预印本、Revision/关系、自然语言建议、broad/focused、SetSpec 修正、受控 live gate 与桌面/390px 用户验收；执行提交 `b5fdc6f`，归档计划位于 `process/features/paper-daily-mvp/completed/completed_phase_03_arxiv_preprints_PLAN_31-07-26.md`。
+7. Phase 04 必须从 RESEARCH 开始，先复核 Phase 03 报告、安全证据、当前部署差距和破坏性演练隔离；没有新的执行批准不得实现生产变更。
 
 ## Cursor Plan + RIPER-5 Guidance
 
-Cursor Plan 按单个阶段计划的 checklist 执行，完成验证前不得切换阶段。Phase 00–02 已完成 inter-phase UPDATE PROCESS 并归档；Phase 03 仍为 `⏳ PLANNED`。
+Cursor Plan 按单个阶段计划的 checklist 执行，完成验证前不得切换阶段。Phase 00–03 已完成 inter-phase UPDATE PROCESS 并归档；Phase 04 仍为 `⏳ PLANNED`。
 
-**Next Step**：进入 `phase_03_arxiv_preprints_PLAN_31-07-26.md` 的 RESEARCH；先给出产品入口、ToU/节流、identity/version/relation 建议并暂停，不能直接进入 EXECUTE。
+**Next Step**：进入 `process/features/paper-daily-mvp/active/phase_04_production_readiness_PLAN_31-07-26.md` 的 RESEARCH；先给出生产差距、风险、隔离演练和执行建议并暂停，不能直接进入 EXECUTE。

@@ -1,7 +1,7 @@
 # Phase 04：稳定性、安全、合规与生产上线
 
 **Date**: 2026-07-31
-**Last revised**: 2026-08-01 after Phase 02 isolation incident
+**Last revised**: 2026-08-11 after verified Phase 03 closeout
 **Complexity**: COMPLEX — Phase Program Stage 04
 **Status**: ⏳ PLANNED
 **Parent**: `paper_daily_mvp_PROGRAM_PLAN_31-07-26.md`
@@ -103,8 +103,9 @@ docs/{deployment,operations,incident-response,source-policy}.md
 
 ### Stage 0 — Pre-Phase Research
 
-- [ ] 读取 Phase 03 report、所有 context 路由、真实部署/日志/任务配置，以及 Phase 01 起积累的 security-audit/risk evidence；特别复核 Phase 02 integration runner 曾误清 runtime 数据及其 fail-closed 修复。
-- [ ] 核实 Crossref、OpenAlex、arXiv 当前限流与联系/致谢要求。
+- [ ] 读取 `process/features/paper-daily-mvp/completed/completed_phase_03_arxiv_preprints_PLAN_31-07-26.md`、Phase 03 report/harness、所有 context 路由、真实部署/日志/任务配置，以及 Phase 01 起积累的 security-audit/risk evidence；特别复核 Phase 02 integration runner 曾误清 runtime 数据及其 fail-closed 修复。
+- [ ] 核实 Crossref、OpenAlex、arXiv 当前限流与联系/致谢要求；保留 arXiv 精确 `/oai`、catalog-owned SetSpec、全局单连接和至少 3 秒 pacing 合同。
+- [ ] 明确生产启动时 arXiv 是保持 `ARXIV_LIVE_ENABLED=false`，还是返回 PLAN 建立单独的持续采集授权与运行门禁；不得在本阶段静默开启持续 live。
 - [ ] 威胁建模：auth/session/CSRF、IDOR、SSRF、XSS、raw request-body exhaustion、secret/sensitive URL logging、admin retry、容器网络、备份。
 - [ ] 盘点宿主机/目标 VPS 假设、域名/TLS、备份保留和磁盘容量；无真实目标时使用隔离 staging profile。
 - [ ] 展示生产差距、风险等级、破坏性操作清单和验证矩阵，暂停等待执行批准。
@@ -138,7 +139,7 @@ docs/{deployment,operations,incident-response,source-policy}.md
 - [ ] 在全新隔离环境 build/up/migrate/seed/smoke。
 - [ ] 运行 unit、guarded `paper_daily_test` integration、contract、E2E、accessibility、security 和 compliance suites；测试前后比较 runtime 用户/论文/订阅计数并要求完全不变。
 - [ ] 运行 429/5xx/timeout、worker kill、Redis/Postgres restart、磁盘/备份恢复演练。
-- [ ] 完成 OWASP/STRIDE review 和依赖/镜像扫描，处理 critical/high finding；重新评估并升级/消除 Phase 01 记录的 Next-transitive PostCSS/Sharp 与开发链 brace-expansion 告警。
+- [ ] 完成 OWASP/STRIDE review 和依赖/镜像扫描，处理 critical/high finding；确认 Phase 03 已修复的生产 PostCSS/Sharp 告警保持为零，并重新评估仍存在的开发链或镜像告警。
 - [ ] 完成人工浏览器验收和完整 risk evidence pack。
 
 ## Test Procedure
@@ -194,7 +195,7 @@ FROM subscription_matches GROUP BY 1,2 HAVING count(*) > 1;
 
 ### Manual Test
 
-1. 在全新隔离环境完成注册、登录、Crossref/OpenAlex/arXiv 订阅、预览、日报和来源详情。
+1. 在全新隔离环境完成注册、登录、期刊订阅、预印本发现、预览、日报和来源详情；若生产决策保持 arXiv live-off，使用批准的 deterministic fixtures 验证产品面并明确展示不可用状态，不以此伪装真实持续采集。
 2. 管理员查看来源状态，暂停/恢复一个测试 watch，安全重试失败任务并核对审计日志。
 3. 普通用户提交纠错请求，确认文本安全显示。
 4. 检查 privacy/sources/attribution 页面和官方链接。
@@ -246,8 +247,8 @@ Green 证明当前范围的单机 Docker Compose MVP 在隔离验收环境达到
 
 ## Resume and Execution Handoff
 
-- 先读 umbrella、本文件、Phase 03 report、`process/context/all-context.md` 及 infra/tests 路由。
-- Phase 03 必须已验证并完成 UPDATE PROCESS。
+- 先读 umbrella、本文件、`process/features/paper-daily-mvp/completed/completed_phase_03_arxiv_preprints_PLAN_31-07-26.md`、Phase 03 report/harness、`process/context/all-context.md` 及 tests 路由。
+- Phase 03 已验证并完成 UPDATE PROCESS；执行提交为 `b5fdc6f`。
 - 唯一 execute anchor：本文件。
 - 所有破坏性/恢复测试必须使用隔离 project、端口、卷和数据库；API integration 保持 `ENVIRONMENT=test`、数据库名 `_test` 后缀、Redis app DB `/3` 的 fail-closed guard。
 - 完成后推荐执行提交、最终 UPDATE PROCESS、归档所有阶段并更新 umbrella；Program 完成仍需用户上线确认。
@@ -256,4 +257,4 @@ Green 证明当前范围的单机 Docker Compose MVP 在隔离验收环境达到
 
 Stage 0 先完成生产差距与威胁研究，并在任何配置/容器更改前暂停。不得把未验证结果标为 production-ready。
 
-**Next Step**：等待 Phase 03 完成；届时进入本阶段 RESEARCH，获批后再 `ENTER EXECUTE MODE`。
+**Next Step**：进入本阶段 RESEARCH，输出生产差距、风险等级、破坏性操作隔离方案、arXiv live 运行决策点与验证矩阵；获批后才可 `ENTER EXECUTE MODE`。

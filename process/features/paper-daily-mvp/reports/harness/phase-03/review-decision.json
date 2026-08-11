@@ -1,0 +1,32 @@
+{
+  "phase": "phase-03-arxiv-preprints",
+  "reviewedAt": "2026-08-11T12:26:17+08:00",
+  "decision": "ACCEPT_PHASE03_VERIFIED_ARCHIVED",
+  "implementationDecision": "ACCEPT_PHASE03",
+  "planFidelity": "PASS_WITH_SAFETY_HARDENING",
+  "summary": "Section 17 Stage 12, separately approved corrected Stage 13, post-live scans, desktop/390px user acceptance and the post-acceptance @arxiv browser regression all pass. Phase 03 is VERIFIED, archived and synchronized for the Phase 04 handoff.",
+  "materialDeviations": [],
+  "implementedAmendment": [
+    "Strict checked-in 20-profile bilingual topic recommendation catalog",
+    "Authenticated body-based deterministic suggestion endpoint with opaque limits and no external dependency",
+    "Explicit editable Apply, complete official category browse and actionable unknown/ambiguous states",
+    "Preprint broad/focused matching persisted through migration 0005",
+    "Classifier v3 with current-feed match-before-materialization refresh and historical immutability",
+    "Topic-first desktop/mobile wizard and Preprint settings mode update"
+  ],
+  "safetyHardening": [
+    "Recommendation query is kept out of URLs, logs, Redis/task payloads and persistence.",
+    "Short ambiguous acronyms are warned and never auto-applied.",
+    "Recommendation merge is atomic when category/label limits would be exceeded.",
+    "Focused mode is validated at schema, service and database layers.",
+    "Expired sessions are redirected before protected catalogs mount, rather than exposing a raw authentication error.",
+    "Disabled-live Preview is terminal and zero-dispatch; UI no longer promises that unavailable-source results will increase.",
+    "Recommendation controls use compact accessible checkbox/radio sizing and a reviewed editorial layout.",
+    "The controlled gate stopped at exactly 2/2 requests, persisted zero arXiv records, passed post-live scans, disabled all arXiv Watches and restored ARXIV_LIVE_ENABLED=false.",
+    "Stage 12 derives 155/155 unique SetSpecs, fails before transport on mapping inconsistency and leaks no SetSpec/query/token to persistence, logs or Redis.",
+    "Corrected Stage 13 completed a valid noRecordsMatch window in 1/2 requests and did not use the remaining budget."
+  ],
+  "unresolvedCriticalHigh": 0,
+  "remainingGates": [],
+  "nextValidState": "Enter Phase 04 RESEARCH using the active production-readiness plan. No more live requests are authorized."
+}

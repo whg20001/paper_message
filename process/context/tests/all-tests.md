@@ -2,7 +2,7 @@
 
 ## Scope
 
-Authoritative runner and command map for the Paper Daily monorepo after verified Phase 02. Read this file before changing tests, external-source behavior, CI, Docker health checks, migrations, sessions or generated API contracts.
+Authoritative runner and command map for the Paper Daily monorepo after verified Phase 03. Read this file before changing tests, external-source behavior, CI, Docker health checks, migrations, sessions or generated API contracts.
 
 ## Prerequisites
 
@@ -13,6 +13,7 @@ cp .env.example .env   # first run only
 # Replace local password placeholders and keep DATABASE_URL consistent.
 # Live Crossref additionally requires a real monitored CROSSREF_CONTACT_EMAIL.
 # Live OpenAlex additionally requires a real OPENALEX_API_KEY.
+# Keep ARXIV_LIVE_ENABLED=false unless a separately approved bounded gate or future plan authorizes live access.
 chmod 600 .env
 pnpm install --frozen-lockfile
 uv sync --project apps/api --all-groups --frozen
@@ -46,7 +47,7 @@ pnpm openapi:check
 pnpm build
 ```
 
-All six must pass before container/E2E validation. The Phase 02 verified baseline had 7 Web unit tests, 32 API unit/contract tests and 8 API integration tests; counts may increase, so pass/fail and coverage of required behavior matter more than preserving exact counts.
+All six must pass before container/E2E validation. The Phase 03 verified baseline had 14 Web unit tests, 62 API unit/contract tests and 16 API integration tests; counts may increase, so pass/fail and coverage of required behavior matter more than preserving exact counts.
 
 ## Container Integration
 
@@ -54,6 +55,9 @@ All six must pass before container/E2E validation. The Phase 02 verified baselin
 pnpm compose:up
 pnpm api:test:integration
 pnpm test:e2e --grep @crossref
+pnpm test:e2e --grep @matching
+pnpm test:e2e --grep @feeds
+pnpm test:e2e --grep @arxiv
 pnpm test:e2e --grep @foundation
 pnpm compose:ps
 ```
@@ -74,7 +78,8 @@ pnpm --filter @paper-daily/web exec playwright install chromium
 - `@crossref`: register, explicit login, protected subscription dashboard, session persistence, logout and post-logout redirect.
 - `@matching`: source-neutral journal confirmation, taxonomy/labels, matched-only preview and save flow through deterministic route fixtures.
 - `@feeds`: latest/history states, match provenance, OpenAlex-only Paper and 390px no-overflow behavior through deterministic route fixtures.
-- Real external-source product behavior still requires an explicitly approved low-frequency live gate and user acceptance; browser fixtures do not prove upstream availability.
+- `@arxiv`: expired-session guard, deterministic BCI/Chinese/MI/unknown flows, broad/focused preview states, disabled-live copy, Revision/relation/attribution and 390px layout.
+- Real external-source product behavior still requires an explicitly approved bounded live gate and user acceptance; browser fixtures do not prove upstream availability or authorize continuous harvesting.
 
 Example-domain account emails are test fixtures only. They must never be used as `CROSSREF_CONTACT_EMAIL` for a live request.
 
@@ -82,18 +87,23 @@ Example-domain account emails are test fixtures only. They must never be used as
 
 Run destructive migration tests only against a deliberately disposable database. API integration tests use `paper_daily_test`; manual phase-boundary migration round trips against the local runtime database require an explicit disposable-state checkpoint because they can delete phase data and sessions.
 
-Phase 02 boundary round-trip:
+Current Phase 03 boundary round-trips:
 
 ```bash
 docker compose --env-file .env -f infra/docker-compose.yml exec api alembic check
-docker compose --env-file .env -f infra/docker-compose.yml exec api alembic downgrade 20260731_0002
+# Recommendation/match-mode boundary:
+docker compose --env-file .env -f infra/docker-compose.yml exec api alembic downgrade 20260801_0004
+docker compose --env-file .env -f infra/docker-compose.yml exec api alembic upgrade head
+# Full Phase 03 boundary, disposable database only:
+docker compose --env-file .env -f infra/docker-compose.yml exec api alembic downgrade 20260801_0003
 docker compose --env-file .env -f infra/docker-compose.yml exec api alembic upgrade head
 ```
 
 Pass conditions:
 
-- downgrade removes only Phase 02 schema while preserving the Phase 01 baseline;
-- re-upgrade reaches `20260801_0003 (head)` without creating an alias-ID sequence;
+- `0005 -> 0004 -> 0005` preserves Phase 03 Preprint identity while removing/restoring match-mode recommendation schema;
+- `0004 -> 0003 -> 0004` removes/restores only Phase 03 schema on a disposable database;
+- re-upgrade reaches `20260801_0005 (head)` without duplicate identity, Revision or relation rows;
 - `/health/ready` returns 200 afterward;
 - `alembic check` reports no new operations.
 
@@ -171,6 +181,19 @@ Required zero-count checks include:
 
 Feed replay must prove one row per subscription/date and stable Paper/rank uniqueness. Aggregate latest must select only each subscription's newest date and deduplicate one Paper across subscriptions while retaining bounded match evidence.
 
+## Phase 03 Data Verification
+
+Required zero-count checks include:
+
+- duplicate versionless arXiv source identities and Preprint Papers;
+- duplicate `(paper_id, version_number)` Revisions and duplicate directional publication relations;
+- any DOI stored as Preprint identity;
+- SetSpec values in Watch identity, database errors, task failures, logs, Redis or API responses;
+- forbidden arXiv fields such as abstract/summary, comments, submitter, journal-ref, PDF/source URLs and raw XML;
+- recommendation query text in URLs, persistence, logs, Redis, Celery arguments/results or response echo.
+
+Focused matching must require selected category plus at least one include-label hit; broad preserves category-or-label compatibility and exclusion always wins. Classifier upgrades must commit current-version Matches before current Feed materialization and must not rewrite historical Feed snapshots.
+
 ## Controlled Live Crossref Acceptance
 
 Live requests are not part of the default automated suite. They require explicit approval and all of:
@@ -203,12 +226,28 @@ Live OpenAlex is not part of automated tests. It requires explicit user approval
 
 Phase 02 reference evidence: bootstrap processed 100 JOSS Works on one page; immediate seven-day replay processed 9 on one page; records/identifiers/Papers remained 101; forbidden and secret scans were zero. Counts are historical evidence, not permanent API expectations.
 
+## Controlled Live arXiv Acceptance
+
+Live OAI is not part of default automation. It requires a separately approved bounded gate and all of:
+
+1. default/runtime `ARXIV_LIVE_ENABLED=false` before and after the gate;
+2. one preserved fixed category/datestamp window and exact `/oai` transport path;
+3. catalog-derived SetSpec only; product category codes remain unchanged outside transport;
+4. one global connection, at least three-second pacing, task-local resumption token and strict page/request budget;
+5. the second request is allowed only when the first page returns a resumption token;
+6. no fallback that drops `set`, broadens archive/group scope or calls `ListSets` ad hoc;
+7. output only safe status/page/item/checkpoint counts, never URL/query/SetSpec/date/token/XML or bibliographic rows;
+8. restore disabled Watches, normal Beat, default limits and live-off regardless of outcome;
+9. count-only database/log/Redis scans for forbidden fields, SetSpec/query/XML/token and configured secrets.
+
+Reference evidence: the corrected Phase 03 gate completed one valid empty fixed window in 1/2 requests, persisted zero arXiv rows, completed the checkpoint and restored live-off. A valid empty window plus deterministic fixture ingestion/replay proves protocol behavior but does not authorize continuous harvesting.
+
 ## Compliance Verification
 
 Scan selected JSONB, API responses, task arguments/results and current service logs for prohibited data:
 
 ```text
-abstract|full_text|body|pdf|figure|table|cookie|authorization|token|resource|link|reference|email
+abstract|summary|full_text|body|comments|submitter|journal-ref|pdf|source_url|figure|table|cookie|authorization|token|resource|link|reference|email|raw_xml
 ```
 
 Interpret code/test literals separately from persisted/runtime data. Production/live database and API output must have zero prohibited keys. Generated DOI official links are allowed; upstream `link`/`resource` fields are not.
@@ -280,4 +319,5 @@ Playwright artifacts live in ignored `test-results/` and `playwright-report/` di
 - Phase 00 regression: readiness, foundation E2E, migration baseline and `system.ping`.
 - Phase 01 regression: auth/CSRF/ownership, shared watch, exact Crossref request format, sanitizer, actual worker transaction persistence, replay and contact-log scan.
 - Phase 02 must run both Phase 00 and the narrow Phase 01 regression before verification.
-- Phase 03 must additionally run OpenAlex identity merge, matcher truth table, matched preview, local-date feed and integration-isolation regressions.
+- Phase 03 additionally runs OpenAlex identity merge, matcher truth table, matched preview, local-date feed and integration-isolation regressions.
+- Phase 04 must additionally run Phase 03 arXiv ID/Revision/relation, recommendation privacy, broad/focused, disabled-live, attribution and `@arxiv` representative regressions.
