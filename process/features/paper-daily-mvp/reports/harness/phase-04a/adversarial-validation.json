@@ -1,0 +1,113 @@
+{
+  "phase": "phase-04a-resilience-observability",
+  "validatedAt": "2026-08-11T16:35:09+08:00",
+  "status": "PASS_VERIFIED",
+  "scenarios": [
+    {
+      "scenario": "Retryable per-Watch failure threshold",
+      "result": "PASS",
+      "evidence": "Threshold-2 Crossref timeout fixture made exactly two transport calls; Watch stayed enabled, entered cooldown and the third poll returned inactive without transport."
+    },
+    {
+      "scenario": "Checkpoint truth during circuit opening",
+      "result": "PASS",
+      "evidence": "High-water did not advance and the existing pending window was retained through both injected failures."
+    },
+    {
+      "scenario": "Concurrent source burst",
+      "result": "PASS",
+      "evidence": "Ten concurrent Crossref failure updates opened the Crossref Redis circuit; OpenAlex remained closed."
+    },
+    {
+      "scenario": "Expired versus active pause",
+      "result": "PASS",
+      "evidence": "Active pause was skipped; expired pause was cleared, last_recovered_at set and Watch claimed without changing checkpoint high-water."
+    },
+    {
+      "scenario": "Stale recovery mutation boundary",
+      "result": "PASS",
+      "evidence": "Recovery changed only next_run_at and last_recovered_at; Paper, Revision, Match, Feed, high-water and pending-window invariants remained unchanged."
+    },
+    {
+      "scenario": "Celery redelivery window",
+      "result": "PASS",
+      "evidence": "Claim lease is 600 seconds versus task hard limit 330 seconds; source tasks retain late ACK and worker-loss rejection."
+    },
+    {
+      "scenario": "Crossref 429/503/timeout",
+      "result": "PASS",
+      "evidence": "MockTransport verifies bounded Retry-After and safe retryable errors without response-body leakage."
+    },
+    {
+      "scenario": "OpenAlex failure and quota matrix",
+      "result": "PASS",
+      "evidence": "Retryable server failure, terminal plan 429 and bounded quota reset behavior remain covered."
+    },
+    {
+      "scenario": "arXiv 429/500/503/timeout",
+      "result": "PASS",
+      "evidence": "MockTransport verifies retryable classification, bounded Retry-After, timeout, size and XML failures while live remains disabled."
+    },
+    {
+      "scenario": "Unsafe HTTP request ID",
+      "result": "PASS",
+      "evidence": "Non-allowlisted values are replaced by generated UUIDs and are never propagated as correlation headers."
+    },
+    {
+      "scenario": "Unsafe Celery correlation header",
+      "result": "PASS",
+      "evidence": "Query/email-like header is rejected and correlation falls back to the opaque task ID."
+    },
+    {
+      "scenario": "Raw access-log query leakage",
+      "result": "PASS",
+      "evidence": "Container access logs are disabled; runtime query sentinel produced zero log matches."
+    },
+    {
+      "scenario": "Metrics dependency failure",
+      "result": "PASS",
+      "evidence": "Unavailable DB/Redis produce dependency_up=0 without DSN, host or exception leakage."
+    },
+    {
+      "scenario": "Metrics public exposure",
+      "result": "PASS",
+      "evidence": "API network endpoint returns 200 while base Caddy host /metrics returns 404."
+    },
+    {
+      "scenario": "Metrics cardinality attack",
+      "result": "PASS",
+      "evidence": "Unknown source/outcome collapse to bounded labels; route is a route template; no Watch/Paper/User/DOI/arXiv ID labels exist."
+    },
+    {
+      "scenario": "Forbidden data in metrics and Redis",
+      "result": "PASS",
+      "evidence": "Query sentinel, URL, secret and forbidden metadata scan returned zero findings."
+    },
+    {
+      "scenario": "Runtime data drift",
+      "result": "PASS",
+      "evidence": "Core counts and source Watch intent match the preflight snapshot after migration and technical validation."
+    },
+    {
+      "scenario": "Phase 00-03 product regression",
+      "result": "PASS",
+      "evidence": "Isolated Playwright passed 1 foundation, 1 crossref, 2 feed and 9 arXiv scenarios; API replay/idempotency integrations also pass."
+    },
+    {
+      "scenario": "Post-acceptance Beat resume",
+      "result": "PASS",
+      "evidence": "All seven services resumed. Scheduled recovery converged with due claims, next-minute dispatch was zero, Crossref/OpenAlex completed one zero-item page each, and no retry/circuit/data drift occurred."
+    },
+    {
+      "scenario": "Explicit user acceptance",
+      "result": "PASS",
+      "evidence": "The user explicitly confirmed Phase 04A acceptance on 2026-08-11."
+    }
+  ],
+  "notExecuted": [
+    "Any real Crossref, OpenAlex or arXiv fault injection or live verification request for Phase 04A; only normal post-acceptance Beat operation resumed",
+    "Runtime worker kill or destructive runtime fault injection",
+    "Admin/manual pause API, TLS, backup or production deployment work from later subphases",
+    "Phase 04B execution before UPDATE PROCESS archive/handoff"
+  ]
+}

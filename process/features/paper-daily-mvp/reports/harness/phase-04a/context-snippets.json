@@ -1,0 +1,72 @@
+{
+  "phase": "phase-04a-resilience-observability",
+  "capturedAt": "2026-08-11T16:35:09+08:00",
+  "planAnchor": "process/features/paper-daily-mvp/completed/completed_phase_04a_resilience_observability_PLAN_11-08-26.md",
+  "reportAnchor": "process/features/paper-daily-mvp/reports/phase-04a-resilience-observability_REPORT_11-08-26.md",
+  "implementationAnchors": {
+    "migration": "apps/api/alembic/versions/20260801_0006_source_resilience.py",
+    "watchModel": "apps/api/app/models/source_watch.py",
+    "watchRepository": "apps/api/app/repositories/watches.py",
+    "sourcePolicy": "apps/api/app/services/source_policy.py",
+    "sourceTasks": "apps/api/app/tasks/source.py",
+    "recoveryTask": "apps/api/app/tasks/maintenance.py",
+    "celeryCorrelation": "apps/api/app/tasks/celery_app.py",
+    "metricsCounters": "apps/api/app/core/metrics.py",
+    "metricsRendering": "apps/api/app/services/metrics.py",
+    "metricsEndpoint": "apps/api/app/api/health.py",
+    "httpCorrelation": [
+      "apps/api/app/core/logging.py",
+      "apps/api/app/core/middleware.py"
+    ],
+    "runtimeConfiguration": [
+      ".env.example",
+      "infra/docker-compose.yml",
+      "apps/api/Dockerfile"
+    ],
+    "tests": [
+      "apps/api/tests/unit/test_phase04a.py",
+      "apps/api/tests/integration/test_phase04a_integration.py"
+    ]
+  },
+  "lockedContracts": {
+    "watchIntent": "enabled remains the user/subscription intent flag; automatic source suspension uses paused_at, resume_at and a bounded pause_reason_code.",
+    "watchCircuit": "Five consecutive retryable errors open a 900-second Watch pause by default; success clears pause/error state.",
+    "sourceCircuit": "Redis per-source failure window defaults to 10 failures in 60 seconds and a 900-second circuit; keys contain only a fixed source label.",
+    "sourceIsolation": "A circuit for crossref, openalex or arxiv does not block the other platforms.",
+    "claimLease": "Due claims reserve SOURCE_STALE_RECOVERY_SECONDS (default 600), which exceeds the Celery hard limit of 330 seconds.",
+    "recovery": "source.recover_stale runs every 300 seconds and may only clear expired pause or repair stale scheduling plus last_recovered_at; it cannot alter high-water/pending windows or product data.",
+    "transportPolicy": "Adapter-specific Crossref/OpenAlex/arXiv limiter, Retry-After, quota, host, redirect and pacing semantics remain authoritative.",
+    "correlation": "Only validated opaque ASCII IDs up to 128 characters may enter request/task correlation; query, email, URL or bibliographic identifiers are rejected.",
+    "accessLogging": "Container Uvicorn access logging is disabled; structured application logging remains redacted and correlation-aware.",
+    "metricsExposure": "API-network GET /metrics is unauthenticated and internal; base Caddy host /metrics remains 404.",
+    "metricsLabels": "Only method, route template, status class, source, outcome, error class, state and dependency are allowed labels.",
+    "liveBoundary": "ARXIV_LIVE_ENABLED=false remains mandatory; 04A verification authorizes no real source fault/live request. After explicit acceptance, normal Beat operation may resume previously authorized Crossref/OpenAlex schedules."
+  },
+  "currentState": {
+    "phaseStatus": "VERIFIED",
+    "migrationHead": "20260801_0006",
+    "automatedGates": "PASS",
+    "runtimeUsers": 7,
+    "runtimePapers": 613,
+    "runtimeSubscriptions": 1,
+    "runtimeSourceRecords": 639,
+    "runtimeSourceWatches": 8,
+    "runtimePausedWatches": 0,
+    "runtimeActiveArxivWatches": 0,
+    "phase04aVerificationExternalSourceRequests": 0,
+    "postAcceptanceNormalSourcePages": 2,
+    "postAcceptanceArxivRequests": 0,
+    "metricsInternal": "200",
+    "metricsHost": "404",
+    "runtimeBeat": "RUNNING_HEALTHY",
+    "userAcceptance": "PASS_EXPLICIT_2026_08_11",
+    "nextAction": "Enter Phase 04B RESEARCH using process/features/paper-daily-mvp/active/phase_04b_admin_audit_compliance_PLAN_11-08-26.md; do not execute without fresh approval."
+  },
+  "phase04bBoundary": [
+    "admin role endpoints and UI",
+    "persistent privacy-safe audit events",
+    "correction workflow",
+    "manual pause/resume/retry API",
+    "CSRF plus idempotency contracts"
+  ]
+}

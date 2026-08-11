@@ -2,7 +2,7 @@
 
 面向科研人员的个性化论文日报平台。MVP 只聚合公开书目元数据，不采集或展示摘要、正文、图表及 PDF。
 
-当前已验证实现范围为 **Phase 03：arXiv 预印本发现、版本与正式发表关系**：在 Phase 02 的期刊订阅、OpenAlex taxonomy、匹配和日报基础上，新增自然语言预印本主题建议、完整 arXiv 分类浏览、broad/focused 匹配、Revision、`PUBLISHED_AS` 关系和共享日报。Phase 04 生产就绪仍未执行；arXiv 持续 live 默认关闭。
+当前已验证实现范围为 **Phase 04A：来源弹性、恢复与内部可观测性**：在 Phase 03 的期刊/预印本产品闭环上，新增持久 per-Watch pause、Redis per-source circuit、stale recovery、opaque HTTP/Celery correlation 和内部 Prometheus metrics。Phase 04B–04D 的 admin/audit、生产部署/备份和最终上线验证尚未执行；arXiv 持续 live 默认关闭。
 
 ## Stack
 
@@ -57,6 +57,9 @@ pnpm compose:ps
 curl http://127.0.0.1:8080/health/live
 curl http://127.0.0.1:8080/health/ready
 curl http://127.0.0.1:8080/api/v1/system/info
+# Host /metrics intentionally remains 404. Inspect internal metrics only from the API network:
+docker compose --env-file .env -f infra/docker-compose.yml exec -T api \
+  python -c 'import urllib.request; print(urllib.request.urlopen("http://127.0.0.1:8000/metrics").status)'
 ```
 
 Stop without deleting data:
@@ -137,18 +140,20 @@ docker compose --env-file .env -f infra/docker-compose.yml exec worker \
   celery -A app.tasks.celery_app:celery_app inspect ping
 ```
 
-Tasks include `system.ping`, `source.dispatch_due`, `source.poll`, `paper.match`, `paper.relate`, `subscription.match`, `feed.materialize_due`, and `feed.materialize`. Source/feed tasks use late acknowledgement and idempotent database paths. Runtime Redis databases are broker `/0`, result backend `/1`, application/session/rate/preview/source state `/2`; API integration tests use isolated `/3`, `/4`, `/5`.
+Tasks include `system.ping`, `source.dispatch_due`, `source.poll`, `source.recover_stale`, `paper.match`, `paper.relate`, `subscription.match`, `feed.materialize_due`, and `feed.materialize`. Source/feed tasks use late acknowledgement and idempotent database paths. Due source claims use a bounded lease; persistent Watch pause and Redis per-source circuits prevent retry storms without changing user intent. Runtime Redis databases are broker `/0`, result backend `/1`, application/session/rate/preview/source-circuit/metrics state `/2`; API integration tests use isolated `/3`, `/4`, `/5`.
 
 ## Security and Compliance Defaults
 
 - `.env` is ignored and must never be committed.
 - Required configuration is validated before service startup.
-- API logs are JSON-formatted and redact common secret patterns.
+- API logs are JSON-formatted, redact common secret patterns and carry allowlisted request/task/correlation IDs; container Uvicorn raw access logs are disabled.
 - Database and Redis are not published to the host by the base Compose file.
 - The application boundary forbids abstracts, full text, PDF data and authentication material.
 - Crossref/OpenAlex/arXiv requests use explicit projections plus nested sanitizers; public links are generated only from normalized DOI, validated OpenAlex IDs or validated versionless arXiv IDs.
 - arXiv OAI uses exact `/oai`, catalog-derived SetSpecs, fixed windows, task-local resumption tokens, one global connection and at least three-second pacing; continuous live remains fail closed.
 - Local HTTP explicitly uses `SESSION_COOKIE_SECURE=false`; production refuses that value and requires HTTPS cookie configuration.
+- Internal `/metrics` uses low-cardinality route/source/outcome/state labels; base Caddy does not expose it.
+- Automatic source recovery never advances/erases checkpoint high-water or pending windows.
 - Container images and application dependencies are lockfile/digest pinned.
 
 ## Plans and Context
@@ -159,6 +164,8 @@ Tasks include `system.ping`, `source.dispatch_due`, `source.poll`, `paper.match`
 - Completed Phase 01: `process/features/paper-daily-mvp/completed/completed_phase_01_crossref_vertical_slice_PLAN_31-07-26.md`
 - Completed Phase 02: `process/features/paper-daily-mvp/completed/completed_phase_02_openalex_matching_feeds_PLAN_31-07-26.md`
 - Completed Phase 03: `process/features/paper-daily-mvp/completed/completed_phase_03_arxiv_preprints_PLAN_31-07-26.md`
-- Next research plan: `process/features/paper-daily-mvp/active/phase_04_production_readiness_PLAN_31-07-26.md`
+- Completed Phase 04A: `process/features/paper-daily-mvp/completed/completed_phase_04a_resilience_observability_PLAN_11-08-26.md`
+- Phase 04 umbrella: `process/features/paper-daily-mvp/active/phase_04_production_readiness_PLAN_31-07-26.md`
+- Next research plan: `process/features/paper-daily-mvp/active/phase_04b_admin_audit_compliance_PLAN_11-08-26.md`
 - Approach A decision record: `PHASE_01_APPROACH_A_DECISIONS.md`
 - Context router: `process/context/all-context.md`

@@ -1,0 +1,20 @@
+{
+  "phase": "phase-04a-resilience-observability",
+  "reviewedAt": "2026-08-11T16:35:09+08:00",
+  "decision": "ACCEPT_PHASE04A_VERIFIED",
+  "implementationDecision": "ACCEPT_PHASE04A",
+  "planFidelity": "PASS_WITH_IN_SCOPE_SAFETY_HARDENING",
+  "summary": "Migration 0006, per-Watch and per-source circuits, stale recovery, opaque correlation and internal low-cardinality metrics are implemented. Static, unit, contract, guarded integration, isolated browser, migration, runtime and leakage checks pass, the user explicitly accepted Phase 04A, and Beat resumed with healthy zero-item normal Crossref/OpenAlex polls and no data drift.",
+  "materialDeviations": [],
+  "safetyHardening": [
+    "Due claims use the existing 600-second stale-recovery bound as a redelivery lease, exceeding the 330-second Celery hard limit.",
+    "Container Uvicorn access logs are disabled so raw URLs, query strings and path IDs cannot bypass structured redaction/correlation.",
+    "Metrics and source-policy Redis operations have short fail-open timeouts and do not block the product path indefinitely.",
+    "The isolated browser project used independent database/Redis volumes and was destroyed with volumes after verification."
+  ],
+  "unresolvedCriticalHighIntroduced": 0,
+  "remainingGates": [],
+  "executionCommit": "ed95a33",
+  "cleanupActions": [],
+  "nextValidState": "Enter Phase 04B RESEARCH using the active 04B plan; Phase 04B EXECUTE still requires fresh approval."
+}

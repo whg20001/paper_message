@@ -718,6 +718,9 @@ CREATE TABLE source_watches (
     poll_interval_sec   INTEGER NOT NULL,
     next_run_at         TIMESTAMPTZ NOT NULL,
     enabled             BOOLEAN NOT NULL DEFAULT TRUE,
+    paused_at           TIMESTAMPTZ,
+    resume_at           TIMESTAMPTZ,
+    pause_reason_code   VARCHAR(64),
     UNIQUE(
         source_platform,
         watch_type,
@@ -738,7 +741,8 @@ CREATE TABLE source_checkpoints (
     last_success_at     TIMESTAMPTZ,
     last_attempt_at     TIMESTAMPTZ,
     consecutive_errors  INTEGER NOT NULL DEFAULT 0,
-    last_error          TEXT
+    last_error          TEXT,
+    last_recovered_at   TIMESTAMPTZ
 );
 ```
 
@@ -907,27 +911,26 @@ MeSH来源：PubMed
 
 ## 13.1 每个来源独立限流
 
-Redis 保存令牌桶：
+来源 transport policy 必须保留平台特定语义，而不是由一个通用 token bucket 覆盖：
 
 ```text
-rate_limit:crossref
-rate_limit:openalex
-rate_limit:pubmed
-rate_limit:europe_pmc
-rate_limit:arxiv
+Crossref -> polite-pool contact + response-header pacing + global single-flight
+OpenAlex -> API key/quota reset + global single-flight
+arXiv    -> one global connection + at least 3-second pacing
 ```
 
-不要将所有来源共用一个并发配置。
+Redis per-source burst circuit 只负责短时集中失败抑制；key 仅包含固定 source label，不能包含用户、Watch condition、查询或论文标识。不要将所有来源共用一个并发/失败状态。
 
 ## 13.2 处理 HTTP 429
 
 ```text
 读取 Retry-After
-→ 保存 checkpoint
+→ 保留 fixed pending window/high-water
 → 指数退避
 → 加随机抖动
-→ 达到错误阈值后暂停 SourceWatch
-→ 告警但不丢弃任务
+→ 连续 retryable error 达到阈值后写入 per-Watch pause
+→ per-source burst 达到阈值后打开 Redis circuit
+→ cooldown 到期由 recovery 安全释放
 ```
 
 建议退避：
@@ -957,6 +960,19 @@ subscription_id + paper_id + feed_date
 ```
 
 任何任务重试都不能生成重复论文或重复日报。
+
+## 13.4 恢复、Correlation 与内部 Metrics
+
+Phase 04A 已验证以下运行合同：
+
+- `enabled` 只表示用户/订阅意图；自动暂停使用 `paused_at/resume_at/pause_reason_code`；
+- `source.recover_stale` 每 5 分钟释放到期自动 pause 或修复 stale scheduling，只更新恢复字段，不改 high-water/pending window/业务数据；
+- due claim lease 默认 600 秒，长于 Celery 330 秒 hard limit，减少任务仍在执行时的重复派发；
+- HTTP/Celery correlation 只接受有界 opaque ID；容器关闭 Uvicorn raw access log，避免 query/path ID 绕过脱敏；
+- API 内网 `/metrics` 输出低基数 `paper_daily_*` HTTP/source/retry/circuit/Watch/failure 指标；base Caddy `/metrics` 保持 404；
+- DB/Redis 指标依赖失败时只输出 bounded dependency gauge，不泄漏 exception、DSN 或 URL。
+
+管理员手动 pause/retry 属于后续 Phase 04B：手动 pause 应使用 `resume_at=NULL`，retry 不得绕过现有 Watch/source circuit。
 
 ---
 
@@ -1193,9 +1209,8 @@ paper-daily/
 
 ## 第 4 周：稳定性与上线
 
-- 限流、退避、checkpoint；
-- 异常任务恢复；
-- 管理后台；
+- ✅ Phase 04A：限流复用、退避、checkpoint、双层 circuit、异常恢复、correlation 和内部 metrics；
+- Phase 04B：管理后台、审计、纠错与合规 UX；
 - 数据来源详情；
 - 隐私政策与纠错入口；
 - 日报页面；

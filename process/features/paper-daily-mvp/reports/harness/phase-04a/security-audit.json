@@ -1,0 +1,73 @@
+{
+  "auditMethod": "STRIDE/OWASP-oriented review of source circuits, checkpoint recovery, Redis keys, Celery correlation, Prometheus labels, access logs, migration and runtime data boundaries",
+  "auditedAt": "2026-08-11T16:35:09+08:00",
+  "status": "PASS_VERIFIED_PHASE04A",
+  "summary": {
+    "criticalIntroduced": 0,
+    "highIntroduced": 0,
+    "mediumIntroduced": 0,
+    "lowIntroduced": 0,
+    "knownHighDeferredToPhase04D": 5
+  },
+  "blockingSecurityFindings": [],
+  "controlsVerified": [
+    "Per-Watch pause is separate from enabled, preserving user intent and preventing privilege-like state confusion.",
+    "Pause reason is a bounded code; upstream response bodies are not stored in pause state.",
+    "Redis source-policy keys contain only a fixed source label and TTL; no condition key, user, DOI, arXiv ID or query is present.",
+    "Existing Adapter-specific Retry-After, quota, host, redirect, single-flight and arXiv pacing controls remain authoritative.",
+    "Recovery changes only pause/scheduling recovery fields and never advances or erases high-water/pending windows.",
+    "HTTP/task correlation values require an opaque ASCII allowlist and maximum length.",
+    "Celery headers carry correlation ID only; task payloads retain bounded scalar internal IDs.",
+    "Uvicorn raw access logs are disabled in development and production image entrypoints and base Compose.",
+    "Prometheus labels are bounded source/outcome/error/status/method/route-template values with no resource IDs.",
+    "Metrics dependency failures are converted to bounded gauges without raw exception or DSN output.",
+    "Base Caddy does not route host /metrics to API.",
+    "ARXIV_LIVE_ENABLED remained false and no active arXiv Watch existed.",
+    "Fault injection used paper_daily_test, Redis 3/4/5 and an isolated browser Compose project.",
+    "639 persisted source records contain zero forbidden metadata keys in recursive scan.",
+    "Runtime logs, metrics and Redis scans contain zero query sentinel, URL, configured-secret or forbidden-metadata findings.",
+    "Post-acceptance Beat resume completed normal zero-item Crossref/OpenAlex polls without retry, circuit, pause or data-count drift; ARXIV_LIVE_ENABLED remained false."
+  ],
+  "deferredFindings": [
+    {
+      "severity": "high",
+      "count": 5,
+      "category": "Node development dependency advisories",
+      "disposition": "Pre-existing Stage 0 evidence assigned to Phase 04D pinned audit/scanner and launch gate; no dependency changed in 04A."
+    },
+    {
+      "severity": "medium",
+      "category": "Global raw request-body cap",
+      "disposition": "Explicitly out of scope until Phase 04C."
+    },
+    {
+      "severity": "low",
+      "category": "Durable admin/auth audit trail",
+      "disposition": "Explicitly out of scope until Phase 04B."
+    }
+  ],
+  "dependencyAudit": {
+    "newDependencies": 0,
+    "pythonBaseline": "Previously audited 0 known vulnerabilities; dependency set unchanged",
+    "nodeProductionBaseline": "Previously audited 0; dependency set unchanged",
+    "nodeDevelopment": "5 known high advisories remain a Phase 04D blocker until pinned audit/scanner evidence is complete"
+  },
+  "countOnlyScans": {
+    "databaseSourceRecordsScanned": 639,
+    "databaseForbiddenKeyHits": 0,
+    "redisKeysScanned": 2,
+    "redisMetricFields": 3,
+    "redisForbiddenFindings": 0,
+    "runtimeLogSentinelFindings": 0,
+    "metricsSentinelFindings": 0,
+    "runtimePausedWatches": 0,
+    "runtimeActiveArxivWatches": 0,
+    "phase04aVerificationExternalSourceRequests": 0,
+    "postAcceptanceNormalSourcePages": 2,
+    "postAcceptanceArxivRequests": 0
+  },
+  "notes": [
+    "Runtime Beat was paused while waiting for acceptance and resumed only after the user explicitly confirmed Phase 04A, as declared in the acceptance prompt.",
+    "No admin, TLS, backup, request-body or production exposure work was pulled forward from later subphases."
+  ]
+}

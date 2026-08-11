@@ -2,7 +2,7 @@
 
 ## Scope
 
-Authoritative runner and command map for the Paper Daily monorepo after verified Phase 03. Read this file before changing tests, external-source behavior, CI, Docker health checks, migrations, sessions or generated API contracts.
+Authoritative runner and command map for the Paper Daily monorepo after verified Phase 04A. Read this file before changing tests, source resilience, external-source behavior, CI, Docker health checks, migrations, sessions, metrics or generated API contracts.
 
 ## Prerequisites
 
@@ -47,7 +47,7 @@ pnpm openapi:check
 pnpm build
 ```
 
-All six must pass before container/E2E validation. The Phase 03 verified baseline had 14 Web unit tests, 62 API unit/contract tests and 16 API integration tests; counts may increase, so pass/fail and coverage of required behavior matter more than preserving exact counts.
+All six must pass before container/E2E validation. The Phase 04A verified baseline has 68 API unit/contract tests and 20 API integration tests. Representative isolated browser regression passed 13 scenarios; counts may increase, so pass/fail and required behavior matter more than preserving exact counts.
 
 ## Container Integration
 
@@ -64,7 +64,23 @@ pnpm compose:ps
 
 `pnpm api:test:integration` creates/reuses `POSTGRES_TEST_DB` (default `paper_daily_test`), migrates it to head, and uses isolated Redis databases 3/4/5. A session-level guard rejects any integration run whose PostgreSQL database does not end in `_test`, whose Redis app database is not `/3`, or whose environment is not `test`. Integration cleanup may `TRUNCATE` only this disposable test database; it must never target the runtime `paper_daily` database.
 
-Both E2E tags use `http://127.0.0.1:8080` through Caddy. Base Compose must show seven running services and publish only Caddy on loopback 8080. Browser E2E may create example-domain fixture users in the local runtime database, but must not truncate or replace existing users.
+By default E2E uses `http://127.0.0.1:8080` through Caddy. Base Compose must show seven running services and publish only Caddy on loopback 8080. Browser E2E may create example-domain fixture users in the local runtime database, but must not truncate or replace existing users.
+
+When a phase requires exact runtime count invariants, run browser regression in an isolated Compose project instead of the base runtime:
+
+```bash
+POSTGRES_DB=paper_daily_phase_acceptance_test PROXY_PORT=18080 ARXIV_LIVE_ENABLED=false \
+  docker compose -p paper-daily-phase-acceptance --env-file .env \
+  -f infra/docker-compose.yml up -d --build
+
+E2E_BASE_URL=http://127.0.0.1:18080 pnpm test:e2e --grep @foundation
+# run the approved representative tags, then destroy only the isolated project
+POSTGRES_DB=paper_daily_phase_acceptance_test PROXY_PORT=18080 \
+  docker compose -p paper-daily-phase-acceptance --env-file .env \
+  -f infra/docker-compose.yml down -v --remove-orphans
+```
+
+Use a unique project, `_test` database, alternate loopback port and independent volumes. Confirm enabled source Watches are zero before claiming that browser regression made no external source requests.
 
 Install the matching browser once with:
 
@@ -87,23 +103,20 @@ Example-domain account emails are test fixtures only. They must never be used as
 
 Run destructive migration tests only against a deliberately disposable database. API integration tests use `paper_daily_test`; manual phase-boundary migration round trips against the local runtime database require an explicit disposable-state checkpoint because they can delete phase data and sessions.
 
-Current Phase 03 boundary round-trips:
+Current Phase 04A boundary round-trips:
 
 ```bash
 docker compose --env-file .env -f infra/docker-compose.yml exec api alembic check
-# Recommendation/match-mode boundary:
-docker compose --env-file .env -f infra/docker-compose.yml exec api alembic downgrade 20260801_0004
-docker compose --env-file .env -f infra/docker-compose.yml exec api alembic upgrade head
-# Full Phase 03 boundary, disposable database only:
-docker compose --env-file .env -f infra/docker-compose.yml exec api alembic downgrade 20260801_0003
-docker compose --env-file .env -f infra/docker-compose.yml exec api alembic upgrade head
+# Run only inside a disposable test database/container environment:
+alembic downgrade 20260801_0005
+alembic upgrade head
+alembic check
 ```
 
 Pass conditions:
 
-- `0005 -> 0004 -> 0005` preserves Phase 03 Preprint identity while removing/restoring match-mode recommendation schema;
-- `0004 -> 0003 -> 0004` removes/restores only Phase 03 schema on a disposable database;
-- re-upgrade reaches `20260801_0005 (head)` without duplicate identity, Revision or relation rows;
+- `0006 -> 0005 -> 0006` removes/restores only source pause/recovery schema and preserves Phase 00–03 identity/feed data;
+- re-upgrade reaches `20260801_0006 (head)` without duplicate identity, Revision, relation, Match or Feed rows;
 - `/health/ready` returns 200 afterward;
 - `alembic check` reports no new operations.
 
@@ -193,6 +206,29 @@ Required zero-count checks include:
 - recommendation query text in URLs, persistence, logs, Redis, Celery arguments/results or response echo.
 
 Focused matching must require selected category plus at least one include-label hit; broad preserves category-or-label compatibility and exclusion always wins. Classifier upgrades must commit current-version Matches before current Feed materialization and must not rewrite historical Feed snapshots.
+
+## Phase 04A Source Resilience and Metrics Verification
+
+Required coverage:
+
+- active pause is not claimed; expired automatic pause is cleared and records `last_recovered_at` without changing high-water/pending state;
+- retryable errors open a Watch circuit at the bounded threshold while `enabled` remains true;
+- concurrent per-source failures open only that source's Redis circuit;
+- a subsequent poll makes zero transport calls while the Watch/source circuit is active;
+- due claim lease (default 600 seconds) exceeds the Celery hard limit (330 seconds), while tasks retain late ACK and worker-loss rejection;
+- `source.recover_stale` changes only pause/scheduling recovery fields and is registered on a 300-second Beat schedule;
+- replay/concurrent source tests keep Paper, source-record, Revision, relation, Match and Feed uniqueness stable;
+- opaque request/task correlation rejects query/email-like values and raw Uvicorn access logging remains disabled;
+- internal API `/metrics` returns Prometheus text/no-store, exact low-cardinality metric names and bounded dependency gauges;
+- base Caddy host `/metrics` returns 404 and metrics/Redis/log scans contain no query, URL, secret, forbidden metadata or resource-ID labels.
+
+Canonical focused regression:
+
+```bash
+./scripts/run-api-integration.sh tests/integration/test_phase04a_integration.py -q
+```
+
+Do not inject real source faults. Use MockTransport plus `paper_daily_test` and Redis 3/4/5.
 
 ## Controlled Live Crossref Acceptance
 
@@ -320,4 +356,5 @@ Playwright artifacts live in ignored `test-results/` and `playwright-report/` di
 - Phase 01 regression: auth/CSRF/ownership, shared watch, exact Crossref request format, sanitizer, actual worker transaction persistence, replay and contact-log scan.
 - Phase 02 must run both Phase 00 and the narrow Phase 01 regression before verification.
 - Phase 03 additionally runs OpenAlex identity merge, matcher truth table, matched preview, local-date feed and integration-isolation regressions.
-- Phase 04 must additionally run Phase 03 arXiv ID/Revision/relation, recommendation privacy, broad/focused, disabled-live, attribution and `@arxiv` representative regressions.
+- Phase 04A additionally runs Phase 03 arXiv ID/Revision/relation, recommendation privacy, broad/focused, disabled-live, attribution and `@arxiv` representative regressions plus source circuit/recovery/metrics checks.
+- Phase 04B and later must retain the 04A focused integration, internal/public metrics 200/404, pause/circuit truth table and query-safe log regression while adding their own phase surfaces.
