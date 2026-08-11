@@ -1,5 +1,6 @@
 from app.tasks.celery_app import celery_app
 from app.tasks.feed import materialize, materialize_due
+from app.tasks.maintenance import recover_stale
 from app.tasks.source import dispatch_due, poll_source
 from app.tasks.subscription import match_paper_task, match_subscription
 from app.tasks.system import system_ping
@@ -23,7 +24,9 @@ def test_source_match_and_feed_tasks_are_registered_with_late_ack() -> None:
     assert materialize.name == "feed.materialize"
     assert materialize.acks_late is True
     assert materialize_due.name == "feed.materialize_due"
+    assert recover_stale.name == "source.recover_stale"
     assert set(celery_app.conf.beat_schedule) == {
         "dispatch-due-source-watches",
         "materialize-due-feeds",
+        "recover-stale-source-watches",
     }

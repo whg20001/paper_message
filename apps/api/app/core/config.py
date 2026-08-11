@@ -58,6 +58,13 @@ class Settings(BaseSettings):
     arxiv_max_pages_per_task: int = Field(default=20, ge=1, le=100)
     arxiv_poll_interval_seconds: int = Field(default=86400, ge=3600, le=86400)
 
+    source_circuit_error_threshold: int = Field(default=5, ge=2, le=20)
+    source_circuit_cooldown_seconds: int = Field(default=900, ge=60, le=86400)
+    source_global_failure_window_seconds: int = Field(default=60, ge=10, le=3600)
+    source_global_failure_threshold: int = Field(default=10, ge=2, le=100)
+    source_stale_recovery_seconds: int = Field(default=600, ge=360, le=86400)
+    metrics_enabled: bool = True
+
     session_cookie_secure: bool = False
     session_idle_seconds: int = Field(default=1800, ge=300, le=86400)
     session_absolute_seconds: int = Field(default=28800, ge=1800, le=604800)

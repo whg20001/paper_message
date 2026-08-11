@@ -1,12 +1,15 @@
 import asyncio
 from typing import Literal
 
-from fastapi import APIRouter, Request
-from fastapi.responses import JSONResponse
+from fastapi import APIRouter, Request, Response
+from fastapi.responses import JSONResponse, PlainTextResponse
 from pydantic import BaseModel
 from redis.asyncio import Redis
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
+
+from app.dependencies.database import DBSessionDep, RedisDep, SettingsDep
+from app.services.metrics import render_prometheus_metrics
 
 router = APIRouter(tags=["health"])
 
@@ -37,6 +40,22 @@ async def _check_redis(redis_client: Redis) -> None:
 @router.get("/health/live", response_model=LiveResponse)
 async def live() -> LiveResponse:
     return LiveResponse(status="live")
+
+
+@router.get("/metrics", include_in_schema=False)
+async def metrics(
+    db: DBSessionDep,
+    redis: RedisDep,
+    settings: SettingsDep,
+) -> Response:
+    if not settings.metrics_enabled:
+        return Response(status_code=404)
+    body = await render_prometheus_metrics(db, redis)
+    return PlainTextResponse(
+        body,
+        media_type="text/plain; version=0.0.4",
+        headers={"Cache-Control": "no-store"},
+    )
 
 
 @router.get(

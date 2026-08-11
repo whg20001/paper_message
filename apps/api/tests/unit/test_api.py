@@ -39,6 +39,22 @@ async def test_live_and_system_info_are_safe() -> None:
     assert "database" not in info_response.text.lower()
 
 
+async def test_internal_metrics_degrade_without_leaking_dependencies() -> None:
+    app = create_app(make_settings())
+    async with app.router.lifespan_context(app):
+        async with AsyncClient(
+            transport=ASGITransport(app=app), base_url="http://testserver"
+        ) as client:
+            response = await client.get("/metrics")
+
+    assert response.status_code == 200
+    assert "paper_daily_metrics_dependency_up" in response.text
+    assert 'dependency="database"} 0' in response.text
+    assert 'dependency="redis"} 0' in response.text
+    assert "test-only" not in response.text
+    assert "127.0.0.1" not in response.text
+
+
 async def test_readiness_fails_without_leaking_connections() -> None:
     app = create_app(make_settings())
     async with app.router.lifespan_context(app):

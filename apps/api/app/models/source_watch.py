@@ -8,6 +8,7 @@ from sqlalchemy import (
     Date,
     DateTime,
     ForeignKey,
+    Index,
     Integer,
     String,
     UniqueConstraint,
@@ -35,6 +36,22 @@ class SourceWatch(Base):
             "(watch_type = 'category' AND source_platform = 'arxiv')",
             name="source_watch_platform",
         ),
+        CheckConstraint(
+            "resume_at IS NULL OR paused_at IS NOT NULL",
+            name="source_watch_pause_resume",
+        ),
+        CheckConstraint(
+            "(paused_at IS NULL AND resume_at IS NULL AND pause_reason_code IS NULL) OR "
+            "(paused_at IS NOT NULL AND pause_reason_code IS NOT NULL)",
+            name="source_watch_pause_reason",
+        ),
+        Index(
+            "ix_source_watches_due_state",
+            "enabled",
+            "paused_at",
+            "resume_at",
+            "next_run_at",
+        ),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
@@ -48,6 +65,9 @@ class SourceWatch(Base):
     next_run_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
     enabled: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
     preview_lease_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    paused_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    resume_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    pause_reason_code: Mapped[str | None] = mapped_column(String(64))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
@@ -91,3 +111,4 @@ class SourceCheckpoint(Base):
     consecutive_errors: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     last_error_code: Mapped[str | None] = mapped_column(String(64))
     last_error_message: Mapped[str | None] = mapped_column(String(255))
+    last_recovered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

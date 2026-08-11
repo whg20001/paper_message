@@ -7,14 +7,14 @@ from celery import Task
 from app.core.config import get_settings
 from app.core.database import create_database_engine, create_session_factory
 from app.services.feeds import ensure_due_feeds, materialize_feed
-from app.tasks.celery_app import celery_app
+from app.tasks.celery_app import celery_app, dispatch_task
 
 
 @celery_app.task(name="feed.materialize_due")  # type: ignore[untyped-decorator]
 def materialize_due() -> dict[str, int]:
     subscription_ids = asyncio.run(_ensure_due_feeds())
     for subscription_id in subscription_ids:
-        celery_app.send_task("subscription.match", args=[str(subscription_id)])
+        dispatch_task("subscription.match", args=[str(subscription_id)])
     return {"dispatched": len(subscription_ids)}
 
 

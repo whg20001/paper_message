@@ -34,6 +34,7 @@ from app.adapters.openalex import (
 )
 from app.core.config import Settings, get_settings
 from app.core.database import create_database_engine, create_session_factory
+from app.core.metrics import record_source_poll, record_source_retry
 from app.models.journal import JournalISSN
 from app.models.paper_identity import JournalSourceIdentifier
 from app.models.source_watch import SubscriptionWatch
@@ -45,6 +46,7 @@ from app.repositories.watches import (
     complete_openalex_window,
     complete_window,
     get_watch_context,
+    pause_watch_for_circuit,
     prepare_arxiv_window,
     prepare_openalex_window,
     prepare_window,
@@ -57,14 +59,19 @@ from app.services.arxiv_normalization import normalize_arxiv_paper
 from app.services.enrichment import normalize_openalex_paper, upsert_openalex_paper
 from app.services.ingestion import record_item_failure, upsert_crossref_paper
 from app.services.normalization import normalize_crossref_paper
-from app.tasks.celery_app import celery_app
+from app.services.source_policy import (
+    get_source_circuit_state,
+    record_source_failure,
+    record_source_success,
+)
+from app.tasks.celery_app import celery_app, dispatch_task
 
 
 @celery_app.task(name="source.dispatch_due")  # type: ignore[untyped-decorator]
 def dispatch_due() -> dict[str, int]:
     watch_ids = asyncio.run(_claim_due_watch_ids())
     for watch_id in watch_ids:
-        celery_app.send_task("source.poll", args=[watch_id])
+        dispatch_task("source.poll", args=[watch_id])
     return {"dispatched": len(watch_ids)}
 
 
@@ -98,7 +105,10 @@ async def _claim_due_watch_ids() -> list[int]:
     session_factory = create_session_factory(engine)
     try:
         async with session_factory() as db:
-            return await claim_due_watch_ids(db)
+            return await claim_due_watch_ids(
+                db,
+                claim_lease_seconds=settings.source_stale_recovery_seconds,
+            )
     finally:
         await engine.dispose()
 
@@ -107,6 +117,7 @@ async def _poll_source(source_watch_id: int) -> dict[str, Any]:
     settings = get_settings()
     engine = create_database_engine(settings.database_url)
     redis = Redis.from_url(settings.redis_url, decode_responses=True)
+    source_platform = "unknown"
     try:
         async with engine.connect() as connection:
             locked = bool(
@@ -117,62 +128,101 @@ async def _poll_source(source_watch_id: int) -> dict[str, Any]:
             )
             await connection.commit()
             if not locked:
+                await record_source_poll(redis, source=source_platform, outcome="locked")
                 return {"status": "locked", "watch_id": source_watch_id}
             db = AsyncSession(bind=connection, expire_on_commit=False)
             try:
                 context = await get_watch_context(db, source_watch_id)
                 if context is None:
+                    await record_source_poll(redis, source=source_platform, outcome="inactive")
                     return {"status": "inactive", "watch_id": source_watch_id}
-                if context.watch.source_platform == "crossref":
-                    return await _poll_crossref(
+                source_platform = context.watch.source_platform
+                circuit = await get_source_circuit_state(redis, source_platform)
+                if circuit.is_open:
+                    await pause_watch_for_circuit(
+                        db,
+                        context=context,
+                        retry_after_seconds=circuit.retry_after_seconds,
+                        reason_code="source_global_circuit",
+                    )
+                    await record_source_poll(redis, source=source_platform, outcome="paused")
+                    return {
+                        "status": "paused",
+                        "watch_id": source_watch_id,
+                        "source": source_platform,
+                        "retry_after": circuit.retry_after_seconds,
+                    }
+                if source_platform == "crossref":
+                    result = await _poll_crossref(
                         db=db,
                         redis=redis,
                         settings=settings,
                         context=context,
                     )
-                if context.watch.source_platform == "openalex":
-                    return await _poll_openalex(
+                elif source_platform == "openalex":
+                    result = await _poll_openalex(
                         db=db,
                         redis=redis,
                         settings=settings,
                         context=context,
                     )
-                if context.watch.source_platform == "arxiv":
-                    return await _poll_arxiv(
+                elif source_platform == "arxiv":
+                    result = await _poll_arxiv(
                         db=db,
                         redis=redis,
                         settings=settings,
                         context=context,
                     )
-                await record_watch_error(
-                    db,
-                    context=context,
-                    code="unsupported_source",
-                    message="Source platform is not supported",
-                    disable=True,
+                else:
+                    await record_watch_error(
+                        db,
+                        context=context,
+                        code="unsupported_source",
+                        message="Source platform is not supported",
+                        disable=True,
+                    )
+                    await record_source_poll(redis, source=source_platform, outcome="disabled")
+                    return {
+                        "status": "disabled",
+                        "watch_id": source_watch_id,
+                        "code": "unsupported_source",
+                    }
+                await record_source_success(redis, source=source_platform)
+                await record_source_poll(
+                    redis,
+                    source=source_platform,
+                    outcome=str(result.get("status", "completed")),
                 )
-                return {
-                    "status": "disabled",
-                    "watch_id": source_watch_id,
-                    "code": "unsupported_source",
-                }
+                return result
             except (ArxivError, CrossrefError, OpenAlexError) as exc:
                 await db.rollback()
                 context = await get_watch_context(db, source_watch_id)
-                if context is not None:
-                    disable = isinstance(
-                        exc,
-                        (
-                            ArxivCatalogDriftError,
-                            ArxivConfigurationError,
-                            ArxivProtocolError,
-                            CrossrefBlockedError,
-                            OpenAlexConfigurationError,
-                            OpenAlexPlanError,
-                            OpenAlexNotFoundError,
-                            OpenAlexCapacityError,
-                        ),
+                disable = isinstance(
+                    exc,
+                    (
+                        ArxivCatalogDriftError,
+                        ArxivConfigurationError,
+                        ArxivProtocolError,
+                        CrossrefBlockedError,
+                        OpenAlexConfigurationError,
+                        OpenAlexPlanError,
+                        OpenAlexNotFoundError,
+                        OpenAlexCapacityError,
+                    ),
+                )
+                global_circuit_open = False
+                if exc.retryable:
+                    global_circuit_open = await record_source_failure(
+                        redis,
+                        source=source_platform,
+                        settings=settings,
                     )
+                    await record_source_retry(
+                        redis,
+                        source=source_platform,
+                        error_code=f"{exc.code}:{exc}",
+                    )
+                if context is not None:
                     await record_watch_error(
                         db,
                         context=context,
@@ -180,7 +230,21 @@ async def _poll_source(source_watch_id: int) -> dict[str, Any]:
                         message=str(exc),
                         disable=disable,
                         schedule_next=not exc.retryable and not disable,
+                        circuit_error_threshold=(
+                            settings.source_circuit_error_threshold if exc.retryable else None
+                        ),
+                        circuit_cooldown_seconds=(
+                            settings.source_circuit_cooldown_seconds if exc.retryable else None
+                        ),
+                        force_circuit_pause=global_circuit_open,
+                        pause_reason_code=(
+                            "source_global_circuit"
+                            if global_circuit_open
+                            else "watch_error_threshold"
+                        ),
                     )
+                outcome = "retry" if exc.retryable else ("disabled" if disable else "failed")
+                await record_source_poll(redis, source=source_platform, outcome=outcome)
                 if exc.retryable:
                     raise
                 return {
@@ -188,6 +252,34 @@ async def _poll_source(source_watch_id: int) -> dict[str, Any]:
                     "watch_id": source_watch_id,
                     "code": exc.code,
                 }
+            except Exception:
+                await db.rollback()
+                context = await get_watch_context(db, source_watch_id)
+                global_circuit_open = await record_source_failure(
+                    redis,
+                    source=source_platform,
+                    settings=settings,
+                )
+                await record_source_retry(
+                    redis, source=source_platform, error_code="unexpected_source_error"
+                )
+                if context is not None:
+                    await record_watch_error(
+                        db,
+                        context=context,
+                        code="unexpected_source_error",
+                        message="Unexpected source task failure",
+                        circuit_error_threshold=settings.source_circuit_error_threshold,
+                        circuit_cooldown_seconds=settings.source_circuit_cooldown_seconds,
+                        force_circuit_pause=global_circuit_open,
+                        pause_reason_code=(
+                            "source_global_circuit"
+                            if global_circuit_open
+                            else "watch_error_threshold"
+                        ),
+                    )
+                await record_source_poll(redis, source=source_platform, outcome="retry")
+                raise
             finally:
                 await db.close()
                 await connection.execute(
@@ -525,10 +617,10 @@ async def _dispatch_watch_subscription_matches(db: AsyncSession, source_watch_id
         ).all()
     )
     for subscription_id in subscription_ids:
-        celery_app.send_task("subscription.match", args=[str(subscription_id)])
+        dispatch_task("subscription.match", args=[str(subscription_id)])
 
 
 def _dispatch_paper_matches(paper_ids: list[int]) -> None:
     for paper_id in sorted(set(paper_ids)):
-        celery_app.send_task("paper.match", args=[paper_id])
-        celery_app.send_task("paper.relate", args=[paper_id])
+        dispatch_task("paper.match", args=[paper_id])
+        dispatch_task("paper.relate", args=[paper_id])

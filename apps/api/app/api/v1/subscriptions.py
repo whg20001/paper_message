@@ -43,7 +43,7 @@ from app.services.watch import (
     create_configured_journal_subscription,
     create_configured_preprint_subscription,
 )
-from app.tasks.celery_app import celery_app
+from app.tasks.celery_app import dispatch_task
 
 router = APIRouter(prefix="/subscriptions", tags=["subscriptions"])
 FilterType = Literal["include_keyword", "exclude_keyword"]
@@ -218,9 +218,9 @@ async def create_preprint(
     except ValueError as exc:
         await db.rollback()
         raise HTTPException(status_code=422, detail=str(exc)) from exc
-    celery_app.send_task("subscription.match", args=[str(view.id)])
+    dispatch_task("subscription.match", args=[str(view.id)])
     for watch_id in view.source_watch_ids:
-        celery_app.send_task("source.poll", args=[watch_id])
+        dispatch_task("source.poll", args=[watch_id])
     return _response(view)
 
 
@@ -353,9 +353,9 @@ async def create(
         raise HTTPException(
             status_code=409, detail="Journal aliases require reconciliation"
         ) from exc
-    celery_app.send_task("subscription.match", args=[str(view.id)])
+    dispatch_task("subscription.match", args=[str(view.id)])
     for watch_id in view.source_watch_ids:
-        celery_app.send_task("source.poll", args=[watch_id])
+        dispatch_task("source.poll", args=[watch_id])
     return _response(view)
 
 
@@ -413,7 +413,7 @@ async def update(
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     await db.commit()
     if changed:
-        celery_app.send_task("subscription.match", args=[str(subscription.id)])
+        dispatch_task("subscription.match", args=[str(subscription.id)])
     view = await get_subscription(db, subscription_id=subscription_id, user_id=auth.user.id)
     if view is None:
         raise HTTPException(status_code=404, detail="Subscription not found")

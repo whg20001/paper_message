@@ -18,7 +18,7 @@ from app.services.watch import (
     ensure_journal_watches,
     resolve_journal,
 )
-from app.tasks.celery_app import celery_app
+from app.tasks.celery_app import dispatch_task
 
 
 @dataclass(frozen=True, slots=True)
@@ -76,7 +76,7 @@ async def preview_preprint_subscription(
         for watch_id in watches.values():
             dispatch_key = f"preview:dispatch:{watch_id}"
             if await redis.set(dispatch_key, "1", ex=60, nx=True):
-                celery_app.send_task("source.poll", args=[watch_id])
+                dispatch_task("source.poll", args=[watch_id])
     spec = MatchFilterSpec(
         include_keywords=tuple(include_keywords),
         exclude_keywords=tuple(exclude_keywords),
@@ -142,7 +142,7 @@ async def preview_subscription(
     for watch_id in watches.values():
         dispatch_key = f"preview:dispatch:{watch_id}"
         if await redis.set(dispatch_key, "1", ex=60, nx=True):
-            celery_app.send_task("source.poll", args=[watch_id])
+            dispatch_task("source.poll", args=[watch_id])
 
     candidate_count, matches = await preview_matches(
         db,

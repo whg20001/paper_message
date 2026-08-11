@@ -31,8 +31,14 @@ class OpenAlexWindow:
     max_pages: int
 
 
-async def claim_due_watch_ids(db: AsyncSession, *, limit: int = 100) -> list[int]:
+async def claim_due_watch_ids(
+    db: AsyncSession,
+    *,
+    limit: int = 100,
+    claim_lease_seconds: int = 600,
+) -> list[int]:
     now = utc_now()
+    await release_expired_source_pauses(db, now=now)
     active_binding = exists(
         select(1)
         .select_from(SubscriptionWatch)
@@ -55,7 +61,11 @@ async def claim_due_watch_ids(db: AsyncSession, *, limit: int = 100) -> list[int
         (
             await db.scalars(
                 select(SourceWatch)
-                .where(SourceWatch.enabled.is_(True), SourceWatch.next_run_at <= now)
+                .where(
+                    SourceWatch.enabled.is_(True),
+                    SourceWatch.paused_at.is_(None),
+                    SourceWatch.next_run_at <= now,
+                )
                 .order_by(SourceWatch.next_run_at)
                 .with_for_update(skip_locked=True)
                 .limit(limit)
@@ -63,7 +73,7 @@ async def claim_due_watch_ids(db: AsyncSession, *, limit: int = 100) -> list[int
         ).all()
     )
     for watch in watches:
-        watch.next_run_at = now + timedelta(seconds=60)
+        watch.next_run_at = now + timedelta(seconds=claim_lease_seconds)
     await db.commit()
     return [watch.id for watch in watches]
 
@@ -74,7 +84,11 @@ async def get_watch_context(db: AsyncSession, watch_id: int) -> WatchContext | N
             select(SourceWatch, Journal, SourceCheckpoint)
             .outerjoin(Journal, Journal.id == SourceWatch.journal_id)
             .join(SourceCheckpoint, SourceCheckpoint.source_watch_id == SourceWatch.id)
-            .where(SourceWatch.id == watch_id, SourceWatch.enabled.is_(True))
+            .where(
+                SourceWatch.id == watch_id,
+                SourceWatch.enabled.is_(True),
+                SourceWatch.paused_at.is_(None),
+            )
         )
     ).one_or_none()
     if row is None:
@@ -216,17 +230,117 @@ async def record_watch_error(
     message: str,
     disable: bool = False,
     schedule_next: bool = False,
+    circuit_error_threshold: int | None = None,
+    circuit_cooldown_seconds: int | None = None,
+    force_circuit_pause: bool = False,
+    pause_reason_code: str = "watch_error_threshold",
 ) -> None:
+    now = utc_now()
     context.checkpoint.consecutive_errors += 1
     context.checkpoint.last_error_code = code[:64]
     context.checkpoint.last_error_message = message[:255]
+    should_pause = not disable and (
+        force_circuit_pause
+        or (
+            circuit_error_threshold is not None
+            and circuit_cooldown_seconds is not None
+            and context.checkpoint.consecutive_errors >= circuit_error_threshold
+        )
+    )
     if disable:
         context.watch.enabled = False
+        context.watch.paused_at = None
+        context.watch.resume_at = None
+        context.watch.pause_reason_code = None
+    elif should_pause:
+        cooldown_seconds = circuit_cooldown_seconds or context.watch.poll_interval_seconds
+        context.watch.paused_at = now
+        context.watch.resume_at = now + timedelta(seconds=cooldown_seconds)
+        context.watch.pause_reason_code = pause_reason_code
+        context.watch.next_run_at = context.watch.resume_at
     elif schedule_next:
-        context.watch.next_run_at = utc_now() + timedelta(
-            seconds=context.watch.poll_interval_seconds
-        )
+        context.watch.next_run_at = now + timedelta(seconds=context.watch.poll_interval_seconds)
     await db.commit()
+
+
+async def pause_watch_for_circuit(
+    db: AsyncSession,
+    *,
+    context: WatchContext,
+    retry_after_seconds: int,
+    reason_code: str,
+) -> None:
+    now = utc_now()
+    context.watch.paused_at = now
+    context.watch.resume_at = now + timedelta(seconds=max(1, retry_after_seconds))
+    context.watch.pause_reason_code = reason_code
+    context.watch.next_run_at = context.watch.resume_at
+    await db.commit()
+
+
+async def release_expired_source_pauses(
+    db: AsyncSession,
+    *,
+    now: datetime | None = None,
+) -> int:
+    recovered_at = now or utc_now()
+    watches = list(
+        (
+            await db.scalars(
+                select(SourceWatch)
+                .where(
+                    SourceWatch.enabled.is_(True),
+                    SourceWatch.paused_at.is_not(None),
+                    SourceWatch.resume_at.is_not(None),
+                    SourceWatch.resume_at <= recovered_at,
+                )
+                .with_for_update(skip_locked=True)
+            )
+        ).all()
+    )
+    for watch in watches:
+        watch.paused_at = None
+        watch.resume_at = None
+        watch.pause_reason_code = None
+        watch.next_run_at = recovered_at
+        checkpoint = await db.scalar(
+            select(SourceCheckpoint).where(SourceCheckpoint.source_watch_id == watch.id)
+        )
+        if checkpoint is not None:
+            checkpoint.last_recovered_at = recovered_at
+    return len(watches)
+
+
+async def recover_stale_source_watches(
+    db: AsyncSession,
+    *,
+    stale_after_seconds: int,
+) -> dict[str, int]:
+    now = utc_now()
+    resumed_count = await release_expired_source_pauses(db, now=now)
+    stale_before = now - timedelta(seconds=stale_after_seconds)
+    stale_watches = list(
+        (
+            await db.scalars(
+                select(SourceWatch)
+                .where(
+                    SourceWatch.enabled.is_(True),
+                    SourceWatch.paused_at.is_(None),
+                    SourceWatch.next_run_at < stale_before,
+                )
+                .with_for_update(skip_locked=True)
+            )
+        ).all()
+    )
+    for watch in stale_watches:
+        watch.next_run_at = now
+        checkpoint = await db.scalar(
+            select(SourceCheckpoint).where(SourceCheckpoint.source_watch_id == watch.id)
+        )
+        if checkpoint is not None:
+            checkpoint.last_recovered_at = now
+    await db.commit()
+    return {"resumed": resumed_count, "rescheduled": len(stale_watches)}
 
 
 def _mark_success(context: WatchContext, *, now: datetime) -> None:
@@ -234,4 +348,7 @@ def _mark_success(context: WatchContext, *, now: datetime) -> None:
     context.checkpoint.consecutive_errors = 0
     context.checkpoint.last_error_code = None
     context.checkpoint.last_error_message = None
+    context.watch.paused_at = None
+    context.watch.resume_at = None
+    context.watch.pause_reason_code = None
     context.watch.next_run_at = now + timedelta(seconds=context.watch.poll_interval_seconds)

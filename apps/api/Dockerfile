@@ -24,9 +24,9 @@ COPY apps/api/tests ./tests
 RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen --all-groups
 USER app
 EXPOSE 8000
-CMD ["sh", "-c", "python -m app.validate_config && exec uvicorn app.main:app --host 0.0.0.0 --port 8000"]
+CMD ["sh", "-c", "python -m app.validate_config && exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --no-access-log"]
 
 FROM base AS production
 USER app
 EXPOSE 8000
-CMD ["sh", "-c", "python -m app.validate_config && exec uvicorn app.main:app --host 0.0.0.0 --port 8000"]
+CMD ["sh", "-c", "python -m app.validate_config && exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --no-access-log"]

@@ -40,6 +40,12 @@ x-api-environment: &api-environment
   ARXIV_MAX_WINDOWS_PER_TASK: ${ARXIV_MAX_WINDOWS_PER_TASK:-3}
   ARXIV_MAX_PAGES_PER_TASK: ${ARXIV_MAX_PAGES_PER_TASK:-20}
   ARXIV_POLL_INTERVAL_SECONDS: ${ARXIV_POLL_INTERVAL_SECONDS:-86400}
+  SOURCE_CIRCUIT_ERROR_THRESHOLD: ${SOURCE_CIRCUIT_ERROR_THRESHOLD:-5}
+  SOURCE_CIRCUIT_COOLDOWN_SECONDS: ${SOURCE_CIRCUIT_COOLDOWN_SECONDS:-900}
+  SOURCE_GLOBAL_FAILURE_WINDOW_SECONDS: ${SOURCE_GLOBAL_FAILURE_WINDOW_SECONDS:-60}
+  SOURCE_GLOBAL_FAILURE_THRESHOLD: ${SOURCE_GLOBAL_FAILURE_THRESHOLD:-10}
+  SOURCE_STALE_RECOVERY_SECONDS: ${SOURCE_STALE_RECOVERY_SECONDS:-600}
+  METRICS_ENABLED: ${METRICS_ENABLED:-true}
   SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
   SESSION_IDLE_SECONDS: ${SESSION_IDLE_SECONDS:-1800}
   SESSION_ABSOLUTE_SECONDS: ${SESSION_ABSOLUTE_SECONDS:-28800}
@@ -81,7 +87,7 @@ services:
   api:
     build: *api-build
     environment: *api-environment
-    command: ["sh", "-c", "python -m app.validate_config && alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8000"]
+    command: ["sh", "-c", "python -m app.validate_config && alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --no-access-log"]
     depends_on:
       postgres:
         condition: service_healthy

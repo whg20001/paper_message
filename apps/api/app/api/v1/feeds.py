@@ -12,7 +12,7 @@ from app.repositories.subscriptions import get_owned_subscription_model
 from app.schemas.feed import MaterializedFeedItemResponse, MaterializedFeedResponse
 from app.schemas.paper import PaperRevisionResponse
 from app.services.feeds import ensure_user_latest_feeds, historical_feed_exists
-from app.tasks.celery_app import celery_app
+from app.tasks.celery_app import dispatch_task
 
 router = APIRouter(prefix="/feeds", tags=["feeds"])
 FeedStatus = Literal["building", "partial", "ready", "failed"]
@@ -33,7 +33,7 @@ async def latest(
     )
     await db.commit()
     for refresh_subscription_id in subscription_ids:
-        celery_app.send_task("subscription.match", args=[str(refresh_subscription_id)])
+        dispatch_task("subscription.match", args=[str(refresh_subscription_id)])
     view = await get_aggregate_feed(
         db,
         user_id=auth.user.id,
