@@ -11,7 +11,12 @@ type Paper = components["schemas"]["PaperResponse"];
 
 const openAlexPaper: Paper = {
   id: 42,
+  record_kind: "unknown",
   doi: null,
+  arxiv_id: null,
+  current_revision: null,
+  first_submitted_at: null,
+  latest_revision_at: null,
   title: "Machine learning for open research",
   container_title: null,
   work_type: "article",
@@ -28,7 +33,9 @@ const openAlexPaper: Paper = {
   subjects: [],
   keywords: [{ value: "Machine Learning", keyword_type: "openalex_keyword", source_platform: "openalex" }],
   topics: [{ topic_id: 7, topic_name: "Machine Learning", topic_source_id: "T1", subfield_name: "Artificial Intelligence", field_name: "Computer Science", domain_name: "Physical Sciences", score: 0.91, source_platform: "openalex" }],
-  sources: [{ platform: "openalex", source_record_id: "W123456", source_url: "https://openalex.org/W123456", source_created_at: "2026-08-01T00:00:00Z", source_updated_at: "2026-08-01T01:00:00Z", retrieved_at: "2026-08-01T02:00:00Z" }],
+  categories: [],
+  relations: [],
+  sources: [{ platform: "openalex", source_record_id: "W123456", source_url: "https://openalex.org/W123456", source_status: "active", source_created_at: "2026-08-01T00:00:00Z", source_updated_at: "2026-08-01T01:00:00Z", retrieved_at: "2026-08-01T02:00:00Z" }],
   last_verified_at: "2026-08-01T02:00:00Z",
 };
 

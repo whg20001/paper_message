@@ -10,6 +10,7 @@ from app.repositories.feeds import AggregateFeedView, get_aggregate_feed
 from app.repositories.papers import build_paper_response
 from app.repositories.subscriptions import get_owned_subscription_model
 from app.schemas.feed import MaterializedFeedItemResponse, MaterializedFeedResponse
+from app.schemas.paper import PaperRevisionResponse
 from app.services.feeds import ensure_user_latest_feeds, historical_feed_exists
 from app.tasks.celery_app import celery_app
 
@@ -25,14 +26,14 @@ async def latest(
     subscription_id: uuid.UUID | None = None,
 ) -> MaterializedFeedResponse:
     await _require_owned_subscription(db, auth.user.id, subscription_id)
-    feed_ids = await ensure_user_latest_feeds(
+    subscription_ids = await ensure_user_latest_feeds(
         db,
         user_id=auth.user.id,
         subscription_id=subscription_id,
     )
     await db.commit()
-    for feed_id in feed_ids:
-        celery_app.send_task("feed.materialize", args=[feed_id])
+    for refresh_subscription_id in subscription_ids:
+        celery_app.send_task("subscription.match", args=[str(refresh_subscription_id)])
     view = await get_aggregate_feed(
         db,
         user_id=auth.user.id,
@@ -101,6 +102,16 @@ async def _response(db: DBSessionDep, view: AggregateFeedView) -> MaterializedFe
         items=[
             MaterializedFeedItemResponse(
                 paper=await build_paper_response(db, entry.paper),
+                selected_revision=(
+                    PaperRevisionResponse(
+                        id=entry.selected_revision.id,
+                        version_number=entry.selected_revision.version_number,
+                        version_label=entry.selected_revision.version_label,
+                        submitted_at=entry.selected_revision.submitted_at,
+                    )
+                    if entry.selected_revision is not None
+                    else None
+                ),
                 matches=entry.matches,
             )
             for entry in view.papers

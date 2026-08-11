@@ -5,7 +5,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from httpx import ASGITransport, AsyncClient
 from redis.asyncio import Redis
-from sqlalchemy import func, select, text
+from sqlalchemy import delete, func, select, text
 
 from app.adapters.base import CatalogJournal, JournalAlias, RawPaper, SourcePage
 from app.adapters.openalex import OpenAlexSource
@@ -26,7 +26,11 @@ from app.repositories.matches import recompute_subscription_matches
 from app.repositories.paper_identity import resolve_paper_alias, resolve_paper_identity
 from app.repositories.papers import build_paper_response
 from app.repositories.taxonomy import upsert_taxonomy_path
-from app.services.feeds import materialize_feed
+from app.services.feeds import (
+    ensure_user_latest_feeds,
+    materialize_feed,
+    refresh_subscription_feed,
+)
 from app.services.ingestion import upsert_crossref_paper
 from app.services.matching import CLASSIFIER_VERSION
 from app.services.normalization import NormalizedAuthor, NormalizedPaper
@@ -270,9 +274,15 @@ async def test_openalex_worker_match_and_feed_are_durable_and_idempotent(
                 retrieved_at=datetime.now(UTC),
             )
 
+    sent_tasks: list[tuple[str, list[object] | None]] = []
     monkeypatch.setattr(source_tasks, "OpenAlexClient", FakeOpenAlexClient)
     monkeypatch.setattr(source_tasks, "get_settings", lambda: settings)
     monkeypatch.setattr(source_tasks, "_dispatch_paper_matches", lambda _: None)
+    monkeypatch.setattr(
+        celery_app,
+        "send_task",
+        lambda name, args=None, **_: sent_tasks.append((name, args)),
+    )
 
     try:
         async with session_factory() as db:
@@ -323,6 +333,7 @@ async def test_openalex_worker_match_and_feed_are_durable_and_idempotent(
         first = await source_tasks._poll_source(openalex_watch_id)
         second = await source_tasks._poll_source(openalex_watch_id)
         assert first["status"] == second["status"] == "completed"
+        assert any(name == "subscription.match" for name, _ in sent_tasks)
 
         async with session_factory() as db:
             assert await db.scalar(select(func.count()).select_from(Paper)) == 1
@@ -404,6 +415,39 @@ async def test_openalex_worker_match_and_feed_are_durable_and_idempotent(
             assert len(aggregate.papers) == 1
             assert len(aggregate.papers[0].matches) == 2
             current_feed_id = feed.id
+
+            # A classifier-version bump must queue a full subscription refresh, not
+            # materialize an empty feed before the new-version matches exist.
+            legacy_matches = list(
+                (
+                    await db.scalars(
+                        select(SubscriptionMatch).where(
+                            SubscriptionMatch.subscription_id == subscription.id,
+                            SubscriptionMatch.classifier_version == CLASSIFIER_VERSION,
+                        )
+                    )
+                ).all()
+            )
+            assert len(legacy_matches) == 1
+            legacy_matches[0].classifier_version = "ruleset-2026-08-01-v1"
+            feed.classifier_version = "ruleset-2026-08-01-v1"
+            feed.status = "ready"
+            await db.execute(delete(FeedItem).where(FeedItem.daily_feed_id == feed.id))
+            await db.commit()
+            refresh_targets = await ensure_user_latest_feeds(
+                db,
+                user_id=user_id,
+                subscription_id=subscription.id,
+            )
+            assert refresh_targets == [subscription.id]
+            refresh = await refresh_subscription_feed(
+                db,
+                subscription_id=subscription.id,
+            )
+            assert refresh.matched == 1
+            assert refresh.feed_id == feed.id
+            assert refresh.items == 1
+            await db.commit()
 
         async def replay_feed() -> int:
             async with session_factory() as replay_db:

@@ -3,7 +3,7 @@ import unicodedata
 from dataclasses import dataclass
 from typing import Any
 
-CLASSIFIER_VERSION = "ruleset-2026-08-01-v1"
+CLASSIFIER_VERSION = "ruleset-2026-08-01-v3"
 
 
 @dataclass(frozen=True, slots=True)
@@ -11,6 +11,15 @@ class MatchFilterSpec:
     include_keywords: tuple[str, ...]
     exclude_keywords: tuple[str, ...]
     taxonomy_node_ids: tuple[int, ...]
+    match_mode: str = "broad"
+
+
+@dataclass(frozen=True, slots=True)
+class TaxonomyMatchEvidence:
+    ancestor_ids: tuple[int, ...]
+    source_platform: str
+    source_id: str
+    display_name: str
 
 
 @dataclass(frozen=True, slots=True)
@@ -18,6 +27,7 @@ class PaperMatchInput:
     title: str
     keywords: tuple[str, ...]
     topic_ancestor_ids: tuple[tuple[int, ...], ...]
+    taxonomy_evidence: tuple[TaxonomyMatchEvidence, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -32,6 +42,8 @@ def normalize_match_text(value: str) -> str:
 
 
 def match_paper(spec: MatchFilterSpec, paper: PaperMatchInput) -> MatchResult | None:
+    if spec.match_mode not in {"broad", "focused"}:
+        raise ValueError("Match mode must be broad or focused")
     normalized_title = normalize_match_text(paper.title)
     title_tokens = _tokens(normalized_title)
     normalized_keywords = {normalize_match_text(value) for value in paper.keywords}
@@ -44,11 +56,13 @@ def match_paper(spec: MatchFilterSpec, paper: PaperMatchInput) -> MatchResult | 
             return None
 
     score = 0
+    include_matched = False
     rules: list[dict[str, Any]] = []
     for value in spec.include_keywords:
         normalized = normalize_match_text(value)
         title_score = _title_score(normalized, normalized_title, title_tokens)
         if title_score:
+            include_matched = True
             score += title_score
             rules.append(
                 {
@@ -58,20 +72,43 @@ def match_paper(spec: MatchFilterSpec, paper: PaperMatchInput) -> MatchResult | 
                 }
             )
         if normalized in normalized_keywords:
+            include_matched = True
             score += 3
             rules.append({"rule": "source_keyword", "value": value, "score": 3})
 
     selected = set(spec.taxonomy_node_ids)
-    matched_taxonomy: set[int] = set()
-    for ancestor_path in paper.topic_ancestor_ids:
-        for node_id in ancestor_path:
-            if node_id in selected:
-                matched_taxonomy.add(node_id)
-                break
+    matched_taxonomy: dict[int, TaxonomyMatchEvidence | None] = {}
+    if paper.taxonomy_evidence:
+        for evidence in paper.taxonomy_evidence:
+            for node_id in evidence.ancestor_ids:
+                if node_id in selected:
+                    matched_taxonomy.setdefault(node_id, evidence)
+                    break
+    else:
+        for ancestor_path in paper.topic_ancestor_ids:
+            for node_id in ancestor_path:
+                if node_id in selected:
+                    matched_taxonomy.setdefault(node_id, None)
+                    break
     for node_id in sorted(matched_taxonomy):
+        selected_evidence = matched_taxonomy[node_id]
         score += 3
-        rules.append({"rule": "taxonomy", "taxonomy_node_id": node_id, "score": 3})
+        if selected_evidence is not None and selected_evidence.source_platform == "arxiv":
+            rules.append(
+                {
+                    "rule": "arxiv_category",
+                    "taxonomy_node_id": node_id,
+                    "category_code": selected_evidence.source_id,
+                    "category_name": selected_evidence.display_name,
+                    "score": 3,
+                }
+            )
+        else:
+            rules.append({"rule": "taxonomy", "taxonomy_node_id": node_id, "score": 3})
 
+    taxonomy_matched = bool(matched_taxonomy)
+    if spec.match_mode == "focused" and not (taxonomy_matched and include_matched):
+        return None
     if score <= 0:
         return None
     return MatchResult(score=score, matched_rules=tuple(rules))

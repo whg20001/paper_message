@@ -1,18 +1,18 @@
 import { expect, test } from "@playwright/test";
 
 const paper = {
-  id: 42, doi: null, title: "Machine learning for open research", container_title: null, work_type: "article", issued_date: null, published_date: "2026-08-01", published_online_date: null, published_print_date: null, volume: null, issue: null, pages: null, article_number: null, official_url: "https://openalex.org/W123456",
+  id: 42, record_kind: "unknown", doi: null, arxiv_id: null, current_revision: null, first_submitted_at: null, latest_revision_at: null, title: "Machine learning for open research", container_title: null, work_type: "article", issued_date: null, published_date: "2026-08-01", published_online_date: null, published_print_date: null, volume: null, issue: null, pages: null, article_number: null, official_url: "https://openalex.org/W123456",
   authors: [{ order: 0, display_name: "Ada Lovelace", orcid: null, affiliation: "Public University", source_platform: "openalex" }], subjects: [],
   keywords: [{ value: "Machine Learning", keyword_type: "openalex_keyword", source_platform: "openalex" }],
-  topics: [{ topic_id: 7, topic_name: "Machine Learning", topic_source_id: "T1", subfield_name: "Artificial Intelligence", field_name: "Computer Science", domain_name: "Physical Sciences", score: 0.91, source_platform: "openalex" }],
-  sources: [{ platform: "openalex", source_record_id: "W123456", source_url: "https://openalex.org/W123456", source_created_at: "2026-08-01T00:00:00Z", source_updated_at: "2026-08-01T01:00:00Z", retrieved_at: "2026-08-01T02:00:00Z" }], last_verified_at: "2026-08-01T02:00:00Z",
+  topics: [{ topic_id: 7, topic_name: "Machine Learning", topic_source_id: "T1", subfield_name: "Artificial Intelligence", field_name: "Computer Science", domain_name: "Physical Sciences", score: 0.91, source_platform: "openalex" }], categories: [], relations: [],
+  sources: [{ platform: "openalex", source_record_id: "W123456", source_url: "https://openalex.org/W123456", source_status: "active", source_created_at: "2026-08-01T00:00:00Z", source_updated_at: "2026-08-01T01:00:00Z", retrieved_at: "2026-08-01T02:00:00Z" }], last_verified_at: "2026-08-01T02:00:00Z",
 };
 
 const subscription = {
-  id: "11111111-1111-4111-8111-111111111111", name: "Open research ML", enabled: true, source_platforms: ["crossref", "openalex"], journal_id: 5, journal_name: "Journal of Open Source Software", canonical_issn: "2475-9066", issns: ["2475-9066"], source_watch_ids: [11, 12], filters: [{ filter_type: "include_keyword", value: "machine learning" }], taxonomy_nodes: [{ id: 7, node_type: "topic", source_id: "T1", display_name: "Machine Learning" }], timezone: "UTC", daily_item_limit: 20, filter_version: 1, configuration_status: "ready", created_at: "2026-08-01T00:00:00Z", updated_at: "2026-08-01T00:00:00Z",
+  id: "11111111-1111-4111-8111-111111111111", name: "Open research ML", enabled: true, subscription_type: "journal", source_platforms: ["crossref", "openalex"], journal_id: 5, journal_name: "Journal of Open Source Software", canonical_issn: "2475-9066", issns: ["2475-9066"], source_watch_ids: [11, 12], filters: [{ filter_type: "include_keyword", value: "machine learning" }], taxonomy_nodes: [{ id: 7, node_type: "topic", source_platform: "openalex", source_id: "T1", display_name: "Machine Learning" }], timezone: "UTC", daily_item_limit: 20, filter_version: 1, configuration_status: "ready", created_at: "2026-08-01T00:00:00Z", updated_at: "2026-08-01T00:00:00Z",
 };
 
-const feedItem = { paper, matches: [{ subscription_id: subscription.id, subscription_name: subscription.name, score: 11, reasons: [{ rule: "title_phrase", value: "machine learning", score: 5 }, { rule: "taxonomy", taxonomy_node_id: 7, score: 3 }] }] };
+const feedItem = { paper, selected_revision: null, matches: [{ subscription_id: subscription.id, subscription_name: subscription.name, score: 11, reasons: [{ rule: "title_phrase", value: "machine learning", score: 5 }, { rule: "taxonomy", taxonomy_node_id: 7, score: 3 }] }] };
 
 test("@feeds materialized latest/history feed supports provenance, no DOI and mobile layout", async ({ page }) => {
   await page.route("**/api/v1/subscriptions", async (route) => {

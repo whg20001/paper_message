@@ -1,4 +1,5 @@
 import uuid
+from dataclasses import dataclass
 from datetime import date
 
 from sqlalchemy import delete, select, text
@@ -10,9 +11,18 @@ from app.models.paper import Paper
 from app.models.subscription import Subscription
 from app.models.subscription_match import SubscriptionMatch
 from app.repositories.feeds import ensure_daily_feed
+from app.repositories.matches import recompute_subscription_matches
+from app.repositories.versions import get_current_arxiv_revision
 from app.security.sessions import utc_now
 from app.services.dates import local_feed_date
 from app.services.matching import CLASSIFIER_VERSION
+
+
+@dataclass(frozen=True, slots=True)
+class SubscriptionFeedRefresh:
+    matched: int
+    feed_id: int | None
+    items: int
 
 
 async def materialize_feed(db: AsyncSession, *, daily_feed_id: int) -> int:
@@ -63,19 +73,24 @@ async def materialize_feed(db: AsyncSession, *, daily_feed_id: int) -> int:
     )
     await db.execute(delete(FeedItem).where(FeedItem.daily_feed_id == feed.id))
     if rows:
-        await db.execute(
-            insert(FeedItem),
-            [
+        values: list[dict[str, object]] = []
+        for index, (match, paper) in enumerate(rows, start=1):
+            revision = (
+                await get_current_arxiv_revision(db, paper_id=paper.id)
+                if paper.record_kind == "preprint"
+                else None
+            )
+            values.append(
                 {
                     "daily_feed_id": feed.id,
                     "paper_id": paper.id,
+                    "paper_version_id": revision.id if revision is not None else None,
                     "rank": index,
                     "score": match.score,
                     "reason_snapshot": match.matched_rules,
                 }
-                for index, (match, paper) in enumerate(rows, start=1)
-            ],
-        )
+            )
+        await db.execute(insert(FeedItem), values)
     feed.status = "ready"
     feed.materialized_at = utc_now()
     feed.last_error_code = None
@@ -83,12 +98,36 @@ async def materialize_feed(db: AsyncSession, *, daily_feed_id: int) -> int:
     return len(rows)
 
 
+async def refresh_subscription_feed(
+    db: AsyncSession,
+    *,
+    subscription_id: uuid.UUID,
+) -> SubscriptionFeedRefresh:
+    matched = await recompute_subscription_matches(db, subscription_id=subscription_id)
+    subscription = await db.get(Subscription, subscription_id)
+    if (
+        subscription is None
+        or not subscription.enabled
+        or subscription.configuration_status != "ready"
+    ):
+        return SubscriptionFeedRefresh(matched=matched, feed_id=None, items=0)
+    feed = await ensure_daily_feed(
+        db,
+        subscription=subscription,
+        feed_date=local_feed_date(utc_now(), subscription.timezone),
+        classifier_version=CLASSIFIER_VERSION,
+    )
+    await db.flush()
+    items = await materialize_feed(db, daily_feed_id=feed.id)
+    return SubscriptionFeedRefresh(matched=matched, feed_id=feed.id, items=items)
+
+
 async def ensure_user_latest_feeds(
     db: AsyncSession,
     *,
     user_id: uuid.UUID,
     subscription_id: uuid.UUID | None,
-) -> list[int]:
+) -> list[uuid.UUID]:
     query = select(Subscription).where(
         Subscription.user_id == user_id,
         Subscription.enabled.is_(True),
@@ -97,7 +136,7 @@ async def ensure_user_latest_feeds(
     if subscription_id is not None:
         query = query.where(Subscription.id == subscription_id)
     subscriptions = list((await db.scalars(query.order_by(Subscription.id))).all())
-    feed_ids: list[int] = []
+    subscription_ids: list[uuid.UUID] = []
     now = utc_now()
     for subscription in subscriptions:
         target_date = local_feed_date(now, subscription.timezone)
@@ -108,11 +147,11 @@ async def ensure_user_latest_feeds(
             classifier_version=CLASSIFIER_VERSION,
         )
         if feed.status != "ready":
-            feed_ids.append(feed.id)
-    return feed_ids
+            subscription_ids.append(subscription.id)
+    return subscription_ids
 
 
-async def ensure_due_feeds(db: AsyncSession) -> list[int]:
+async def ensure_due_feeds(db: AsyncSession) -> list[uuid.UUID]:
     subscriptions = list(
         (
             await db.scalars(
@@ -124,7 +163,7 @@ async def ensure_due_feeds(db: AsyncSession) -> list[int]:
         ).all()
     )
     now = utc_now()
-    feed_ids: list[int] = []
+    subscription_ids: list[uuid.UUID] = []
     for subscription in subscriptions:
         feed = await ensure_daily_feed(
             db,
@@ -133,8 +172,8 @@ async def ensure_due_feeds(db: AsyncSession) -> list[int]:
             classifier_version=CLASSIFIER_VERSION,
         )
         if feed.status != "ready":
-            feed_ids.append(feed.id)
-    return feed_ids
+            subscription_ids.append(subscription.id)
+    return subscription_ids
 
 
 async def historical_feed_exists(

@@ -9,6 +9,7 @@ from app.models.paper import Paper, PaperAuthor, PaperKeyword, PaperSourceRecord
 from app.models.paper_identity import PaperIdAlias, PaperIdentifier
 from app.models.subscription_match import SubscriptionMatch
 from app.models.taxonomy import PaperTopic
+from app.repositories.relations import redirect_merged_paper_relations
 
 
 @dataclass(frozen=True, slots=True)
@@ -171,6 +172,7 @@ async def merge_papers(db: AsyncSession, *, survivor_id: int, loser_id: int) -> 
         update(FeedItem).where(FeedItem.paper_id == loser_id).values(paper_id=survivor_id)
     )
 
+    await redirect_merged_paper_relations(db, survivor_id=survivor_id, loser_id=loser_id)
     await db.execute(
         update(PaperIdAlias)
         .where(PaperIdAlias.canonical_paper_id == loser_id)

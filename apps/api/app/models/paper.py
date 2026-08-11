@@ -3,6 +3,7 @@ from typing import Any
 
 from sqlalchemy import (
     BigInteger,
+    CheckConstraint,
     DateTime,
     ForeignKey,
     Integer,
@@ -19,6 +20,12 @@ from app.core.database import Base
 
 class Paper(Base):
     __tablename__ = "papers"
+    __table_args__ = (
+        CheckConstraint(
+            "record_kind IN ('unknown', 'journal_article', 'preprint')",
+            name="paper_record_kind",
+        ),
+    )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
     doi: Mapped[str | None] = mapped_column(String(255), unique=True, index=True)
@@ -38,6 +45,11 @@ class Paper(Base):
     pages: Mapped[str | None] = mapped_column(String(64))
     article_number: Mapped[str | None] = mapped_column(String(128))
     official_url: Mapped[str] = mapped_column(String(500))
+    record_kind: Mapped[str] = mapped_column(
+        String(32), default="unknown", server_default="unknown"
+    )
+    first_submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    latest_revision_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     first_seen_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
@@ -55,6 +67,7 @@ class PaperSourceRecord(Base):
         UniqueConstraint(
             "source_platform", "source_record_id", name="uq_paper_source_record_identity"
         ),
+        CheckConstraint("source_status IN ('active', 'deleted')", name="paper_source_status"),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
@@ -63,6 +76,9 @@ class PaperSourceRecord(Base):
     )
     source_platform: Mapped[str] = mapped_column(String(32))
     source_record_id: Mapped[str] = mapped_column(String(255))
+    source_status: Mapped[str] = mapped_column(
+        String(16), default="active", server_default="active"
+    )
     raw_metadata: Mapped[dict[str, Any]] = mapped_column(JSONB)
     source_created_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     source_deposited_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

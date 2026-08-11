@@ -14,6 +14,7 @@ import { apiClient, fetchCsrfToken, publicApiError } from "@/lib/api";
 type Feed = components["schemas"]["FeedResponse"];
 type Subscription = components["schemas"]["SubscriptionResponse"];
 type Topic = components["schemas"]["TopicCatalogResponse"];
+type MatchMode = "broad" | "focused";
 
 export function SubscriptionSettings({ subscriptionId }: { subscriptionId: string }) {
   const router = useRouter();
@@ -25,6 +26,7 @@ export function SubscriptionSettings({ subscriptionId }: { subscriptionId: strin
   const [excludes, setExcludes] = useState("");
   const [timezone, setTimezone] = useState("UTC");
   const [limit, setLimit] = useState(20);
+  const [matchMode, setMatchMode] = useState<MatchMode>("broad");
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -47,6 +49,7 @@ export function SubscriptionSettings({ subscriptionId }: { subscriptionId: strin
     setExcludes(detail.data.filters.filter((item) => item.filter_type === "exclude_keyword").map((item) => item.value).join(", "));
     setTimezone(detail.data.timezone);
     setLimit(detail.data.daily_item_limit);
+    setMatchMode(detail.data.match_mode);
     setLoading(false);
   }, [router, subscriptionId]);
 
@@ -68,6 +71,11 @@ export function SubscriptionSettings({ subscriptionId }: { subscriptionId: strin
       setMessage("请先选择至少一个研究领域。");
       return;
     }
+    const includeKeywords = splitKeywords(includes);
+    if (subscription.subscription_type === "preprint" && matchMode === "focused" && includeKeywords.length === 0) {
+      setMessage("精准筛选至少需要一个包含标签。");
+      return;
+    }
     setBusy(true);
     setMessage(null);
     try {
@@ -76,8 +84,9 @@ export function SubscriptionSettings({ subscriptionId }: { subscriptionId: strin
         params: { path: { subscription_id: subscription.id } },
         body: {
           name,
-          include_keywords: splitKeywords(includes),
+          include_keywords: includeKeywords,
           exclude_keywords: splitKeywords(excludes),
+          ...(subscription.subscription_type === "preprint" ? { match_mode: matchMode } : {}),
           taxonomy_node_ids: taxonomyIds,
           timezone,
           daily_item_limit: limit,
@@ -98,13 +107,13 @@ export function SubscriptionSettings({ subscriptionId }: { subscriptionId: strin
   return (
     <main className="dashboard-shell" id="main-content">
       <DashboardNav />
-      <nav className="breadcrumb"><Link href="/subscriptions">← 返回期刊订阅</Link></nav>
+      <nav className="breadcrumb"><Link href="/subscriptions">← 返回关注列表</Link></nav>
       {loading ? <div className="detail-skeleton" aria-label="正在加载订阅" role="status"><i /><span /><b /></div> : null}
       {message ? <p className="form-message dashboard-message" role="status">{message}</p> : null}
       {subscription ? (
         <>
           <header className="subscription-detail-header">
-            <div><p className="section-kicker">Subscription / v{subscription.filter_version}</p><h1>{subscription.name}</h1><p className="lede">{subscription.journal_name} · {subscription.canonical_issn}</p></div>
+            <div><p className="section-kicker">{subscription.subscription_type === "preprint" ? "Preprint discovery" : "Journal subscription"} / v{subscription.filter_version}</p><h1>{subscription.name}</h1><p className="lede">{subscription.subscription_type === "preprint" ? subscription.taxonomy_nodes.map((node) => `${node.source_id} · ${node.display_name}`).join(" / ") : `${subscription.journal_name} · ${subscription.canonical_issn}`}</p></div>
             <div className={`detail-state ${subscription.configuration_status === "ready" ? "ready" : ""}`}><span />{subscription.configuration_status === "ready" ? "已配置领域" : "需要完成领域配置"}</div>
           </header>
           <div className="settings-layout">
@@ -117,14 +126,22 @@ export function SubscriptionSettings({ subscriptionId }: { subscriptionId: strin
                 <label><span>IANA 时区</span><input maxLength={64} onChange={(event) => setTimezone(event.target.value)} required value={timezone} /></label>
                 <label><span>每日篇数</span><select onChange={(event) => setLimit(Number(event.target.value))} value={limit}>{[10, 20, 30, 40, 50].map((value) => <option key={value} value={value}>{value} 篇</option>)}</select></label>
               </div>
+              {subscription.subscription_type === "preprint" ? (
+                <fieldset className="settings-match-mode">
+                  <legend>预印本匹配方式</legend>
+                  <label><input checked={matchMode === "focused"} name="settings-match-mode" onChange={() => setMatchMode("focused")} type="radio" /><span><strong>精准筛选</strong><small>分类 + 至少一个包含标签</small></span></label>
+                  <label><input checked={matchMode === "broad"} name="settings-match-mode" onChange={() => setMatchMode("broad")} type="radio" /><span><strong>分类覆盖</strong><small>分类入选，标签用于排序</small></span></label>
+                  <p>arXiv 标签通常只匹配标题；系统不读取摘要。</p>
+                </fieldset>
+              ) : null}
               {subscription.taxonomy_nodes.length > 0 && replacementTopics.length === 0 ? <div className="current-taxonomy"><p>当前领域</p><div className="tag-row">{subscription.taxonomy_nodes.map((node) => <span className="data-tag taxonomy" key={node.id}>{node.display_name}</span>)}</div></div> : null}
-              <TaxonomyPicker onChange={setReplacementTopics} selected={replacementTopics} />
+              {subscription.subscription_type === "journal" ? <TaxonomyPicker onChange={setReplacementTopics} selected={replacementTopics} /> : <p className="field-hint">预印本研究分类保持为创建时所选范围；标签、时区和每日篇数可随时调整。</p>}
               <button className="primary-button large" disabled={busy} type="submit">{busy ? "正在保存…" : "保存并重新匹配"}</button>
             </form>
-            <aside className="settings-aside"><p className="section-kicker">Data boundary</p><h2>当前记录与日报不同</h2><p>下方记录用于核对期刊采集情况，不应用个性化筛选。日报只展示当前规则命中的论文。</p><dl><div><dt>本地日期</dt><dd>{subscription.timezone}</dd></div><div><dt>索引状态</dt><dd>{subscription.enabled ? "启用" : "暂停"}</dd></div><div><dt>书目来源</dt><dd>{subscription.source_platforms.length} 个后台索引</dd></div></dl></aside>
+            <aside className="settings-aside"><p className="section-kicker">Data boundary</p><h2>{subscription.subscription_type === "preprint" ? "预印本不是正式发表" : "当前记录与日报不同"}</h2><p>{subscription.subscription_type === "preprint" ? "版本更新不会把预印本伪装成期刊论文；正式版本会作为独立记录通过关系连接。" : "下方记录用于核对期刊采集情况，不应用个性化筛选。日报只展示当前规则命中的论文。"}</p><dl><div><dt>本地日期</dt><dd>{subscription.timezone}</dd></div><div><dt>索引状态</dt><dd>{subscription.enabled ? "启用" : "暂停"}</dd></div><div><dt>书目来源</dt><dd>{subscription.source_platforms.length} 个后台索引</dd></div>{subscription.subscription_type === "preprint" ? <div><dt>匹配方式</dt><dd>{subscription.match_mode === "focused" ? "精准筛选" : "分类覆盖"}</dd></div> : null}</dl></aside>
           </div>
           <section className="records-section" aria-labelledby="records-heading">
-            <div className="section-heading rule-heading"><div><p className="section-kicker">Diagnostics</p><h2 id="records-heading">当前期刊记录</h2></div><span>{records?.total ?? 0} 条</span></div>
+            <div className="section-heading rule-heading"><div><p className="section-kicker">Diagnostics</p><h2 id="records-heading">当前书目记录</h2></div><span>{records?.total ?? 0} 条</span></div>
             {records?.items.length === 0 ? <div className="empty-state"><strong>后台尚未采集到记录</strong><p>共享任务完成后，公开书目记录会出现在这里。</p></div> : null}
             <div className="paper-list">{records?.items.map((paper) => <PaperCard key={paper.id} paper={paper} />)}</div>
           </section>

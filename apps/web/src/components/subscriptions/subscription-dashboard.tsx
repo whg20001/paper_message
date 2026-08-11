@@ -97,13 +97,13 @@ export function SubscriptionDashboard() {
       <DashboardNav email={user?.email} />
       <section className="dashboard-intro dashboard-intro-split">
         <div>
-          <p className="section-kicker">期刊书架 / {subscriptions.length.toString().padStart(2, "0")}</p>
-          <h1>你的期刊观察列表</h1>
-          <p className="lede">按期刊组织公开书目记录，用领域与标签筛出真正需要跟进的论文。</p>
+          <p className="section-kicker">研究关注 / {subscriptions.length.toString().padStart(2, "0")}</p>
+          <h1>期刊与预印本关注列表</h1>
+          <p className="lede">期刊订阅保持正式出版脉络；预印本发现帮助你在正式发表前跟进研究动向。</p>
         </div>
         <div className="intro-action">
           <span>不保存摘要、全文或 PDF</span>
-          <Link className="primary-link large" href="/subscriptions/new">新建期刊订阅</Link>
+          <div className="intro-action-links"><Link className="primary-link large" href="/subscriptions/new">新建期刊订阅</Link><Link className="secondary-link large" href="/subscriptions/preprints/new">发现预印本</Link></div>
         </div>
       </section>
 
@@ -121,9 +121,9 @@ export function SubscriptionDashboard() {
         {!loading && subscriptions.length === 0 ? (
           <div className="empty-state editorial-empty">
             <span aria-hidden="true">01</span>
-            <strong>从一本期刊开始</strong>
-            <p>确认期刊、选择领域，再预览最新匹配论文。数据源会在后台自动协作。</p>
-            <Link className="primary-link" href="/subscriptions/new">建立第一个订阅</Link>
+            <strong>从期刊或研究分类开始</strong>
+            <p>确认期刊，或者选择预印本研究分类；数据源会在后台自动协作。</p>
+            <div className="hero-actions"><Link className="primary-link" href="/subscriptions/new">建立期刊订阅</Link><Link className="secondary-link" href="/subscriptions/preprints/new">发现预印本</Link></div>
           </div>
         ) : null}
         {!loading && subscriptions.length > 0 ? (
@@ -142,7 +142,7 @@ export function SubscriptionDashboard() {
                         {waiting ? "待配置领域" : subscription.enabled ? "日报已启用" : "已暂停"}
                       </span>
                     </div>
-                    <p>{subscription.journal_name} · {subscription.canonical_issn}</p>
+                    <p>{subscription.subscription_type === "preprint" ? `预印本发现 · ${subscription.taxonomy_nodes.map((node) => node.source_id).join(" / ")}` : `${subscription.journal_name} · ${subscription.canonical_issn}`}</p>
                     <div className="tag-row" aria-label="订阅筛选条件">
                       {subscription.taxonomy_nodes.map((node) => (
                         <span className="data-tag taxonomy" key={node.id}>{node.display_name}</span>

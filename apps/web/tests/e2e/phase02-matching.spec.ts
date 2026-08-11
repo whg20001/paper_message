@@ -2,7 +2,12 @@ import { expect, test } from "@playwright/test";
 
 const paper = {
   id: 42,
+  record_kind: "unknown",
   doi: null,
+  arxiv_id: null,
+  current_revision: null,
+  first_submitted_at: null,
+  latest_revision_at: null,
   title: "Machine learning for open research",
   container_title: null,
   work_type: "article",
@@ -19,7 +24,9 @@ const paper = {
   subjects: [],
   keywords: [{ value: "Machine Learning", keyword_type: "openalex_keyword", source_platform: "openalex" }],
   topics: [{ topic_id: 7, topic_name: "Machine Learning", topic_source_id: "T1", subfield_name: "Artificial Intelligence", field_name: "Computer Science", domain_name: "Physical Sciences", score: 0.91, source_platform: "openalex" }],
-  sources: [{ platform: "openalex", source_record_id: "W123456", source_url: "https://openalex.org/W123456", source_created_at: "2026-08-01T00:00:00Z", source_updated_at: "2026-08-01T01:00:00Z", retrieved_at: "2026-08-01T02:00:00Z" }],
+  categories: [],
+  relations: [],
+  sources: [{ platform: "openalex", source_record_id: "W123456", source_url: "https://openalex.org/W123456", source_status: "active", source_created_at: "2026-08-01T00:00:00Z", source_updated_at: "2026-08-01T01:00:00Z", retrieved_at: "2026-08-01T02:00:00Z" }],
   last_verified_at: "2026-08-01T02:00:00Z",
 };
 
@@ -27,6 +34,7 @@ const subscription = {
   id: "11111111-1111-4111-8111-111111111111",
   name: "Open research ML",
   enabled: true,
+  subscription_type: "journal",
   source_platforms: ["crossref", "openalex"],
   journal_id: 5,
   journal_name: "Journal of Open Source Software",
@@ -34,7 +42,7 @@ const subscription = {
   issns: ["2475-9066"],
   source_watch_ids: [11, 12],
   filters: [{ filter_type: "include_keyword", value: "machine learning" }, { filter_type: "exclude_keyword", value: "editorial" }],
-  taxonomy_nodes: [{ id: 7, node_type: "topic", source_id: "T1", display_name: "Machine Learning" }],
+  taxonomy_nodes: [{ id: 7, node_type: "topic", source_platform: "openalex", source_id: "T1", display_name: "Machine Learning" }],
   timezone: "UTC",
   daily_item_limit: 20,
   filter_version: 1,

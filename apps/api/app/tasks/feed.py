@@ -1,4 +1,5 @@
 import asyncio
+import uuid
 from typing import Any
 
 from celery import Task
@@ -11,10 +12,10 @@ from app.tasks.celery_app import celery_app
 
 @celery_app.task(name="feed.materialize_due")  # type: ignore[untyped-decorator]
 def materialize_due() -> dict[str, int]:
-    feed_ids = asyncio.run(_ensure_due_feeds())
-    for feed_id in feed_ids:
-        celery_app.send_task("feed.materialize", args=[feed_id])
-    return {"dispatched": len(feed_ids)}
+    subscription_ids = asyncio.run(_ensure_due_feeds())
+    for subscription_id in subscription_ids:
+        celery_app.send_task("subscription.match", args=[str(subscription_id)])
+    return {"dispatched": len(subscription_ids)}
 
 
 @celery_app.task(  # type: ignore[untyped-decorator]
@@ -31,7 +32,7 @@ def materialize(self: Task, daily_feed_id: int) -> dict[str, Any]:
         raise self.retry(exc=exc, countdown=min(60, 2 ** int(self.request.retries))) from exc
 
 
-async def _ensure_due_feeds() -> list[int]:
+async def _ensure_due_feeds() -> list[uuid.UUID]:
     settings = get_settings()
     engine = create_database_engine(settings.database_url)
     session_factory = create_session_factory(engine)

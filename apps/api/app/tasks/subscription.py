@@ -6,7 +6,8 @@ from celery import Task
 
 from app.core.config import get_settings
 from app.core.database import create_database_engine, create_session_factory
-from app.repositories.matches import recompute_paper_matches, recompute_subscription_matches
+from app.repositories.matches import recompute_paper_matches
+from app.services.feeds import refresh_subscription_feed
 from app.tasks.celery_app import celery_app
 
 
@@ -48,12 +49,14 @@ async def _match_subscription(subscription_id: uuid.UUID) -> dict[str, Any]:
     session_factory = create_session_factory(engine)
     try:
         async with session_factory() as db:
-            matched = await recompute_subscription_matches(db, subscription_id=subscription_id)
+            refresh = await refresh_subscription_feed(db, subscription_id=subscription_id)
             await db.commit()
             return {
                 "status": "completed",
                 "subscription_id": str(subscription_id),
-                "matched": matched,
+                "matched": refresh.matched,
+                "daily_feed_id": refresh.feed_id,
+                "feed_items": refresh.items,
             }
     finally:
         await engine.dispose()

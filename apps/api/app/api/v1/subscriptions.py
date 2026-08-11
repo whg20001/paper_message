@@ -21,6 +21,10 @@ from app.repositories.subscriptions import (
 )
 from app.schemas.paper import PaperMatchResponse, PaperResponse
 from app.schemas.subscription import (
+    PreprintCategorySummary,
+    PreprintSubscriptionCreate,
+    PreprintSubscriptionPreviewRequest,
+    PreprintSubscriptionPreviewResponse,
     PreviewSourceState,
     SubscriptionCreate,
     SubscriptionFilterResponse,
@@ -33,19 +37,20 @@ from app.schemas.subscription import (
 )
 from app.security.rate_limit import enforce_rate_limit, opaque_rate_key
 from app.services.matching import MatchFilterSpec
-from app.services.preview import preview_subscription
+from app.services.preview import preview_preprint_subscription, preview_subscription
 from app.services.watch import (
     JournalIdentityConflictError,
     create_configured_journal_subscription,
+    create_configured_preprint_subscription,
 )
 from app.tasks.celery_app import celery_app
 
 router = APIRouter(prefix="/subscriptions", tags=["subscriptions"])
 FilterType = Literal["include_keyword", "exclude_keyword"]
-TaxonomyNodeType = Literal["domain", "field", "subfield", "topic"]
+TaxonomyNodeType = Literal["domain", "field", "subfield", "topic", "category"]
 ConfigurationStatus = Literal["needs_filters", "ready"]
 SyncState = Literal["syncing", "partial", "ready", "failed"]
-SourcePlatform = Literal["crossref", "openalex"]
+SourcePlatform = Literal["crossref", "openalex", "arxiv"]
 SourceState = Literal["syncing", "ready", "failed"]
 
 
@@ -54,6 +59,8 @@ def _response(view: SubscriptionView) -> SubscriptionResponse:
         id=view.id,
         name=view.name,
         enabled=view.enabled,
+        subscription_type=cast(Literal["journal", "preprint"], view.subscription_type),
+        match_mode=cast(Literal["broad", "focused"], view.match_mode),
         source_platforms=view.source_platforms,
         journal_id=view.journal_id,
         journal_name=view.journal_name,
@@ -71,6 +78,7 @@ def _response(view: SubscriptionView) -> SubscriptionResponse:
             SubscriptionTaxonomyResponse(
                 id=node.id,
                 node_type=cast(TaxonomyNodeType, node.node_type),
+                source_platform=cast(Literal["openalex", "arxiv"], node.source_platform),
                 source_id=node.source_id,
                 display_name=node.display_name,
             )
@@ -83,6 +91,137 @@ def _response(view: SubscriptionView) -> SubscriptionResponse:
         created_at=view.created_at,
         updated_at=view.updated_at,
     )
+
+
+@router.post(
+    "/preprints/preview",
+    response_model=PreprintSubscriptionPreviewResponse,
+)
+async def preview_preprints(
+    payload: PreprintSubscriptionPreviewRequest,
+    request: Request,
+    auth: CurrentAuthDep,
+    db: DBSessionDep,
+    redis: RedisDep,
+    settings: SettingsDep,
+) -> PreprintSubscriptionPreviewResponse:
+    require_authenticated_csrf(request, auth, settings)
+    client_ip = request.client.host if request.client is not None else "unknown"
+    await enforce_rate_limit(
+        redis,
+        key=opaque_rate_key("preprint-preview:user", str(auth.user.id)),
+        limit=30,
+        window_seconds=60,
+    )
+    await enforce_rate_limit(
+        redis,
+        key=opaque_rate_key("preprint-preview:ip", client_ip),
+        limit=60,
+        window_seconds=60,
+    )
+    category_key = ",".join(sorted(code.casefold() for code in payload.category_codes))
+    cold_marker = opaque_rate_key("preprint-preview:cold-marker", f"{auth.user.id}:{category_key}")
+    if await redis.set(cold_marker, "1", ex=600, nx=True):
+        try:
+            await enforce_rate_limit(
+                redis,
+                key=opaque_rate_key("preprint-preview:cold", str(auth.user.id)),
+                limit=5,
+                window_seconds=600,
+            )
+        except HTTPException:
+            await redis.delete(cold_marker)
+            raise
+    try:
+        result = await preview_preprint_subscription(
+            db,
+            redis,
+            category_codes=payload.category_codes,
+            include_keywords=payload.include_keywords,
+            exclude_keywords=payload.exclude_keywords,
+            daily_item_limit=payload.daily_item_limit,
+            settings=settings,
+            match_mode=payload.match_mode,
+        )
+    except ValueError as exc:
+        await db.rollback()
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return PreprintSubscriptionPreviewResponse(
+        categories=[
+            PreprintCategorySummary(
+                code=category.code,
+                display_name=category.display_name,
+                group_name=category.group_name,
+                archive_code=category.archive_code,
+                path_label=category.path_label,
+            )
+            for category in result.categories
+        ],
+        sync_state=cast(SyncState, result.sync_state),
+        source_states=[
+            PreviewSourceState(
+                platform=cast(SourcePlatform, source.platform),
+                state=cast(SourceState, source.state),
+                last_success_at=source.last_success_at,
+                code=source.code,
+            )
+            for source in result.source_states
+        ],
+        retry_after_seconds=result.retry_after_seconds,
+        is_complete=result.sync_state == "ready",
+        candidate_count=result.candidate_count,
+        match_count=len(result.matches),
+        items=[
+            PaperMatchResponse(
+                paper=await _paper_response_for_preview(db, item.paper),
+                score=item.score,
+                reasons=list(item.reasons),
+            )
+            for item in result.matches
+        ],
+    )
+
+
+@router.post(
+    "/preprints",
+    response_model=SubscriptionResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+async def create_preprint(
+    payload: PreprintSubscriptionCreate,
+    request: Request,
+    auth: CurrentAuthDep,
+    db: DBSessionDep,
+    redis: RedisDep,
+    settings: SettingsDep,
+) -> SubscriptionResponse:
+    require_authenticated_csrf(request, auth, settings)
+    await enforce_rate_limit(
+        redis,
+        key=opaque_rate_key("preprint-create:user", str(auth.user.id)),
+        limit=20,
+        window_seconds=60,
+    )
+    try:
+        view = await create_configured_preprint_subscription(
+            db,
+            user_id=auth.user.id,
+            name=payload.name,
+            category_codes=payload.category_codes,
+            include_keywords=payload.include_keywords,
+            exclude_keywords=payload.exclude_keywords,
+            timezone=payload.timezone,
+            daily_item_limit=payload.daily_item_limit,
+            settings=settings,
+            match_mode=payload.match_mode,
+        )
+    except ValueError as exc:
+        await db.rollback()
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    celery_app.send_task("subscription.match", args=[str(view.id)])
+    for watch_id in view.source_watch_ids:
+        celery_app.send_task("source.poll", args=[watch_id])
+    return _response(view)
 
 
 @router.post("/preview", response_model=SubscriptionPreviewResponse)
@@ -267,6 +406,7 @@ async def update(
             taxonomy_node_ids=payload.taxonomy_node_ids,
             timezone=payload.timezone,
             daily_item_limit=payload.daily_item_limit,
+            match_mode=payload.match_mode,
         )
     except ValueError as exc:
         await db.rollback()

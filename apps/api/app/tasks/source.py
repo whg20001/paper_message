@@ -8,6 +8,14 @@ from sqlalchemy import select, text
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.adapters.arxiv import (
+    ArxivCatalogDriftError,
+    ArxivClient,
+    ArxivConfigurationError,
+    ArxivError,
+    ArxivProtocolError,
+    ArxivRetryableError,
+)
 from app.adapters.crossref import (
     CrossrefBlockedError,
     CrossrefClient,
@@ -28,16 +36,24 @@ from app.core.config import Settings, get_settings
 from app.core.database import create_database_engine, create_session_factory
 from app.models.journal import JournalISSN
 from app.models.paper_identity import JournalSourceIdentifier
+from app.models.source_watch import SubscriptionWatch
+from app.models.subscription import Subscription
 from app.repositories.watches import (
     WatchContext,
     claim_due_watch_ids,
+    complete_arxiv_window,
     complete_openalex_window,
     complete_window,
     get_watch_context,
+    prepare_arxiv_window,
     prepare_openalex_window,
     prepare_window,
     record_watch_error,
 )
+from app.security.sessions import utc_now
+from app.services.arxiv_catalog import arxiv_oai_set_spec, resolve_arxiv_categories
+from app.services.arxiv_ingestion import upsert_arxiv_paper
+from app.services.arxiv_normalization import normalize_arxiv_paper
 from app.services.enrichment import normalize_openalex_paper, upsert_openalex_paper
 from app.services.ingestion import record_item_failure, upsert_crossref_paper
 from app.services.normalization import normalize_crossref_paper
@@ -62,7 +78,7 @@ def dispatch_due() -> dict[str, int]:
 def poll_source(self: Task, source_watch_id: int) -> dict[str, Any]:
     try:
         return asyncio.run(_poll_source(source_watch_id))
-    except (CrossrefRetryableError, OpenAlexRetryableError) as exc:
+    except (ArxivRetryableError, CrossrefRetryableError, OpenAlexRetryableError) as exc:
         retries = int(self.request.retries)
         countdown = exc.retry_after or min(300.0, (2**retries) + _jitter())
         raise self.retry(exc=exc, countdown=countdown) from exc
@@ -121,6 +137,13 @@ async def _poll_source(source_watch_id: int) -> dict[str, Any]:
                         settings=settings,
                         context=context,
                     )
+                if context.watch.source_platform == "arxiv":
+                    return await _poll_arxiv(
+                        db=db,
+                        redis=redis,
+                        settings=settings,
+                        context=context,
+                    )
                 await record_watch_error(
                     db,
                     context=context,
@@ -133,13 +156,16 @@ async def _poll_source(source_watch_id: int) -> dict[str, Any]:
                     "watch_id": source_watch_id,
                     "code": "unsupported_source",
                 }
-            except (CrossrefError, OpenAlexError) as exc:
+            except (ArxivError, CrossrefError, OpenAlexError) as exc:
                 await db.rollback()
                 context = await get_watch_context(db, source_watch_id)
                 if context is not None:
                     disable = isinstance(
                         exc,
                         (
+                            ArxivCatalogDriftError,
+                            ArxivConfigurationError,
+                            ArxivProtocolError,
                             CrossrefBlockedError,
                             OpenAlexConfigurationError,
                             OpenAlexPlanError,
@@ -174,6 +200,104 @@ async def _poll_source(source_watch_id: int) -> dict[str, Any]:
         await engine.dispose()
 
 
+async def _poll_arxiv(
+    *,
+    db: AsyncSession,
+    redis: Redis,
+    settings: Settings,
+    context: WatchContext,
+) -> dict[str, Any]:
+    prefix = "category:"
+    if context.watch.watch_type != "category" or not context.watch.condition_key.startswith(prefix):
+        raise ArxivConfigurationError("arXiv watch has an invalid category scope")
+    category_code = context.watch.condition_key.removeprefix(prefix)
+    try:
+        category = resolve_arxiv_categories([category_code])[0]
+        set_spec = arxiv_oai_set_spec(category)
+    except (RuntimeError, ValueError) as exc:
+        raise ArxivCatalogDriftError("arXiv watched category is absent or inconsistent") from exc
+    processed = 0
+    failed = 0
+    pages = 0
+    windows = 0
+    async with ArxivClient(settings, redis) as client:
+        while windows < settings.arxiv_max_windows_per_task:
+            window = await prepare_arxiv_window(
+                db,
+                context=context,
+                initial_lookback_days=settings.arxiv_initial_lookback_days,
+                window_days=settings.arxiv_window_days,
+            )
+            token: str | None = None
+            while True:
+                page = await client.list_records_page(
+                    set_spec=set_spec,
+                    from_date=window.from_date,
+                    until_date=window.until_date,
+                    resumption_token=token,
+                )
+                pages += 1
+                for item_failure in page.failures:
+                    failed += 1
+                    await record_item_failure(
+                        db,
+                        watch_id=context.watch.id,
+                        source_record_id=item_failure.source_record_id,
+                        error_code=item_failure.error_code,
+                        message=item_failure.message,
+                    )
+                matched_paper_ids: list[int] = []
+                for raw_paper in page.items:
+                    try:
+                        paper = normalize_arxiv_paper(
+                            raw_paper, watched_category_code=category_code
+                        )
+                        paper_id = await upsert_arxiv_paper(db, paper=paper, settings=settings)
+                    except ValueError as exc:
+                        failed += 1
+                        await record_item_failure(
+                            db,
+                            watch_id=context.watch.id,
+                            source_record_id=raw_paper.source_record_id,
+                            error_code="normalization_failed",
+                            message=str(exc),
+                        )
+                        continue
+                    if paper.unknown_category_codes:
+                        failed += 1
+                        await record_item_failure(
+                            db,
+                            watch_id=context.watch.id,
+                            source_record_id=raw_paper.source_record_id,
+                            error_code="arxiv_category_catalog_drift",
+                            message="arXiv record contains an unknown cross-list category",
+                        )
+                    matched_paper_ids.append(paper_id)
+                    processed += 1
+                await db.commit()
+                _dispatch_paper_matches(matched_paper_ids)
+                await _dispatch_watch_subscription_matches(db, context.watch.id)
+                token = page.next_cursor
+                if token is None:
+                    break
+                if pages >= settings.arxiv_max_pages_per_task:
+                    raise ArxivRetryableError("arXiv OAI window exceeded its page cap")
+            await complete_arxiv_window(db, context=context, window=window)
+            windows += 1
+            if window.until_date >= utc_now().date():
+                break
+            if pages >= settings.arxiv_max_pages_per_task:
+                break
+    return {
+        "status": "completed",
+        "watch_id": context.watch.id,
+        "windows": windows,
+        "pages": pages,
+        "processed": processed,
+        "failed": failed,
+    }
+
+
 async def _poll_crossref(
     *,
     db: AsyncSession,
@@ -181,6 +305,8 @@ async def _poll_crossref(
     settings: Settings,
     context: WatchContext,
 ) -> dict[str, Any]:
+    if context.journal is None:
+        raise CrossrefError("Crossref watch is missing its Journal")
     window_end = await prepare_window(db, context.checkpoint)
     from_updated = context.checkpoint.high_water_updated_at
     if from_updated is None:
@@ -230,6 +356,7 @@ async def _poll_crossref(
                 processed += 1
             await db.commit()
             _dispatch_paper_matches(matched_paper_ids)
+            await _dispatch_watch_subscription_matches(db, context.watch.id)
             if page.item_count < settings.crossref_rows:
                 break
             if not page.next_cursor:
@@ -252,6 +379,8 @@ async def _poll_openalex(
     settings: Settings,
     context: WatchContext,
 ) -> dict[str, Any]:
+    if context.journal is None:
+        raise OpenAlexError("OpenAlex watch is missing its Journal")
     window = await prepare_openalex_window(
         db,
         context=context,
@@ -306,6 +435,7 @@ async def _poll_openalex(
                 processed += 1
             await db.commit()
             _dispatch_paper_matches(matched_paper_ids)
+            await _dispatch_watch_subscription_matches(db, context.watch.id)
             if page.item_count < settings.openalex_rows or not page.next_cursor:
                 break
             if pages >= window.max_pages:
@@ -330,6 +460,8 @@ async def _resolve_openalex_source(
     client: OpenAlexClient,
     context: WatchContext,
 ) -> str:
+    if context.journal is None:
+        raise OpenAlexError("OpenAlex watch is missing its Journal")
     existing = await db.scalar(
         select(JournalSourceIdentifier).where(
             JournalSourceIdentifier.journal_id == context.journal.id,
@@ -377,6 +509,26 @@ async def _resolve_openalex_source(
     return source.source_id
 
 
+async def _dispatch_watch_subscription_matches(db: AsyncSession, source_watch_id: int) -> None:
+    subscription_ids = list(
+        (
+            await db.scalars(
+                select(SubscriptionWatch.subscription_id)
+                .join(Subscription, Subscription.id == SubscriptionWatch.subscription_id)
+                .where(
+                    SubscriptionWatch.source_watch_id == source_watch_id,
+                    Subscription.enabled.is_(True),
+                    Subscription.configuration_status == "ready",
+                )
+                .distinct()
+            )
+        ).all()
+    )
+    for subscription_id in subscription_ids:
+        celery_app.send_task("subscription.match", args=[str(subscription_id)])
+
+
 def _dispatch_paper_matches(paper_ids: list[int]) -> None:
     for paper_id in sorted(set(paper_ids)):
         celery_app.send_task("paper.match", args=[paper_id])
+        celery_app.send_task("paper.relate", args=[paper_id])

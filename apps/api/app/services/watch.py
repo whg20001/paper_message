@@ -15,7 +15,9 @@ from app.repositories.subscriptions import (
     get_subscription,
     replace_subscription_configuration,
 )
+from app.repositories.taxonomy import upsert_arxiv_category_path
 from app.security.sessions import utc_now
+from app.services.arxiv_catalog import ArxivCategory, resolve_arxiv_categories
 
 
 class JournalIdentityConflictError(RuntimeError):
@@ -163,6 +165,7 @@ async def create_configured_journal_subscription(
     subscription = Subscription(
         user_id=user_id,
         name=name.strip(),
+        subscription_type="journal",
         enabled=True,
         timezone=timezone,
         daily_item_limit=daily_item_limit,
@@ -198,6 +201,122 @@ async def create_configured_journal_subscription(
     return result
 
 
+async def ensure_arxiv_category_watches(
+    db: AsyncSession,
+    *,
+    categories: tuple[ArxivCategory, ...],
+    settings: Settings,
+    preview_lease: bool,
+) -> tuple[dict[str, int], list[int]]:
+    now = utc_now()
+    lease_until = now + timedelta(minutes=15) if preview_lease else None
+    watches: dict[str, int] = {}
+    taxonomy_ids: list[int] = []
+    for category in categories:
+        path = await upsert_arxiv_category_path(db, category=category)
+        taxonomy_ids.append(path.category_id)
+        values: dict[str, object] = {
+            "source_platform": "arxiv",
+            "watch_type": "category",
+            "condition_key": f"category:{category.code}",
+            "journal_id": None,
+            "poll_interval_seconds": settings.arxiv_poll_interval_seconds,
+            "next_run_at": now,
+            "enabled": settings.arxiv_live_enabled,
+        }
+        updates: dict[str, object] = {
+            "enabled": settings.arxiv_live_enabled,
+            "poll_interval_seconds": settings.arxiv_poll_interval_seconds,
+            "next_run_at": now,
+        }
+        if lease_until is not None:
+            values["preview_lease_until"] = lease_until
+            updates["preview_lease_until"] = lease_until
+        watch_id = await db.scalar(
+            insert(SourceWatch)
+            .values(**values)
+            .on_conflict_do_update(
+                constraint="uq_source_watch_identity",
+                set_=updates,
+            )
+            .returning(SourceWatch.id)
+        )
+        if watch_id is None:
+            raise RuntimeError("Could not resolve arXiv category watch")
+        watches[category.code] = int(watch_id)
+        await db.execute(
+            insert(SourceCheckpoint)
+            .values(
+                source_watch_id=watch_id,
+                high_water_oai_date=now.date()
+                - timedelta(days=settings.arxiv_initial_lookback_days),
+                consecutive_errors=0,
+                bootstrap_complete=False,
+            )
+            .on_conflict_do_nothing(index_elements=[SourceCheckpoint.source_watch_id])
+        )
+    return watches, taxonomy_ids
+
+
+async def create_configured_preprint_subscription(
+    db: AsyncSession,
+    *,
+    user_id: uuid.UUID,
+    name: str,
+    category_codes: list[str],
+    include_keywords: list[str],
+    exclude_keywords: list[str],
+    timezone: str,
+    daily_item_limit: int,
+    settings: Settings,
+    match_mode: str = "broad",
+) -> SubscriptionView:
+    categories = resolve_arxiv_categories(category_codes)
+    watches, taxonomy_ids = await ensure_arxiv_category_watches(
+        db,
+        categories=categories,
+        settings=settings,
+        preview_lease=False,
+    )
+    subscription = Subscription(
+        user_id=user_id,
+        name=name.strip(),
+        subscription_type="preprint",
+        match_mode=match_mode,
+        enabled=True,
+        timezone=timezone,
+        daily_item_limit=daily_item_limit,
+        configuration_status="needs_filters",
+        filter_version=0,
+    )
+    db.add(subscription)
+    await db.flush()
+    db.add_all(
+        [
+            SubscriptionSource(subscription_id=subscription.id, source_platform="arxiv"),
+            *[
+                SubscriptionWatch(subscription_id=subscription.id, source_watch_id=watch_id)
+                for watch_id in watches.values()
+            ],
+        ]
+    )
+    await replace_subscription_configuration(
+        db,
+        subscription=subscription,
+        include_keywords=include_keywords,
+        exclude_keywords=exclude_keywords,
+        taxonomy_node_ids=taxonomy_ids,
+        timezone=timezone,
+        daily_item_limit=daily_item_limit,
+        match_mode=match_mode,
+    )
+    await db.commit()
+    result = await get_subscription(db, subscription_id=subscription.id, user_id=user_id)
+    if result is None:
+        raise RuntimeError("Created preprint subscription could not be loaded")
+    return result
+
+
 async def create_journal_subscription(
     db: AsyncSession,
     *,
@@ -213,7 +332,9 @@ async def create_journal_subscription(
         settings=settings,
         preview_lease=False,
     )
-    subscription = Subscription(user_id=user_id, name=name.strip(), enabled=True)
+    subscription = Subscription(
+        user_id=user_id, name=name.strip(), subscription_type="journal", enabled=True
+    )
     db.add(subscription)
     await db.flush()
     db.add_all(

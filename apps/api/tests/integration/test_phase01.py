@@ -163,6 +163,7 @@ async def test_aliases_share_watch_and_ingestion_is_idempotent() -> None:
             create_for(first_id, "Nature print"),
             create_for(second_id, "Nature electronic"),
         )
+        assert first_view.journal_id is not None
         assert first_view.journal_id == second_view.journal_id
         assert first_view.source_watch_id == second_view.source_watch_id
 

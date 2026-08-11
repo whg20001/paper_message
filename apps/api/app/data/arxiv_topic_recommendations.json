@@ -1,0 +1,351 @@
+{
+  "recommendation_version": "arxiv-topic-recommendations-2026-08-01-v1",
+  "category_catalog_version": "arxiv-taxonomy-2026-07-30",
+  "reviewed_at": "2026-08-01",
+  "profiles": [
+    {
+      "topic_id": "brain-computer-interface",
+      "editorial_order": 1,
+      "display_name_en": "Brain-computer interface",
+      "display_name_zh": "脑机接口",
+      "featured": true,
+      "aliases": [
+        {"value": "brain-computer interface", "kind": "name", "ambiguous": false},
+        {"value": "brain computer interface", "kind": "phrase", "ambiguous": false},
+        {"value": "BCI", "kind": "acronym", "ambiguous": false},
+        {"value": "脑机接口", "kind": "name", "ambiguous": false}
+      ],
+      "categories": [
+        {"code": "cs.HC", "reason_zh": "覆盖人机交互与脑机交互系统。", "reason_en": "Covers human-computer and brain-computer interaction systems."},
+        {"code": "eess.SP", "reason_zh": "覆盖 EEG 等神经信号处理。", "reason_en": "Covers neural signal processing such as EEG."},
+        {"code": "q-bio.NC", "reason_zh": "覆盖神经与认知机制。", "reason_en": "Covers neural and cognitive mechanisms."},
+        {"code": "cs.LG", "reason_zh": "覆盖脑信号解码与机器学习方法。", "reason_en": "Covers machine-learning methods for neural decoding."}
+      ],
+      "suggested_include_keywords": ["brain-computer interface", "BCI", "motor imagery"]
+    },
+    {
+      "topic_id": "motor-imagery",
+      "editorial_order": 2,
+      "display_name_en": "Motor imagery",
+      "display_name_zh": "运动想象",
+      "featured": true,
+      "aliases": [
+        {"value": "motor imagery", "kind": "name", "ambiguous": false},
+        {"value": "MI", "kind": "acronym", "ambiguous": true},
+        {"value": "运动想象", "kind": "name", "ambiguous": false}
+      ],
+      "categories": [
+        {"code": "eess.SP", "reason_zh": "覆盖运动想象 EEG 信号处理。", "reason_en": "Covers signal processing for motor-imagery EEG."},
+        {"code": "q-bio.NC", "reason_zh": "覆盖运动想象的神经认知基础。", "reason_en": "Covers neural and cognitive foundations of motor imagery."},
+        {"code": "cs.LG", "reason_zh": "覆盖运动想象分类与解码模型。", "reason_en": "Covers learning models for motor-imagery classification."}
+      ],
+      "suggested_include_keywords": ["motor imagery", "EEG"]
+    },
+    {
+      "topic_id": "large-language-models",
+      "editorial_order": 3,
+      "display_name_en": "Large language models",
+      "display_name_zh": "大语言模型",
+      "featured": true,
+      "aliases": [
+        {"value": "large language model", "kind": "name", "ambiguous": false},
+        {"value": "large language models", "kind": "name", "ambiguous": false},
+        {"value": "LLM", "kind": "acronym", "ambiguous": false},
+        {"value": "大语言模型", "kind": "name", "ambiguous": false}
+      ],
+      "categories": [
+        {"code": "cs.CL", "reason_zh": "覆盖语言模型与自然语言处理。", "reason_en": "Covers language modeling and natural-language processing."},
+        {"code": "cs.AI", "reason_zh": "覆盖通用人工智能方法与智能体。", "reason_en": "Covers general AI methods and agents."},
+        {"code": "cs.LG", "reason_zh": "覆盖模型训练、对齐与学习方法。", "reason_en": "Covers training, alignment, and learning methods."}
+      ],
+      "suggested_include_keywords": ["large language model", "LLM", "language model"]
+    },
+    {
+      "topic_id": "multimodal-learning",
+      "editorial_order": 4,
+      "display_name_en": "Multimodal learning",
+      "display_name_zh": "多模态学习",
+      "featured": true,
+      "aliases": [
+        {"value": "multimodal learning", "kind": "name", "ambiguous": false},
+        {"value": "multi-modal learning", "kind": "phrase", "ambiguous": false},
+        {"value": "多模态学习", "kind": "name", "ambiguous": false}
+      ],
+      "categories": [
+        {"code": "cs.CV", "reason_zh": "覆盖视觉模态与视觉语言方法。", "reason_en": "Covers visual and vision-language methods."},
+        {"code": "cs.CL", "reason_zh": "覆盖语言模态与跨模态理解。", "reason_en": "Covers language and cross-modal understanding."},
+        {"code": "cs.LG", "reason_zh": "覆盖多模态表示学习。", "reason_en": "Covers multimodal representation learning."}
+      ],
+      "suggested_include_keywords": ["multimodal learning", "vision-language"]
+    },
+    {
+      "topic_id": "computer-vision",
+      "editorial_order": 5,
+      "display_name_en": "Computer vision",
+      "display_name_zh": "计算机视觉",
+      "featured": true,
+      "aliases": [
+        {"value": "computer vision", "kind": "name", "ambiguous": false},
+        {"value": "CV", "kind": "acronym", "ambiguous": true},
+        {"value": "计算机视觉", "kind": "name", "ambiguous": false}
+      ],
+      "categories": [
+        {"code": "cs.CV", "reason_zh": "这是 arXiv 的计算机视觉官方分类。", "reason_en": "This is arXiv's official computer-vision category."}
+      ],
+      "suggested_include_keywords": ["computer vision", "visual recognition"]
+    },
+    {
+      "topic_id": "natural-language-processing",
+      "editorial_order": 6,
+      "display_name_en": "Natural language processing",
+      "display_name_zh": "自然语言处理",
+      "featured": true,
+      "aliases": [
+        {"value": "natural language processing", "kind": "name", "ambiguous": false},
+        {"value": "NLP", "kind": "acronym", "ambiguous": false},
+        {"value": "自然语言处理", "kind": "name", "ambiguous": false}
+      ],
+      "categories": [
+        {"code": "cs.CL", "reason_zh": "这是 arXiv 的计算与语言官方分类。", "reason_en": "This is arXiv's official computation-and-language category."}
+      ],
+      "suggested_include_keywords": ["natural language processing", "NLP"]
+    },
+    {
+      "topic_id": "reinforcement-learning",
+      "editorial_order": 7,
+      "display_name_en": "Reinforcement learning",
+      "display_name_zh": "强化学习",
+      "featured": true,
+      "aliases": [
+        {"value": "reinforcement learning", "kind": "name", "ambiguous": false},
+        {"value": "RL", "kind": "acronym", "ambiguous": true},
+        {"value": "强化学习", "kind": "name", "ambiguous": false}
+      ],
+      "categories": [
+        {"code": "cs.LG", "reason_zh": "覆盖强化学习算法与训练。", "reason_en": "Covers reinforcement-learning algorithms and training."},
+        {"code": "cs.AI", "reason_zh": "覆盖智能决策与智能体。", "reason_en": "Covers intelligent decision-making and agents."},
+        {"code": "stat.ML", "reason_zh": "覆盖统计机器学习方法。", "reason_en": "Covers statistical machine-learning methods."}
+      ],
+      "suggested_include_keywords": ["reinforcement learning", "policy learning"]
+    },
+    {
+      "topic_id": "robotics",
+      "editorial_order": 8,
+      "display_name_en": "Robotics",
+      "display_name_zh": "机器人",
+      "featured": true,
+      "aliases": [
+        {"value": "robotics", "kind": "name", "ambiguous": false},
+        {"value": "robot learning", "kind": "phrase", "ambiguous": false},
+        {"value": "机器人", "kind": "name", "ambiguous": false}
+      ],
+      "categories": [
+        {"code": "cs.RO", "reason_zh": "这是 arXiv 的机器人官方分类。", "reason_en": "This is arXiv's official robotics category."},
+        {"code": "cs.LG", "reason_zh": "覆盖机器人学习方法。", "reason_en": "Covers robot-learning methods."}
+      ],
+      "suggested_include_keywords": ["robotics", "robot learning"]
+    },
+    {
+      "topic_id": "recommender-systems",
+      "editorial_order": 9,
+      "display_name_en": "Recommender systems",
+      "display_name_zh": "推荐系统",
+      "featured": true,
+      "aliases": [
+        {"value": "recommender systems", "kind": "name", "ambiguous": false},
+        {"value": "recommendation", "kind": "phrase", "ambiguous": false},
+        {"value": "推荐系统", "kind": "name", "ambiguous": false}
+      ],
+      "categories": [
+        {"code": "cs.IR", "reason_zh": "覆盖信息检索与推荐。", "reason_en": "Covers information retrieval and recommendation."},
+        {"code": "cs.LG", "reason_zh": "覆盖推荐模型与表示学习。", "reason_en": "Covers recommendation models and representation learning."}
+      ],
+      "suggested_include_keywords": ["recommender system", "recommendation"]
+    },
+    {
+      "topic_id": "graph-neural-networks",
+      "editorial_order": 10,
+      "display_name_en": "Graph neural networks",
+      "display_name_zh": "图神经网络",
+      "featured": true,
+      "aliases": [
+        {"value": "graph neural network", "kind": "name", "ambiguous": false},
+        {"value": "graph neural networks", "kind": "name", "ambiguous": false},
+        {"value": "GNN", "kind": "acronym", "ambiguous": false},
+        {"value": "图神经网络", "kind": "name", "ambiguous": false}
+      ],
+      "categories": [
+        {"code": "cs.LG", "reason_zh": "覆盖图表示与图学习。", "reason_en": "Covers graph representation and graph learning."},
+        {"code": "stat.ML", "reason_zh": "覆盖图模型的统计学习方法。", "reason_en": "Covers statistical learning for graph models."}
+      ],
+      "suggested_include_keywords": ["graph neural network", "GNN"]
+    },
+    {
+      "topic_id": "time-series",
+      "editorial_order": 11,
+      "display_name_en": "Time series",
+      "display_name_zh": "时间序列",
+      "featured": false,
+      "aliases": [
+        {"value": "time series", "kind": "name", "ambiguous": false},
+        {"value": "forecasting", "kind": "phrase", "ambiguous": false},
+        {"value": "时间序列", "kind": "name", "ambiguous": false}
+      ],
+      "categories": [
+        {"code": "stat.ML", "reason_zh": "覆盖时间序列机器学习。", "reason_en": "Covers machine learning for time series."},
+        {"code": "eess.SP", "reason_zh": "覆盖时序信号处理。", "reason_en": "Covers temporal signal processing."},
+        {"code": "cs.LG", "reason_zh": "覆盖预测与序列学习。", "reason_en": "Covers forecasting and sequence learning."}
+      ],
+      "suggested_include_keywords": ["time series", "forecasting"]
+    },
+    {
+      "topic_id": "medical-imaging",
+      "editorial_order": 12,
+      "display_name_en": "Medical imaging",
+      "display_name_zh": "医学影像",
+      "featured": false,
+      "aliases": [
+        {"value": "medical imaging", "kind": "name", "ambiguous": false},
+        {"value": "医学影像", "kind": "name", "ambiguous": false}
+      ],
+      "categories": [
+        {"code": "eess.IV", "reason_zh": "覆盖医学图像与视频处理。", "reason_en": "Covers medical image and video processing."},
+        {"code": "cs.CV", "reason_zh": "覆盖医学视觉分析。", "reason_en": "Covers computer-vision analysis of medical images."},
+        {"code": "physics.med-ph", "reason_zh": "覆盖医学物理与成像。", "reason_en": "Covers medical physics and imaging."}
+      ],
+      "suggested_include_keywords": ["medical imaging", "image segmentation"]
+    },
+    {
+      "topic_id": "bioinformatics",
+      "editorial_order": 13,
+      "display_name_en": "Bioinformatics",
+      "display_name_zh": "生物信息学",
+      "featured": false,
+      "aliases": [
+        {"value": "bioinformatics", "kind": "name", "ambiguous": false},
+        {"value": "computational biology", "kind": "phrase", "ambiguous": false},
+        {"value": "生物信息学", "kind": "name", "ambiguous": false}
+      ],
+      "categories": [
+        {"code": "q-bio.GN", "reason_zh": "覆盖基因组学。", "reason_en": "Covers genomics."},
+        {"code": "q-bio.QM", "reason_zh": "覆盖定量生物方法。", "reason_en": "Covers quantitative biological methods."},
+        {"code": "cs.LG", "reason_zh": "覆盖生物数据机器学习。", "reason_en": "Covers machine learning for biological data."}
+      ],
+      "suggested_include_keywords": ["bioinformatics", "computational biology"]
+    },
+    {
+      "topic_id": "cybersecurity",
+      "editorial_order": 14,
+      "display_name_en": "Cybersecurity",
+      "display_name_zh": "网络安全",
+      "featured": false,
+      "aliases": [
+        {"value": "cybersecurity", "kind": "name", "ambiguous": false},
+        {"value": "security", "kind": "phrase", "ambiguous": true},
+        {"value": "网络安全", "kind": "name", "ambiguous": false}
+      ],
+      "categories": [
+        {"code": "cs.CR", "reason_zh": "这是 arXiv 的密码学与安全官方分类。", "reason_en": "This is arXiv's official cryptography-and-security category."}
+      ],
+      "suggested_include_keywords": ["cybersecurity", "security"]
+    },
+    {
+      "topic_id": "human-computer-interaction",
+      "editorial_order": 15,
+      "display_name_en": "Human-computer interaction",
+      "display_name_zh": "人机交互",
+      "featured": false,
+      "aliases": [
+        {"value": "human-computer interaction", "kind": "name", "ambiguous": false},
+        {"value": "human computer interaction", "kind": "phrase", "ambiguous": false},
+        {"value": "HCI", "kind": "acronym", "ambiguous": false},
+        {"value": "人机交互", "kind": "name", "ambiguous": false}
+      ],
+      "categories": [
+        {"code": "cs.HC", "reason_zh": "这是 arXiv 的人机交互官方分类。", "reason_en": "This is arXiv's official human-computer-interaction category."}
+      ],
+      "suggested_include_keywords": ["human-computer interaction", "HCI"]
+    },
+    {
+      "topic_id": "software-engineering",
+      "editorial_order": 16,
+      "display_name_en": "Software engineering",
+      "display_name_zh": "软件工程",
+      "featured": false,
+      "aliases": [
+        {"value": "software engineering", "kind": "name", "ambiguous": false},
+        {"value": "软件工程", "kind": "name", "ambiguous": false}
+      ],
+      "categories": [
+        {"code": "cs.SE", "reason_zh": "这是 arXiv 的软件工程官方分类。", "reason_en": "This is arXiv's official software-engineering category."}
+      ],
+      "suggested_include_keywords": ["software engineering"]
+    },
+    {
+      "topic_id": "distributed-systems",
+      "editorial_order": 17,
+      "display_name_en": "Distributed systems",
+      "display_name_zh": "分布式系统",
+      "featured": false,
+      "aliases": [
+        {"value": "distributed systems", "kind": "name", "ambiguous": false},
+        {"value": "分布式系统", "kind": "name", "ambiguous": false}
+      ],
+      "categories": [
+        {"code": "cs.DC", "reason_zh": "覆盖分布式、并行与集群计算。", "reason_en": "Covers distributed, parallel, and cluster computing."}
+      ],
+      "suggested_include_keywords": ["distributed systems"]
+    },
+    {
+      "topic_id": "databases",
+      "editorial_order": 18,
+      "display_name_en": "Database systems",
+      "display_name_zh": "数据库",
+      "featured": false,
+      "aliases": [
+        {"value": "database systems", "kind": "name", "ambiguous": false},
+        {"value": "database", "kind": "phrase", "ambiguous": false},
+        {"value": "DB", "kind": "acronym", "ambiguous": true},
+        {"value": "数据库", "kind": "name", "ambiguous": false}
+      ],
+      "categories": [
+        {"code": "cs.DB", "reason_zh": "这是 arXiv 的数据库官方分类。", "reason_en": "This is arXiv's official database category."}
+      ],
+      "suggested_include_keywords": ["database", "data management"]
+    },
+    {
+      "topic_id": "quantum-computing",
+      "editorial_order": 19,
+      "display_name_en": "Quantum computing",
+      "display_name_zh": "量子计算",
+      "featured": false,
+      "aliases": [
+        {"value": "quantum computing", "kind": "name", "ambiguous": false},
+        {"value": "量子计算", "kind": "name", "ambiguous": false}
+      ],
+      "categories": [
+        {"code": "quant-ph", "reason_zh": "这是 arXiv 的量子物理分类，包含量子计算。", "reason_en": "This arXiv quantum-physics category includes quantum computing."}
+      ],
+      "suggested_include_keywords": ["quantum computing", "quantum algorithm"]
+    },
+    {
+      "topic_id": "speech-processing",
+      "editorial_order": 20,
+      "display_name_en": "Speech processing",
+      "display_name_zh": "语音处理",
+      "featured": false,
+      "aliases": [
+        {"value": "speech processing", "kind": "name", "ambiguous": false},
+        {"value": "speech recognition", "kind": "phrase", "ambiguous": false},
+        {"value": "ASR", "kind": "acronym", "ambiguous": false},
+        {"value": "语音处理", "kind": "name", "ambiguous": false}
+      ],
+      "categories": [
+        {"code": "eess.AS", "reason_zh": "覆盖音频与语音信号处理。", "reason_en": "Covers audio and speech signal processing."},
+        {"code": "cs.SD", "reason_zh": "覆盖声音计算方法。", "reason_en": "Covers computational methods for sound."},
+        {"code": "cs.CL", "reason_zh": "覆盖语音语言理解。", "reason_en": "Covers spoken-language understanding."}
+      ],
+      "suggested_include_keywords": ["speech processing", "speech recognition", "ASR"]
+    }
+  ]
+}

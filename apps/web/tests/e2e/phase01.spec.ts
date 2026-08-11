@@ -15,12 +15,22 @@ test("@crossref register, login, protect dashboard and logout", async ({ page })
   await page.getByLabel("密码").fill(password);
   await page.getByRole("button", { name: "登录" }).click();
   await expect(page).toHaveURL(/\/subscriptions$/);
-  await expect(page.getByRole("heading", { name: "你的期刊观察列表" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "期刊与预印本关注列表" })).toBeVisible();
   await expect(page.getByText(email)).toBeVisible();
-  await expect(page.getByText("从一本期刊开始")).toBeVisible();
+  await expect(page.getByText("从期刊或研究分类开始")).toBeVisible();
+  const introActions = page.locator(".intro-action-links");
+  const journalAction = introActions.getByRole("link", { name: "新建期刊订阅" });
+  const preprintAction = introActions.getByRole("link", { name: "发现预印本" });
+  const [journalBox, preprintBox] = await Promise.all([
+    journalAction.boundingBox(),
+    preprintAction.boundingBox(),
+  ]);
+  expect(journalBox).not.toBeNull();
+  expect(preprintBox).not.toBeNull();
+  expect(Math.abs(journalBox!.width - preprintBox!.width)).toBeLessThanOrEqual(1);
 
   await page.reload();
-  await expect(page.getByRole("heading", { name: "你的期刊观察列表" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "期刊与预印本关注列表" })).toBeVisible();
   await page.getByRole("button", { name: "退出" }).click();
   await expect(page).toHaveURL(/\/login$/);
 

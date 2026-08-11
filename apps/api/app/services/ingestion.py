@@ -34,6 +34,7 @@ async def upsert_crossref_paper(
             pages=paper.pages,
             article_number=paper.article_number,
             official_url=paper.official_url,
+            record_kind="journal_article" if paper.work_type == "journal-article" else "unknown",
             first_seen_at=now,
             last_verified_at=now,
             updated_at=now,
@@ -55,6 +56,9 @@ async def upsert_crossref_paper(
                 "pages": paper.pages,
                 "article_number": paper.article_number,
                 "official_url": paper.official_url,
+                "record_kind": (
+                    "journal_article" if paper.work_type == "journal-article" else Paper.record_kind
+                ),
                 "last_verified_at": now,
                 "updated_at": now,
             },
@@ -69,6 +73,7 @@ async def upsert_crossref_paper(
             paper_id=paper_id,
             source_platform="crossref",
             source_record_id=paper.doi,
+            source_status="active",
             raw_metadata=paper.raw_metadata,
             source_created_at=paper.source_created_at,
             source_deposited_at=paper.source_deposited_at,
@@ -79,6 +84,7 @@ async def upsert_crossref_paper(
             constraint="uq_paper_source_record_identity",
             set_={
                 "paper_id": paper_id,
+                "source_status": "active",
                 "raw_metadata": paper.raw_metadata,
                 "source_created_at": paper.source_created_at,
                 "source_deposited_at": paper.source_deposited_at,

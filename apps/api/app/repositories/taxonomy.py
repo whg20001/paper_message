@@ -5,6 +5,17 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.taxonomy import TaxonomyNode
+from app.services.arxiv_catalog import CATALOG_VERSION, ArxivCategory
+
+
+@dataclass(frozen=True, slots=True)
+class ArxivTaxonomyPath:
+    category_id: int
+    category_code: str
+    category_name: str
+    group_name: str
+    archive_code: str | None
+    path_label: str
 
 
 @dataclass(frozen=True, slots=True)
@@ -48,6 +59,79 @@ async def upsert_taxonomy_path(
         topic_id=topic_id,
         topic_source_id=topic["source_id"],
         topic_name=topic["display_name"],
+    )
+
+
+async def upsert_arxiv_category_path(
+    db: AsyncSession, *, category: ArxivCategory
+) -> ArxivTaxonomyPath:
+    group_id = await _upsert_arxiv_node(
+        db,
+        node_type="group",
+        source_id=f"group:{category.group_code}",
+        display_name=category.group_name,
+        parent_id=None,
+    )
+    parent_id = group_id
+    if category.archive_code and category.archive_code != category.group_code:
+        parent_id = await _upsert_arxiv_node(
+            db,
+            node_type="archive",
+            source_id=f"archive:{category.archive_code}",
+            display_name=category.archive_code,
+            parent_id=group_id,
+        )
+    category_id = await _upsert_arxiv_node(
+        db,
+        node_type="category",
+        source_id=category.code,
+        display_name=category.display_name,
+        parent_id=parent_id,
+    )
+    return ArxivTaxonomyPath(
+        category_id=category_id,
+        category_code=category.code,
+        category_name=category.display_name,
+        group_name=category.group_name,
+        archive_code=category.archive_code,
+        path_label=category.path_label,
+    )
+
+
+async def get_arxiv_category_path(db: AsyncSession, category_id: int) -> ArxivTaxonomyPath | None:
+    category = await db.get(TaxonomyNode, category_id)
+    if (
+        category is None
+        or category.source_platform != "arxiv"
+        or category.node_type != "category"
+        or category.parent_id is None
+    ):
+        return None
+    parent = await db.get(TaxonomyNode, category.parent_id)
+    if parent is None:
+        return None
+    archive_code: str | None = None
+    if parent.node_type == "archive":
+        archive_code = parent.source_id.removeprefix("archive:")
+        if parent.parent_id is None:
+            return None
+        group = await db.get(TaxonomyNode, parent.parent_id)
+    else:
+        group = parent
+    if group is None or group.node_type != "group":
+        return None
+    path_label = (
+        f"{group.display_name} · {archive_code} · {category.display_name}"
+        if archive_code
+        else f"{group.display_name} · {category.display_name}"
+    )
+    return ArxivTaxonomyPath(
+        category_id=category.id,
+        category_code=category.source_id,
+        category_name=category.display_name,
+        group_name=group.display_name,
+        archive_code=archive_code,
+        path_label=path_label,
     )
 
 
@@ -105,6 +189,41 @@ async def list_taxonomy_nodes(db: AsyncSession, node_ids: list[int]) -> list[Tax
             )
         ).all()
     )
+
+
+async def _upsert_arxiv_node(
+    db: AsyncSession,
+    *,
+    node_type: str,
+    source_id: str,
+    display_name: str,
+    parent_id: int | None,
+) -> int:
+    node_id = await db.scalar(
+        insert(TaxonomyNode)
+        .values(
+            source_platform="arxiv",
+            node_type=node_type,
+            source_id=source_id,
+            display_name=display_name,
+            parent_id=parent_id,
+            catalog_version=CATALOG_VERSION,
+            active=True,
+        )
+        .on_conflict_do_update(
+            constraint="uq_taxonomy_node_identity",
+            set_={
+                "display_name": display_name,
+                "parent_id": parent_id,
+                "catalog_version": CATALOG_VERSION,
+                "active": True,
+            },
+        )
+        .returning(TaxonomyNode.id)
+    )
+    if node_id is None:
+        raise RuntimeError("arXiv taxonomy upsert did not return an identifier")
+    return int(node_id)
 
 
 async def _upsert_node(

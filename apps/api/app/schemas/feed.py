@@ -4,7 +4,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel
 
-from app.schemas.paper import PaperResponse
+from app.schemas.paper import PaperResponse, PaperRevisionResponse
 
 
 class FeedSubscriptionMatchResponse(BaseModel):
@@ -16,6 +16,7 @@ class FeedSubscriptionMatchResponse(BaseModel):
 
 class MaterializedFeedItemResponse(BaseModel):
     paper: PaperResponse
+    selected_revision: PaperRevisionResponse | None
     matches: list[FeedSubscriptionMatchResponse]
 
 

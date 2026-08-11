@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.feed import DailyFeed, FeedItem
 from app.models.paper import Paper
+from app.models.paper_version import PaperVersion
 from app.models.subscription import Subscription
 from app.schemas.feed import FeedSubscriptionMatchResponse
 
@@ -16,6 +17,7 @@ from app.schemas.feed import FeedSubscriptionMatchResponse
 @dataclass(slots=True)
 class AggregateFeedPaper:
     paper: Paper
+    selected_revision: PaperVersion | None = None
     matches: list[FeedSubscriptionMatchResponse] = field(default_factory=list)
 
 
@@ -142,6 +144,16 @@ async def get_aggregate_feed(
     for item, paper in item_rows:
         _, subscription = feeds_by_id[item.daily_feed_id]
         entry = aggregated.setdefault(paper.id, AggregateFeedPaper(paper=paper))
+        selected_revision = (
+            await db.get(PaperVersion, item.paper_version_id)
+            if item.paper_version_id is not None
+            else None
+        )
+        if selected_revision is not None and (
+            entry.selected_revision is None
+            or selected_revision.version_number > entry.selected_revision.version_number
+        ):
+            entry.selected_revision = selected_revision
         entry.matches.append(
             FeedSubscriptionMatchResponse(
                 subscription_id=subscription.id,

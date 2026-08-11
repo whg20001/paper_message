@@ -9,7 +9,8 @@ FROM base AS deps
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml tsconfig.base.json ./
 COPY apps/web/package.json ./apps/web/package.json
 COPY packages/api-client/package.json ./packages/api-client/package.json
-RUN pnpm install --frozen-lockfile --filter @paper-daily/web...
+RUN --mount=type=cache,id=paper-daily-pnpm,target=/root/.local/share/pnpm/store \
+    pnpm install --frozen-lockfile --filter @paper-daily/web...
 
 FROM base AS builder
 ENV NEXT_TELEMETRY_DISABLED=1

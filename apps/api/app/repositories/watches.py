@@ -13,8 +13,14 @@ from app.security.sessions import utc_now
 @dataclass(slots=True)
 class WatchContext:
     watch: SourceWatch
-    journal: Journal
+    journal: Journal | None
     checkpoint: SourceCheckpoint
+
+
+@dataclass(frozen=True, slots=True)
+class ArxivWindow:
+    from_date: date
+    until_date: date
 
 
 @dataclass(frozen=True, slots=True)
@@ -66,7 +72,7 @@ async def get_watch_context(db: AsyncSession, watch_id: int) -> WatchContext | N
     row = (
         await db.execute(
             select(SourceWatch, Journal, SourceCheckpoint)
-            .join(Journal, Journal.id == SourceWatch.journal_id)
+            .outerjoin(Journal, Journal.id == SourceWatch.journal_id)
             .join(SourceCheckpoint, SourceCheckpoint.source_watch_id == SourceWatch.id)
             .where(SourceWatch.id == watch_id, SourceWatch.enabled.is_(True))
         )
@@ -75,6 +81,45 @@ async def get_watch_context(db: AsyncSession, watch_id: int) -> WatchContext | N
         return None
     watch, journal, checkpoint = row
     return WatchContext(watch=watch, journal=journal, checkpoint=checkpoint)
+
+
+async def prepare_arxiv_window(
+    db: AsyncSession,
+    *,
+    context: WatchContext,
+    initial_lookback_days: int,
+    window_days: int,
+) -> ArxivWindow:
+    today = utc_now().date()
+    checkpoint = context.checkpoint
+    checkpoint.last_attempt_at = utc_now()
+    if checkpoint.high_water_oai_date is None:
+        checkpoint.high_water_oai_date = today - timedelta(days=initial_lookback_days)
+    if checkpoint.pending_oai_end_date is None:
+        checkpoint.pending_oai_end_date = min(
+            checkpoint.high_water_oai_date + timedelta(days=window_days), today
+        )
+    await db.commit()
+    return ArxivWindow(
+        from_date=checkpoint.high_water_oai_date,
+        until_date=checkpoint.pending_oai_end_date,
+    )
+
+
+async def complete_arxiv_window(
+    db: AsyncSession,
+    *,
+    context: WatchContext,
+    window: ArxivWindow,
+) -> None:
+    now = utc_now()
+    checkpoint = context.checkpoint
+    checkpoint.high_water_oai_date = window.until_date
+    checkpoint.pending_oai_end_date = None
+    _mark_success(context, now=now)
+    if window.until_date < now.date():
+        context.watch.next_run_at = now + timedelta(seconds=60)
+    await db.commit()
 
 
 async def prepare_window(db: AsyncSession, checkpoint: SourceCheckpoint) -> datetime:

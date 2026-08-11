@@ -2,6 +2,8 @@ from app.models.feed import DailyFeed, FeedItem
 from app.models.journal import Journal, JournalISSN
 from app.models.paper import Paper, PaperAuthor, PaperKeyword, PaperSourceRecord
 from app.models.paper_identity import JournalSourceIdentifier, PaperIdAlias, PaperIdentifier
+from app.models.paper_relation import PaperRelation
+from app.models.paper_version import PaperVersion
 from app.models.source_watch import SourceCheckpoint, SourceWatch, SubscriptionWatch
 from app.models.subscription import Subscription, SubscriptionJournal, SubscriptionSource
 from app.models.subscription_filter import SubscriptionFilter, SubscriptionTaxonomyFilter
@@ -21,7 +23,9 @@ __all__ = [
     "PaperIdAlias",
     "PaperIdentifier",
     "PaperKeyword",
+    "PaperRelation",
     "PaperSourceRecord",
+    "PaperVersion",
     "PaperTopic",
     "SourceCheckpoint",
     "SourceWatch",

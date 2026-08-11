@@ -49,6 +49,9 @@ class FeedItem(Base):
     paper_id: Mapped[int] = mapped_column(
         BigInteger, ForeignKey("papers.id", ondelete="CASCADE"), index=True
     )
+    paper_version_id: Mapped[int | None] = mapped_column(
+        BigInteger, ForeignKey("paper_versions.id", ondelete="SET NULL"), index=True
+    )
     rank: Mapped[int] = mapped_column(Integer)
     score: Mapped[int] = mapped_column(Integer)
     reason_snapshot: Mapped[list[dict[str, Any]]] = mapped_column(JSONB)

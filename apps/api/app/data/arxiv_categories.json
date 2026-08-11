@@ -1,0 +1,1246 @@
+{
+  "catalog_version": "arxiv-taxonomy-2026-07-30",
+  "source_url": "https://arxiv.org/category_taxonomy",
+  "items": [
+    {
+      "code": "cs.AI",
+      "display_name": "Artificial Intelligence",
+      "group_code": "cs",
+      "group_name": "Computer Science",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "cs.AR",
+      "display_name": "Hardware Architecture",
+      "group_code": "cs",
+      "group_name": "Computer Science",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "cs.CC",
+      "display_name": "Computational Complexity",
+      "group_code": "cs",
+      "group_name": "Computer Science",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "cs.CE",
+      "display_name": "Computational Engineering, Finance, and Science",
+      "group_code": "cs",
+      "group_name": "Computer Science",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "cs.CG",
+      "display_name": "Computational Geometry",
+      "group_code": "cs",
+      "group_name": "Computer Science",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "cs.CL",
+      "display_name": "Computation and Language",
+      "group_code": "cs",
+      "group_name": "Computer Science",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "cs.CR",
+      "display_name": "Cryptography and Security",
+      "group_code": "cs",
+      "group_name": "Computer Science",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "cs.CV",
+      "display_name": "Computer Vision and Pattern Recognition",
+      "group_code": "cs",
+      "group_name": "Computer Science",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "cs.CY",
+      "display_name": "Computers and Society",
+      "group_code": "cs",
+      "group_name": "Computer Science",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "cs.DB",
+      "display_name": "Databases",
+      "group_code": "cs",
+      "group_name": "Computer Science",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "cs.DC",
+      "display_name": "Distributed, Parallel, and Cluster Computing",
+      "group_code": "cs",
+      "group_name": "Computer Science",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "cs.DL",
+      "display_name": "Digital Libraries",
+      "group_code": "cs",
+      "group_name": "Computer Science",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "cs.DM",
+      "display_name": "Discrete Mathematics",
+      "group_code": "cs",
+      "group_name": "Computer Science",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "cs.DS",
+      "display_name": "Data Structures and Algorithms",
+      "group_code": "cs",
+      "group_name": "Computer Science",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "cs.ET",
+      "display_name": "Emerging Technologies",
+      "group_code": "cs",
+      "group_name": "Computer Science",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "cs.FL",
+      "display_name": "Formal Languages and Automata Theory",
+      "group_code": "cs",
+      "group_name": "Computer Science",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "cs.GL",
+      "display_name": "General Literature",
+      "group_code": "cs",
+      "group_name": "Computer Science",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "cs.GR",
+      "display_name": "Graphics",
+      "group_code": "cs",
+      "group_name": "Computer Science",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "cs.GT",
+      "display_name": "Computer Science and Game Theory",
+      "group_code": "cs",
+      "group_name": "Computer Science",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "cs.HC",
+      "display_name": "Human-Computer Interaction",
+      "group_code": "cs",
+      "group_name": "Computer Science",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "cs.IR",
+      "display_name": "Information Retrieval",
+      "group_code": "cs",
+      "group_name": "Computer Science",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "cs.IT",
+      "display_name": "Information Theory",
+      "group_code": "cs",
+      "group_name": "Computer Science",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "cs.LG",
+      "display_name": "Machine Learning",
+      "group_code": "cs",
+      "group_name": "Computer Science",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "cs.LO",
+      "display_name": "Logic in Computer Science",
+      "group_code": "cs",
+      "group_name": "Computer Science",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "cs.MA",
+      "display_name": "Multiagent Systems",
+      "group_code": "cs",
+      "group_name": "Computer Science",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "cs.MM",
+      "display_name": "Multimedia",
+      "group_code": "cs",
+      "group_name": "Computer Science",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "cs.MS",
+      "display_name": "Mathematical Software",
+      "group_code": "cs",
+      "group_name": "Computer Science",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "cs.NA",
+      "display_name": "Numerical Analysis",
+      "group_code": "cs",
+      "group_name": "Computer Science",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "cs.NE",
+      "display_name": "Neural and Evolutionary Computing",
+      "group_code": "cs",
+      "group_name": "Computer Science",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "cs.NI",
+      "display_name": "Networking and Internet Architecture",
+      "group_code": "cs",
+      "group_name": "Computer Science",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "cs.OH",
+      "display_name": "Other Computer Science",
+      "group_code": "cs",
+      "group_name": "Computer Science",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "cs.OS",
+      "display_name": "Operating Systems",
+      "group_code": "cs",
+      "group_name": "Computer Science",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "cs.PF",
+      "display_name": "Performance",
+      "group_code": "cs",
+      "group_name": "Computer Science",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "cs.PL",
+      "display_name": "Programming Languages",
+      "group_code": "cs",
+      "group_name": "Computer Science",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "cs.RO",
+      "display_name": "Robotics",
+      "group_code": "cs",
+      "group_name": "Computer Science",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "cs.SC",
+      "display_name": "Symbolic Computation",
+      "group_code": "cs",
+      "group_name": "Computer Science",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "cs.SD",
+      "display_name": "Sound",
+      "group_code": "cs",
+      "group_name": "Computer Science",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "cs.SE",
+      "display_name": "Software Engineering",
+      "group_code": "cs",
+      "group_name": "Computer Science",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "cs.SI",
+      "display_name": "Social and Information Networks",
+      "group_code": "cs",
+      "group_name": "Computer Science",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "cs.SY",
+      "display_name": "Systems and Control",
+      "group_code": "cs",
+      "group_name": "Computer Science",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "econ.EM",
+      "display_name": "Econometrics",
+      "group_code": "econ",
+      "group_name": "Economics",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "econ.GN",
+      "display_name": "General Economics",
+      "group_code": "econ",
+      "group_name": "Economics",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "econ.TH",
+      "display_name": "Theoretical Economics",
+      "group_code": "econ",
+      "group_name": "Economics",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "eess.AS",
+      "display_name": "Audio and Speech Processing",
+      "group_code": "eess",
+      "group_name": "Electrical Engineering and Systems Science",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "eess.IV",
+      "display_name": "Image and Video Processing",
+      "group_code": "eess",
+      "group_name": "Electrical Engineering and Systems Science",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "eess.SP",
+      "display_name": "Signal Processing",
+      "group_code": "eess",
+      "group_name": "Electrical Engineering and Systems Science",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "eess.SY",
+      "display_name": "Systems and Control",
+      "group_code": "eess",
+      "group_name": "Electrical Engineering and Systems Science",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "math.AC",
+      "display_name": "Commutative Algebra",
+      "group_code": "math",
+      "group_name": "Mathematics",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "math.AG",
+      "display_name": "Algebraic Geometry",
+      "group_code": "math",
+      "group_name": "Mathematics",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "math.AP",
+      "display_name": "Analysis of PDEs",
+      "group_code": "math",
+      "group_name": "Mathematics",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "math.AT",
+      "display_name": "Algebraic Topology",
+      "group_code": "math",
+      "group_name": "Mathematics",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "math.CA",
+      "display_name": "Classical Analysis and ODEs",
+      "group_code": "math",
+      "group_name": "Mathematics",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "math.CO",
+      "display_name": "Combinatorics",
+      "group_code": "math",
+      "group_name": "Mathematics",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "math.CT",
+      "display_name": "Category Theory",
+      "group_code": "math",
+      "group_name": "Mathematics",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "math.CV",
+      "display_name": "Complex Variables",
+      "group_code": "math",
+      "group_name": "Mathematics",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "math.DG",
+      "display_name": "Differential Geometry",
+      "group_code": "math",
+      "group_name": "Mathematics",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "math.DS",
+      "display_name": "Dynamical Systems",
+      "group_code": "math",
+      "group_name": "Mathematics",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "math.FA",
+      "display_name": "Functional Analysis",
+      "group_code": "math",
+      "group_name": "Mathematics",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "math.GM",
+      "display_name": "General Mathematics",
+      "group_code": "math",
+      "group_name": "Mathematics",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "math.GN",
+      "display_name": "General Topology",
+      "group_code": "math",
+      "group_name": "Mathematics",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "math.GR",
+      "display_name": "Group Theory",
+      "group_code": "math",
+      "group_name": "Mathematics",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "math.GT",
+      "display_name": "Geometric Topology",
+      "group_code": "math",
+      "group_name": "Mathematics",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "math.HO",
+      "display_name": "History and Overview",
+      "group_code": "math",
+      "group_name": "Mathematics",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "math.IT",
+      "display_name": "Information Theory",
+      "group_code": "math",
+      "group_name": "Mathematics",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "math.KT",
+      "display_name": "K-Theory and Homology",
+      "group_code": "math",
+      "group_name": "Mathematics",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "math.LO",
+      "display_name": "Logic",
+      "group_code": "math",
+      "group_name": "Mathematics",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "math.MG",
+      "display_name": "Metric Geometry",
+      "group_code": "math",
+      "group_name": "Mathematics",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "math.MP",
+      "display_name": "Mathematical Physics",
+      "group_code": "math",
+      "group_name": "Mathematics",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "math.NA",
+      "display_name": "Numerical Analysis",
+      "group_code": "math",
+      "group_name": "Mathematics",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "math.NT",
+      "display_name": "Number Theory",
+      "group_code": "math",
+      "group_name": "Mathematics",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "math.OA",
+      "display_name": "Operator Algebras",
+      "group_code": "math",
+      "group_name": "Mathematics",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "math.OC",
+      "display_name": "Optimization and Control",
+      "group_code": "math",
+      "group_name": "Mathematics",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "math.PR",
+      "display_name": "Probability",
+      "group_code": "math",
+      "group_name": "Mathematics",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "math.QA",
+      "display_name": "Quantum Algebra",
+      "group_code": "math",
+      "group_name": "Mathematics",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "math.RA",
+      "display_name": "Rings and Algebras",
+      "group_code": "math",
+      "group_name": "Mathematics",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "math.RT",
+      "display_name": "Representation Theory",
+      "group_code": "math",
+      "group_name": "Mathematics",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "math.SG",
+      "display_name": "Symplectic Geometry",
+      "group_code": "math",
+      "group_name": "Mathematics",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "math.SP",
+      "display_name": "Spectral Theory",
+      "group_code": "math",
+      "group_name": "Mathematics",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "math.ST",
+      "display_name": "Statistics Theory",
+      "group_code": "math",
+      "group_name": "Mathematics",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "astro-ph.CO",
+      "display_name": "Cosmology and Nongalactic Astrophysics",
+      "group_code": "physics",
+      "group_name": "Physics",
+      "archive_code": "astro-ph",
+      "active": true
+    },
+    {
+      "code": "astro-ph.EP",
+      "display_name": "Earth and Planetary Astrophysics",
+      "group_code": "physics",
+      "group_name": "Physics",
+      "archive_code": "astro-ph",
+      "active": true
+    },
+    {
+      "code": "astro-ph.GA",
+      "display_name": "Astrophysics of Galaxies",
+      "group_code": "physics",
+      "group_name": "Physics",
+      "archive_code": "astro-ph",
+      "active": true
+    },
+    {
+      "code": "astro-ph.HE",
+      "display_name": "High Energy Astrophysical Phenomena",
+      "group_code": "physics",
+      "group_name": "Physics",
+      "archive_code": "astro-ph",
+      "active": true
+    },
+    {
+      "code": "astro-ph.IM",
+      "display_name": "Instrumentation and Methods for Astrophysics",
+      "group_code": "physics",
+      "group_name": "Physics",
+      "archive_code": "astro-ph",
+      "active": true
+    },
+    {
+      "code": "astro-ph.SR",
+      "display_name": "Solar and Stellar Astrophysics",
+      "group_code": "physics",
+      "group_name": "Physics",
+      "archive_code": "astro-ph",
+      "active": true
+    },
+    {
+      "code": "cond-mat.dis-nn",
+      "display_name": "Disordered Systems and Neural Networks",
+      "group_code": "physics",
+      "group_name": "Physics",
+      "archive_code": "cond-mat",
+      "active": true
+    },
+    {
+      "code": "cond-mat.mes-hall",
+      "display_name": "Mesoscale and Nanoscale Physics",
+      "group_code": "physics",
+      "group_name": "Physics",
+      "archive_code": "cond-mat",
+      "active": true
+    },
+    {
+      "code": "cond-mat.mtrl-sci",
+      "display_name": "Materials Science",
+      "group_code": "physics",
+      "group_name": "Physics",
+      "archive_code": "cond-mat",
+      "active": true
+    },
+    {
+      "code": "cond-mat.other",
+      "display_name": "Other Condensed Matter",
+      "group_code": "physics",
+      "group_name": "Physics",
+      "archive_code": "cond-mat",
+      "active": true
+    },
+    {
+      "code": "cond-mat.quant-gas",
+      "display_name": "Quantum Gases",
+      "group_code": "physics",
+      "group_name": "Physics",
+      "archive_code": "cond-mat",
+      "active": true
+    },
+    {
+      "code": "cond-mat.soft",
+      "display_name": "Soft Condensed Matter",
+      "group_code": "physics",
+      "group_name": "Physics",
+      "archive_code": "cond-mat",
+      "active": true
+    },
+    {
+      "code": "cond-mat.stat-mech",
+      "display_name": "Statistical Mechanics",
+      "group_code": "physics",
+      "group_name": "Physics",
+      "archive_code": "cond-mat",
+      "active": true
+    },
+    {
+      "code": "cond-mat.str-el",
+      "display_name": "Strongly Correlated Electrons",
+      "group_code": "physics",
+      "group_name": "Physics",
+      "archive_code": "cond-mat",
+      "active": true
+    },
+    {
+      "code": "cond-mat.supr-con",
+      "display_name": "Superconductivity",
+      "group_code": "physics",
+      "group_name": "Physics",
+      "archive_code": "cond-mat",
+      "active": true
+    },
+    {
+      "code": "gr-qc",
+      "display_name": "General Relativity and Quantum Cosmology",
+      "group_code": "physics",
+      "group_name": "Physics",
+      "archive_code": "gr-qc",
+      "active": true
+    },
+    {
+      "code": "hep-ex",
+      "display_name": "High Energy Physics - Experiment",
+      "group_code": "physics",
+      "group_name": "Physics",
+      "archive_code": "hep-ex",
+      "active": true
+    },
+    {
+      "code": "hep-lat",
+      "display_name": "High Energy Physics - Lattice",
+      "group_code": "physics",
+      "group_name": "Physics",
+      "archive_code": "hep-lat",
+      "active": true
+    },
+    {
+      "code": "hep-ph",
+      "display_name": "High Energy Physics - Phenomenology",
+      "group_code": "physics",
+      "group_name": "Physics",
+      "archive_code": "hep-ph",
+      "active": true
+    },
+    {
+      "code": "hep-th",
+      "display_name": "High Energy Physics - Theory",
+      "group_code": "physics",
+      "group_name": "Physics",
+      "archive_code": "hep-th",
+      "active": true
+    },
+    {
+      "code": "math-ph",
+      "display_name": "Mathematical Physics",
+      "group_code": "physics",
+      "group_name": "Physics",
+      "archive_code": "math-ph",
+      "active": true
+    },
+    {
+      "code": "nlin.AO",
+      "display_name": "Adaptation and Self-Organizing Systems",
+      "group_code": "physics",
+      "group_name": "Physics",
+      "archive_code": "nlin",
+      "active": true
+    },
+    {
+      "code": "nlin.CD",
+      "display_name": "Chaotic Dynamics",
+      "group_code": "physics",
+      "group_name": "Physics",
+      "archive_code": "nlin",
+      "active": true
+    },
+    {
+      "code": "nlin.CG",
+      "display_name": "Cellular Automata and Lattice Gases",
+      "group_code": "physics",
+      "group_name": "Physics",
+      "archive_code": "nlin",
+      "active": true
+    },
+    {
+      "code": "nlin.PS",
+      "display_name": "Pattern Formation and Solitons",
+      "group_code": "physics",
+      "group_name": "Physics",
+      "archive_code": "nlin",
+      "active": true
+    },
+    {
+      "code": "nlin.SI",
+      "display_name": "Exactly Solvable and Integrable Systems",
+      "group_code": "physics",
+      "group_name": "Physics",
+      "archive_code": "nlin",
+      "active": true
+    },
+    {
+      "code": "nucl-ex",
+      "display_name": "Nuclear Experiment",
+      "group_code": "physics",
+      "group_name": "Physics",
+      "archive_code": "nucl-ex",
+      "active": true
+    },
+    {
+      "code": "nucl-th",
+      "display_name": "Nuclear Theory",
+      "group_code": "physics",
+      "group_name": "Physics",
+      "archive_code": "nucl-th",
+      "active": true
+    },
+    {
+      "code": "physics.acc-ph",
+      "display_name": "Accelerator Physics",
+      "group_code": "physics",
+      "group_name": "Physics",
+      "archive_code": "physics",
+      "active": true
+    },
+    {
+      "code": "physics.ao-ph",
+      "display_name": "Atmospheric and Oceanic Physics",
+      "group_code": "physics",
+      "group_name": "Physics",
+      "archive_code": "physics",
+      "active": true
+    },
+    {
+      "code": "physics.app-ph",
+      "display_name": "Applied Physics",
+      "group_code": "physics",
+      "group_name": "Physics",
+      "archive_code": "physics",
+      "active": true
+    },
+    {
+      "code": "physics.atm-clus",
+      "display_name": "Atomic and Molecular Clusters",
+      "group_code": "physics",
+      "group_name": "Physics",
+      "archive_code": "physics",
+      "active": true
+    },
+    {
+      "code": "physics.atom-ph",
+      "display_name": "Atomic Physics",
+      "group_code": "physics",
+      "group_name": "Physics",
+      "archive_code": "physics",
+      "active": true
+    },
+    {
+      "code": "physics.bio-ph",
+      "display_name": "Biological Physics",
+      "group_code": "physics",
+      "group_name": "Physics",
+      "archive_code": "physics",
+      "active": true
+    },
+    {
+      "code": "physics.chem-ph",
+      "display_name": "Chemical Physics",
+      "group_code": "physics",
+      "group_name": "Physics",
+      "archive_code": "physics",
+      "active": true
+    },
+    {
+      "code": "physics.class-ph",
+      "display_name": "Classical Physics",
+      "group_code": "physics",
+      "group_name": "Physics",
+      "archive_code": "physics",
+      "active": true
+    },
+    {
+      "code": "physics.comp-ph",
+      "display_name": "Computational Physics",
+      "group_code": "physics",
+      "group_name": "Physics",
+      "archive_code": "physics",
+      "active": true
+    },
+    {
+      "code": "physics.data-an",
+      "display_name": "Data Analysis, Statistics and Probability",
+      "group_code": "physics",
+      "group_name": "Physics",
+      "archive_code": "physics",
+      "active": true
+    },
+    {
+      "code": "physics.ed-ph",
+      "display_name": "Physics Education",
+      "group_code": "physics",
+      "group_name": "Physics",
+      "archive_code": "physics",
+      "active": true
+    },
+    {
+      "code": "physics.flu-dyn",
+      "display_name": "Fluid Dynamics",
+      "group_code": "physics",
+      "group_name": "Physics",
+      "archive_code": "physics",
+      "active": true
+    },
+    {
+      "code": "physics.gen-ph",
+      "display_name": "General Physics",
+      "group_code": "physics",
+      "group_name": "Physics",
+      "archive_code": "physics",
+      "active": true
+    },
+    {
+      "code": "physics.geo-ph",
+      "display_name": "Geophysics",
+      "group_code": "physics",
+      "group_name": "Physics",
+      "archive_code": "physics",
+      "active": true
+    },
+    {
+      "code": "physics.hist-ph",
+      "display_name": "History and Philosophy of Physics",
+      "group_code": "physics",
+      "group_name": "Physics",
+      "archive_code": "physics",
+      "active": true
+    },
+    {
+      "code": "physics.ins-det",
+      "display_name": "Instrumentation and Detectors",
+      "group_code": "physics",
+      "group_name": "Physics",
+      "archive_code": "physics",
+      "active": true
+    },
+    {
+      "code": "physics.med-ph",
+      "display_name": "Medical Physics",
+      "group_code": "physics",
+      "group_name": "Physics",
+      "archive_code": "physics",
+      "active": true
+    },
+    {
+      "code": "physics.optics",
+      "display_name": "Optics",
+      "group_code": "physics",
+      "group_name": "Physics",
+      "archive_code": "physics",
+      "active": true
+    },
+    {
+      "code": "physics.plasm-ph",
+      "display_name": "Plasma Physics",
+      "group_code": "physics",
+      "group_name": "Physics",
+      "archive_code": "physics",
+      "active": true
+    },
+    {
+      "code": "physics.pop-ph",
+      "display_name": "Popular Physics",
+      "group_code": "physics",
+      "group_name": "Physics",
+      "archive_code": "physics",
+      "active": true
+    },
+    {
+      "code": "physics.soc-ph",
+      "display_name": "Physics and Society",
+      "group_code": "physics",
+      "group_name": "Physics",
+      "archive_code": "physics",
+      "active": true
+    },
+    {
+      "code": "physics.space-ph",
+      "display_name": "Space Physics",
+      "group_code": "physics",
+      "group_name": "Physics",
+      "archive_code": "physics",
+      "active": true
+    },
+    {
+      "code": "quant-ph",
+      "display_name": "Quantum Physics",
+      "group_code": "physics",
+      "group_name": "Physics",
+      "archive_code": "quant-ph",
+      "active": true
+    },
+    {
+      "code": "q-bio.BM",
+      "display_name": "Biomolecules",
+      "group_code": "q-bio",
+      "group_name": "Quantitative Biology",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "q-bio.CB",
+      "display_name": "Cell Behavior",
+      "group_code": "q-bio",
+      "group_name": "Quantitative Biology",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "q-bio.GN",
+      "display_name": "Genomics",
+      "group_code": "q-bio",
+      "group_name": "Quantitative Biology",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "q-bio.MN",
+      "display_name": "Molecular Networks",
+      "group_code": "q-bio",
+      "group_name": "Quantitative Biology",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "q-bio.NC",
+      "display_name": "Neurons and Cognition",
+      "group_code": "q-bio",
+      "group_name": "Quantitative Biology",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "q-bio.OT",
+      "display_name": "Other Quantitative Biology",
+      "group_code": "q-bio",
+      "group_name": "Quantitative Biology",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "q-bio.PE",
+      "display_name": "Populations and Evolution",
+      "group_code": "q-bio",
+      "group_name": "Quantitative Biology",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "q-bio.QM",
+      "display_name": "Quantitative Methods",
+      "group_code": "q-bio",
+      "group_name": "Quantitative Biology",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "q-bio.SC",
+      "display_name": "Subcellular Processes",
+      "group_code": "q-bio",
+      "group_name": "Quantitative Biology",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "q-bio.TO",
+      "display_name": "Tissues and Organs",
+      "group_code": "q-bio",
+      "group_name": "Quantitative Biology",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "q-fin.CP",
+      "display_name": "Computational Finance",
+      "group_code": "q-fin",
+      "group_name": "Quantitative Finance",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "q-fin.EC",
+      "display_name": "Economics",
+      "group_code": "q-fin",
+      "group_name": "Quantitative Finance",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "q-fin.GN",
+      "display_name": "General Finance",
+      "group_code": "q-fin",
+      "group_name": "Quantitative Finance",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "q-fin.MF",
+      "display_name": "Mathematical Finance",
+      "group_code": "q-fin",
+      "group_name": "Quantitative Finance",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "q-fin.PM",
+      "display_name": "Portfolio Management",
+      "group_code": "q-fin",
+      "group_name": "Quantitative Finance",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "q-fin.PR",
+      "display_name": "Pricing of Securities",
+      "group_code": "q-fin",
+      "group_name": "Quantitative Finance",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "q-fin.RM",
+      "display_name": "Risk Management",
+      "group_code": "q-fin",
+      "group_name": "Quantitative Finance",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "q-fin.ST",
+      "display_name": "Statistical Finance",
+      "group_code": "q-fin",
+      "group_name": "Quantitative Finance",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "q-fin.TR",
+      "display_name": "Trading and Market Microstructure",
+      "group_code": "q-fin",
+      "group_name": "Quantitative Finance",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "stat.AP",
+      "display_name": "Applications",
+      "group_code": "stat",
+      "group_name": "Statistics",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "stat.CO",
+      "display_name": "Computation",
+      "group_code": "stat",
+      "group_name": "Statistics",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "stat.ME",
+      "display_name": "Methodology",
+      "group_code": "stat",
+      "group_name": "Statistics",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "stat.ML",
+      "display_name": "Machine Learning",
+      "group_code": "stat",
+      "group_name": "Statistics",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "stat.OT",
+      "display_name": "Other Statistics",
+      "group_code": "stat",
+      "group_name": "Statistics",
+      "archive_code": null,
+      "active": true
+    },
+    {
+      "code": "stat.TH",
+      "display_name": "Statistics Theory",
+      "group_code": "stat",
+      "group_name": "Statistics",
+      "archive_code": null,
+      "active": true
+    }
+  ]
+}

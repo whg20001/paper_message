@@ -2,7 +2,7 @@ import hashlib
 import json
 from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi import APIRouter, HTTPException, Query, Request, Response
 
 from app.adapters.base import CatalogJournal
 from app.adapters.crossref import CrossrefClient, CrossrefError, normalize_issn
@@ -11,6 +11,12 @@ from app.dependencies.auth import CurrentAuthDep
 from app.dependencies.database import DBSessionDep, RedisDep, SettingsDep
 from app.repositories.taxonomy import upsert_taxonomy_path
 from app.schemas.catalog import (
+    ArxivCategoryCatalogResponse,
+    ArxivCategoryResponse,
+    ArxivRecommendedCategoryResponse,
+    ArxivTopicSuggestionItemResponse,
+    ArxivTopicSuggestionRequest,
+    ArxivTopicSuggestionResponse,
     JournalAliasResponse,
     JournalCatalogResponse,
     JournalSearchResponse,
@@ -21,6 +27,12 @@ from app.schemas.catalog import (
     TopicSearchResponse,
 )
 from app.security.rate_limit import enforce_rate_limit, opaque_rate_key
+from app.services.arxiv_catalog import CATALOG_VERSION, search_arxiv_categories
+from app.services.arxiv_topic_recommendations import (
+    AMBIGUOUS_ACRONYM_WARNING,
+    RECOMMENDATION_VERSION,
+    search_topic_suggestions,
+)
 
 router = APIRouter(prefix="/catalog", tags=["catalog"])
 
@@ -67,6 +79,101 @@ async def search_journals(
         status_code = 503 if exc.code == "crossref_configuration" else 502
         raise HTTPException(status_code=status_code, detail=str(exc)) from exc
     return JournalSearchResponse(items=[_journal_response(journal) for journal in journals])
+
+
+@router.get("/arxiv-categories", response_model=ArxivCategoryCatalogResponse)
+async def arxiv_categories(
+    _: CurrentAuthDep,
+    q: Annotated[str | None, Query(max_length=100)] = None,
+    limit: Annotated[int, Query(ge=1, le=200)] = 200,
+) -> ArxivCategoryCatalogResponse:
+    return ArxivCategoryCatalogResponse(
+        catalog_version=CATALOG_VERSION,
+        items=[
+            ArxivCategoryResponse(
+                code=category.code,
+                display_name=category.display_name,
+                group_code=category.group_code,
+                group_name=category.group_name,
+                archive_code=category.archive_code,
+                path_label=category.path_label,
+                active=category.active,
+            )
+            for category in search_arxiv_categories(q, limit=limit)
+        ],
+    )
+
+
+@router.post(
+    "/arxiv-topic-suggestions",
+    response_model=ArxivTopicSuggestionResponse,
+)
+async def arxiv_topic_suggestions(
+    payload: ArxivTopicSuggestionRequest,
+    request: Request,
+    response: Response,
+    auth: CurrentAuthDep,
+    redis: RedisDep,
+) -> ArxivTopicSuggestionResponse:
+    client_ip = request.client.host if request.client is not None else "unknown"
+    await enforce_rate_limit(
+        redis,
+        key=opaque_rate_key("arxiv-topic:user", str(auth.user.id)),
+        limit=60,
+        window_seconds=60,
+    )
+    await enforce_rate_limit(
+        redis,
+        key=opaque_rate_key("arxiv-topic:ip", client_ip),
+        limit=120,
+        window_seconds=60,
+    )
+    response.headers["Cache-Control"] = "no-store"
+    result = search_topic_suggestions(payload.query, limit=payload.limit)
+    return ArxivTopicSuggestionResponse(
+        recommendation_version=RECOMMENDATION_VERSION,
+        category_catalog_version=CATALOG_VERSION,
+        items=[
+            ArxivTopicSuggestionItemResponse(
+                topic_id=item.profile.topic_id,
+                display_name_en=item.profile.display_name_en,
+                display_name_zh=item.profile.display_name_zh,
+                score=item.score,
+                match_kind=item.match_kind,
+                matched_aliases=list(item.matched_aliases),
+                ambiguous_acronym=item.ambiguous_acronym,
+                warning=(AMBIGUOUS_ACRONYM_WARNING if item.ambiguous_acronym else None),
+                categories=[
+                    ArxivRecommendedCategoryResponse(
+                        code=recommendation.category.code,
+                        display_name=recommendation.category.display_name,
+                        group_code=recommendation.category.group_code,
+                        group_name=recommendation.category.group_name,
+                        archive_code=recommendation.category.archive_code,
+                        path_label=recommendation.category.path_label,
+                        active=recommendation.category.active,
+                        reason_zh=recommendation.reason_zh,
+                        reason_en=recommendation.reason_en,
+                    )
+                    for recommendation in item.profile.categories
+                ],
+                suggested_include_keywords=list(item.profile.suggested_include_keywords),
+            )
+            for item in result.items
+        ],
+        direct_categories=[
+            ArxivCategoryResponse(
+                code=category.code,
+                display_name=category.display_name,
+                group_code=category.group_code,
+                group_name=category.group_name,
+                archive_code=category.archive_code,
+                path_label=category.path_label,
+                active=category.active,
+            )
+            for category in result.direct_categories
+        ],
+    )
 
 
 @router.get("/topics", response_model=TopicSearchResponse)

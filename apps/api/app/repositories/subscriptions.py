@@ -20,11 +20,13 @@ class SubscriptionView:
     id: uuid.UUID
     name: str
     enabled: bool
+    subscription_type: str
+    match_mode: str
     source_platforms: list[str]
-    journal_id: int
-    journal_name: str
-    canonical_issn: str
-    issns: list[str]
+    journal_id: int | None
+    journal_name: str | None
+    canonical_issn: str | None
+    issns: list[str] | None
     source_watch_ids: list[int]
     filters: list[SubscriptionFilter]
     taxonomy_nodes: list[TaxonomyNode]
@@ -99,6 +101,7 @@ async def update_subscription(
     taxonomy_node_ids: list[int] | None = None,
     timezone: str | None = None,
     daily_item_limit: int | None = None,
+    match_mode: str | None = None,
 ) -> bool:
     if name is not None:
         subscription.name = name.strip()
@@ -112,6 +115,7 @@ async def update_subscription(
         taxonomy_node_ids=taxonomy_node_ids,
         timezone=timezone,
         daily_item_limit=daily_item_limit,
+        match_mode=match_mode,
     )
     await db.flush()
     watch_ids = list(
@@ -137,6 +141,7 @@ async def replace_subscription_configuration(
     taxonomy_node_ids: list[int] | None,
     timezone: str | None,
     daily_item_limit: int | None,
+    match_mode: str | None = None,
 ) -> bool:
     existing_filters = list(
         (
@@ -165,19 +170,26 @@ async def replace_subscription_configuration(
     next_include = include_keywords if include_keywords is not None else current_include
     next_exclude = exclude_keywords if exclude_keywords is not None else current_exclude
     next_taxonomy = set(taxonomy_node_ids) if taxonomy_node_ids is not None else existing_taxonomy
+    next_match_mode = match_mode if match_mode is not None else subscription.match_mode
+    if next_match_mode not in {"broad", "focused"}:
+        raise ValueError("Match mode must be broad or focused")
+    if subscription.subscription_type != "preprint" and next_match_mode != "broad":
+        raise ValueError("Focused matching is available only for preprint subscriptions")
+    if next_match_mode == "focused" and not next_include:
+        raise ValueError("Focused matching requires at least one include keyword")
+    source_platform = "arxiv" if subscription.subscription_type == "preprint" else "openalex"
     if taxonomy_node_ids is not None or subscription.configuration_status == "needs_filters":
         if not next_taxonomy:
             raise ValueError("At least one taxonomy node is required")
-        found_nodes = list(
-            (
-                await db.scalars(
-                    select(TaxonomyNode).where(
-                        TaxonomyNode.id.in_(next_taxonomy),
-                        TaxonomyNode.source_platform == "openalex",
-                    )
-                )
-            ).all()
+        expected_node_type = "category" if source_platform == "arxiv" else None
+        node_query = select(TaxonomyNode).where(
+            TaxonomyNode.id.in_(next_taxonomy),
+            TaxonomyNode.source_platform == source_platform,
+            TaxonomyNode.active.is_(True),
         )
+        if expected_node_type is not None:
+            node_query = node_query.where(TaxonomyNode.node_type == expected_node_type)
+        found_nodes = list((await db.scalars(node_query)).all())
         if {node.id for node in found_nodes} != next_taxonomy:
             raise ValueError("One or more taxonomy nodes are invalid")
     else:
@@ -189,6 +201,7 @@ async def replace_subscription_configuration(
         or [normalize_match_text(value) for value in next_exclude]
         != [normalize_match_text(value) for value in current_exclude]
         or next_taxonomy != existing_taxonomy
+        or next_match_mode != subscription.match_mode
     )
     if (
         include_keywords is not None
@@ -219,7 +232,12 @@ async def replace_subscription_configuration(
         if not found_nodes and next_taxonomy:
             found_nodes = list(
                 (
-                    await db.scalars(select(TaxonomyNode).where(TaxonomyNode.id.in_(next_taxonomy)))
+                    await db.scalars(
+                        select(TaxonomyNode).where(
+                            TaxonomyNode.id.in_(next_taxonomy),
+                            TaxonomyNode.source_platform == source_platform,
+                        )
+                    )
                 ).all()
             )
         for node in found_nodes:
@@ -230,6 +248,8 @@ async def replace_subscription_configuration(
                     display_name_snapshot=node.display_name,
                 )
             )
+    if match_mode is not None:
+        subscription.match_mode = next_match_mode
     if timezone is not None:
         subscription.timezone = timezone
     if daily_item_limit is not None:
@@ -289,16 +309,24 @@ async def _view(db: AsyncSession, subscription: Subscription) -> SubscriptionVie
             )
         ).all()
     )
-    if not platforms or journal is None or not watch_ids:
+    if not platforms or not watch_ids:
         raise RuntimeError("Subscription bindings are incomplete")
-    issns = list(
-        (
-            await db.scalars(
-                select(JournalISSN.issn)
-                .where(JournalISSN.journal_id == journal.id)
-                .order_by(JournalISSN.issn)
-            )
-        ).all()
+    if subscription.subscription_type == "journal" and journal is None:
+        raise RuntimeError("Journal subscription has no Journal binding")
+    if subscription.subscription_type == "preprint" and journal is not None:
+        raise RuntimeError("Preprint subscription has an unexpected Journal binding")
+    issns = (
+        list(
+            (
+                await db.scalars(
+                    select(JournalISSN.issn)
+                    .where(JournalISSN.journal_id == journal.id)
+                    .order_by(JournalISSN.issn)
+                )
+            ).all()
+        )
+        if journal is not None
+        else None
     )
     filters = list(
         (
@@ -326,10 +354,12 @@ async def _view(db: AsyncSession, subscription: Subscription) -> SubscriptionVie
         id=subscription.id,
         name=subscription.name,
         enabled=subscription.enabled,
+        subscription_type=subscription.subscription_type,
+        match_mode=subscription.match_mode,
         source_platforms=platforms,
-        journal_id=journal.id,
-        journal_name=journal.display_name,
-        canonical_issn=journal.canonical_issn,
+        journal_id=journal.id if journal is not None else None,
+        journal_name=journal.display_name if journal is not None else None,
+        canonical_issn=journal.canonical_issn if journal is not None else None,
         issns=issns,
         source_watch_ids=watch_ids,
         filters=filters,

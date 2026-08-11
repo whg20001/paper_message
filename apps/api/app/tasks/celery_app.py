@@ -12,6 +12,7 @@ celery_app = Celery(
         "app.tasks.source",
         "app.tasks.subscription",
         "app.tasks.feed",
+        "app.tasks.paper",
     ],
 )
 celery_app.conf.update(

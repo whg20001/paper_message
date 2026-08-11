@@ -4,6 +4,7 @@ from datetime import date, datetime
 from sqlalchemy import (
     BigInteger,
     Boolean,
+    CheckConstraint,
     Date,
     DateTime,
     ForeignKey,
@@ -24,13 +25,23 @@ class SourceWatch(Base):
         UniqueConstraint(
             "source_platform", "watch_type", "condition_key", name="uq_source_watch_identity"
         ),
+        CheckConstraint(
+            "(watch_type = 'journal' AND journal_id IS NOT NULL) OR "
+            "(watch_type = 'category' AND journal_id IS NULL)",
+            name="source_watch_scope",
+        ),
+        CheckConstraint(
+            "(watch_type = 'journal' AND source_platform IN ('crossref', 'openalex')) OR "
+            "(watch_type = 'category' AND source_platform = 'arxiv')",
+            name="source_watch_platform",
+        ),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
     source_platform: Mapped[str] = mapped_column(String(32))
     watch_type: Mapped[str] = mapped_column(String(32))
     condition_key: Mapped[str] = mapped_column(String(255))
-    journal_id: Mapped[int] = mapped_column(
+    journal_id: Mapped[int | None] = mapped_column(
         BigInteger, ForeignKey("journals.id", ondelete="CASCADE"), index=True
     )
     poll_interval_seconds: Mapped[int] = mapped_column(Integer, default=3600, server_default="3600")
@@ -69,6 +80,8 @@ class SourceCheckpoint(Base):
     high_water_updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     pending_window_end: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     high_water_publication_date: Mapped[date | None] = mapped_column(Date)
+    high_water_oai_date: Mapped[date | None] = mapped_column(Date)
+    pending_oai_end_date: Mapped[date | None] = mapped_column(Date)
     pending_publication_start: Mapped[date | None] = mapped_column(Date)
     pending_publication_end: Mapped[date | None] = mapped_column(Date)
     bootstrap_complete: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")

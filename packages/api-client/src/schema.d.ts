@@ -89,6 +89,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/catalog/arxiv-categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Arxiv Categories */
+        get: operations["arxiv_categories_api_v1_catalog_arxiv_categories_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/arxiv-topic-suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Arxiv Topic Suggestions */
+        post: operations["arxiv_topic_suggestions_api_v1_catalog_arxiv_topic_suggestions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/catalog/journals": {
         parameters: {
             query?: never;
@@ -226,6 +260,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/subscriptions/preprints": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Preprint */
+        post: operations["create_preprint_api_v1_subscriptions_preprints_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/subscriptions/preprints/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview Preprints */
+        post: operations["preview_preprints_api_v1_subscriptions_preprints_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/subscriptions/preview": {
         parameters: {
             query?: never;
@@ -354,6 +422,121 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** ArxivCategoryCatalogResponse */
+        ArxivCategoryCatalogResponse: {
+            /** Catalog Version */
+            catalog_version: string;
+            /** Items */
+            items: components["schemas"]["ArxivCategoryResponse"][];
+        };
+        /** ArxivCategoryEvidenceResponse */
+        ArxivCategoryEvidenceResponse: {
+            /** Archive Code */
+            archive_code: string | null;
+            /** Code */
+            code: string;
+            /** Display Name */
+            display_name: string;
+            /** Group Name */
+            group_name: string;
+            /** Path Label */
+            path_label: string;
+            /**
+             * Source Platform
+             * @default arxiv
+             */
+            source_platform: string;
+            /** Taxonomy Node Id */
+            taxonomy_node_id: number;
+        };
+        /** ArxivCategoryResponse */
+        ArxivCategoryResponse: {
+            /** Active */
+            active: boolean;
+            /** Archive Code */
+            archive_code: string | null;
+            /** Code */
+            code: string;
+            /** Display Name */
+            display_name: string;
+            /** Group Code */
+            group_code: string;
+            /** Group Name */
+            group_name: string;
+            /** Path Label */
+            path_label: string;
+        };
+        /** ArxivRecommendedCategoryResponse */
+        ArxivRecommendedCategoryResponse: {
+            /** Active */
+            active: boolean;
+            /** Archive Code */
+            archive_code: string | null;
+            /** Code */
+            code: string;
+            /** Display Name */
+            display_name: string;
+            /** Group Code */
+            group_code: string;
+            /** Group Name */
+            group_name: string;
+            /** Path Label */
+            path_label: string;
+            /** Reason En */
+            reason_en: string;
+            /** Reason Zh */
+            reason_zh: string;
+        };
+        /** ArxivTopicSuggestionItemResponse */
+        ArxivTopicSuggestionItemResponse: {
+            /** Ambiguous Acronym */
+            ambiguous_acronym: boolean;
+            /** Categories */
+            categories: components["schemas"]["ArxivRecommendedCategoryResponse"][];
+            /** Display Name En */
+            display_name_en: string;
+            /** Display Name Zh */
+            display_name_zh: string;
+            /**
+             * Match Kind
+             * @enum {string}
+             */
+            match_kind: "exact" | "prefix" | "tokens" | "substring" | "typo" | "featured";
+            /** Matched Aliases */
+            matched_aliases: string[];
+            /**
+             * Score
+             * @enum {integer}
+             */
+            score: 40 | 60 | 70 | 85 | 100;
+            /** Suggested Include Keywords */
+            suggested_include_keywords: string[];
+            /** Topic Id */
+            topic_id: string;
+            /** Warning */
+            warning: string | null;
+        };
+        /** ArxivTopicSuggestionRequest */
+        ArxivTopicSuggestionRequest: {
+            /**
+             * Limit
+             * @default 10
+             */
+            limit: number;
+            /** Query */
+            query?: string | null;
+        };
+        /** ArxivTopicSuggestionResponse */
+        ArxivTopicSuggestionResponse: {
+            /** Category Catalog Version */
+            category_catalog_version: string;
+            /** Direct Categories */
+            direct_categories: components["schemas"]["ArxivCategoryResponse"][];
+            /** Items */
+            items: components["schemas"]["ArxivTopicSuggestionItemResponse"][];
+            /** Recommendation Version */
+            recommendation_version: string;
+        };
         /** AuthorResponse */
         AuthorResponse: {
             /** Affiliation */
@@ -488,6 +671,7 @@ export interface components {
             /** Matches */
             matches: components["schemas"]["FeedSubscriptionMatchResponse"][];
             paper: components["schemas"]["PaperResponse"];
+            selected_revision: components["schemas"]["PaperRevisionResponse"] | null;
         };
         /** MaterializedFeedResponse */
         MaterializedFeedResponse: {
@@ -513,16 +697,49 @@ export interface components {
             /** Score */
             score: number;
         };
+        /** PaperRelationEvidenceResponse */
+        PaperRelationEvidenceResponse: {
+            /** Author Match */
+            author_match?: boolean | null;
+            /** Doi */
+            doi?: string | null;
+            /** Exact Title */
+            exact_title?: boolean | null;
+            /** Method */
+            method: string;
+            /** Year Delta */
+            year_delta?: number | null;
+        };
+        /** PaperRelationResponse */
+        PaperRelationResponse: {
+            /** Confidence */
+            confidence: number;
+            /** Direction */
+            direction: string;
+            evidence: components["schemas"]["PaperRelationEvidenceResponse"];
+            related_paper: components["schemas"]["RelatedPaperSummaryResponse"];
+            /** Relation Type */
+            relation_type: string;
+            /** Status */
+            status: string;
+        };
         /** PaperResponse */
         PaperResponse: {
             /** Article Number */
             article_number: string | null;
+            /** Arxiv Id */
+            arxiv_id: string | null;
             /** Authors */
             authors: components["schemas"]["AuthorResponse"][];
+            /** Categories */
+            categories: components["schemas"]["ArxivCategoryEvidenceResponse"][];
             /** Container Title */
             container_title: string | null;
+            current_revision: components["schemas"]["PaperRevisionResponse"] | null;
             /** Doi */
             doi: string | null;
+            /** First Submitted At */
+            first_submitted_at: string | null;
             /** Id */
             id: number;
             /** Issue */
@@ -536,6 +753,8 @@ export interface components {
              * Format: date-time
              */
             last_verified_at: string;
+            /** Latest Revision At */
+            latest_revision_at: string | null;
             /** Official Url */
             official_url: string;
             /** Pages */
@@ -546,6 +765,10 @@ export interface components {
             published_online_date: string | null;
             /** Published Print Date */
             published_print_date: string | null;
+            /** Record Kind */
+            record_kind: string;
+            /** Relations */
+            relations: components["schemas"]["PaperRelationResponse"][];
             /** Sources */
             sources: components["schemas"]["SourceEvidenceResponse"][];
             /** Subjects */
@@ -558,6 +781,20 @@ export interface components {
             volume: string | null;
             /** Work Type */
             work_type: string | null;
+        };
+        /** PaperRevisionResponse */
+        PaperRevisionResponse: {
+            /** Id */
+            id: number;
+            /**
+             * Submitted At
+             * Format: date-time
+             */
+            submitted_at: string;
+            /** Version Label */
+            version_label: string;
+            /** Version Number */
+            version_number: number;
         };
         /** PlatformResponse */
         PlatformResponse: {
@@ -574,6 +811,93 @@ export interface components {
             /** Items */
             items: components["schemas"]["PlatformResponse"][];
         };
+        /** PreprintCategorySummary */
+        PreprintCategorySummary: {
+            /** Archive Code */
+            archive_code: string | null;
+            /** Code */
+            code: string;
+            /** Display Name */
+            display_name: string;
+            /** Group Name */
+            group_name: string;
+            /** Path Label */
+            path_label: string;
+        };
+        /** PreprintSubscriptionCreate */
+        PreprintSubscriptionCreate: {
+            /** Category Codes */
+            category_codes: string[];
+            /**
+             * Daily Item Limit
+             * @default 20
+             */
+            daily_item_limit: number;
+            /** Exclude Keywords */
+            exclude_keywords?: string[];
+            /** Include Keywords */
+            include_keywords?: string[];
+            /**
+             * Match Mode
+             * @default broad
+             * @enum {string}
+             */
+            match_mode: "broad" | "focused";
+            /** Name */
+            name: string;
+            /**
+             * Timezone
+             * @default UTC
+             */
+            timezone: string;
+        };
+        /** PreprintSubscriptionPreviewRequest */
+        PreprintSubscriptionPreviewRequest: {
+            /** Category Codes */
+            category_codes: string[];
+            /**
+             * Daily Item Limit
+             * @default 20
+             */
+            daily_item_limit: number;
+            /** Exclude Keywords */
+            exclude_keywords?: string[];
+            /** Include Keywords */
+            include_keywords?: string[];
+            /**
+             * Match Mode
+             * @default broad
+             * @enum {string}
+             */
+            match_mode: "broad" | "focused";
+            /**
+             * Timezone
+             * @default UTC
+             */
+            timezone: string;
+        };
+        /** PreprintSubscriptionPreviewResponse */
+        PreprintSubscriptionPreviewResponse: {
+            /** Candidate Count */
+            candidate_count: number;
+            /** Categories */
+            categories: components["schemas"]["PreprintCategorySummary"][];
+            /** Is Complete */
+            is_complete: boolean;
+            /** Items */
+            items: components["schemas"]["PaperMatchResponse"][];
+            /** Match Count */
+            match_count: number;
+            /** Retry After Seconds */
+            retry_after_seconds: number | null;
+            /** Source States */
+            source_states: components["schemas"]["PreviewSourceState"][];
+            /**
+             * Sync State
+             * @enum {string}
+             */
+            sync_state: "syncing" | "partial" | "ready" | "failed";
+        };
         /** PreviewSourceState */
         PreviewSourceState: {
             /** Code */
@@ -584,7 +908,7 @@ export interface components {
              * Platform
              * @enum {string}
              */
-            platform: "crossref" | "openalex";
+            platform: "crossref" | "openalex" | "arxiv";
             /**
              * State
              * @enum {string}
@@ -612,6 +936,21 @@ export interface components {
             /** Message */
             message: string;
         };
+        /** RelatedPaperSummaryResponse */
+        RelatedPaperSummaryResponse: {
+            /** Arxiv Id */
+            arxiv_id: string | null;
+            /** Doi */
+            doi: string | null;
+            /** Id */
+            id: number;
+            /** Official Url */
+            official_url: string;
+            /** Record Kind */
+            record_kind: string;
+            /** Title */
+            title: string;
+        };
         /** SourceEvidenceResponse */
         SourceEvidenceResponse: {
             /** Platform */
@@ -625,6 +964,8 @@ export interface components {
             source_created_at: string | null;
             /** Source Record Id */
             source_record_id: string;
+            /** Source Status */
+            source_status: string;
             /** Source Updated At */
             source_updated_at: string | null;
             /** Source Url */
@@ -722,7 +1063,7 @@ export interface components {
         /** SubscriptionResponse */
         SubscriptionResponse: {
             /** Canonical Issn */
-            canonical_issn: string;
+            canonical_issn: string | null;
             /**
              * Configuration Status
              * @enum {string}
@@ -747,17 +1088,27 @@ export interface components {
              */
             id: string;
             /** Issns */
-            issns: string[];
+            issns: string[] | null;
             /** Journal Id */
-            journal_id: number;
+            journal_id: number | null;
             /** Journal Name */
-            journal_name: string;
+            journal_name: string | null;
+            /**
+             * Match Mode
+             * @enum {string}
+             */
+            match_mode: "broad" | "focused";
             /** Name */
             name: string;
             /** Source Platforms */
             source_platforms: string[];
             /** Source Watch Ids */
             source_watch_ids: number[];
+            /**
+             * Subscription Type
+             * @enum {string}
+             */
+            subscription_type: "journal" | "preprint";
             /** Taxonomy Nodes */
             taxonomy_nodes: components["schemas"]["SubscriptionTaxonomyResponse"][];
             /** Timezone */
@@ -778,9 +1129,14 @@ export interface components {
              * Node Type
              * @enum {string}
              */
-            node_type: "domain" | "field" | "subfield" | "topic";
+            node_type: "domain" | "field" | "subfield" | "topic" | "category";
             /** Source Id */
             source_id: string;
+            /**
+             * Source Platform
+             * @enum {string}
+             */
+            source_platform: "openalex" | "arxiv";
         };
         /** SubscriptionUpdate */
         SubscriptionUpdate: {
@@ -792,6 +1148,8 @@ export interface components {
             exclude_keywords?: string[] | null;
             /** Include Keywords */
             include_keywords?: string[] | null;
+            /** Match Mode */
+            match_mode?: ("broad" | "focused") | null;
             /** Name */
             name?: string | null;
             /** Taxonomy Node Ids */
@@ -1006,6 +1364,71 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RegisterResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    arxiv_categories_api_v1_catalog_arxiv_categories_get: {
+        parameters: {
+            query?: {
+                q?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArxivCategoryCatalogResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    arxiv_topic_suggestions_api_v1_catalog_arxiv_topic_suggestions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ArxivTopicSuggestionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArxivTopicSuggestionResponse"];
                 };
             };
             /** @description Validation Error */
@@ -1269,6 +1692,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SubscriptionResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_preprint_api_v1_subscriptions_preprints_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreprintSubscriptionCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubscriptionResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_preprints_api_v1_subscriptions_preprints_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreprintSubscriptionPreviewRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreprintSubscriptionPreviewResponse"];
                 };
             };
             /** @description Validation Error */

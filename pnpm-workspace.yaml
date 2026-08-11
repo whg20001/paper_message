@@ -6,6 +6,10 @@ allowBuilds:
   esbuild: true
   sharp: true
 
+overrides:
+  postcss: 8.5.25
+  sharp: 0.35.0
+
 # Selected versions were verified during Phase 00 research and are lockfile-pinned.
 minimumReleaseAgeExclude:
   - "@playwright/test@1.62.1"

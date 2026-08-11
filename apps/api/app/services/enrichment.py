@@ -103,6 +103,7 @@ async def upsert_openalex_paper(
             pages=None,
             article_number=None,
             official_url=doi_url(paper.doi) if paper.doi else openalex_url(paper.work_id),
+            record_kind="unknown",
             first_seen_at=now,
             last_verified_at=now,
             updated_at=now,
@@ -153,6 +154,7 @@ async def upsert_openalex_paper(
             paper_id=paper_id,
             source_platform="openalex",
             source_record_id=paper.work_id,
+            source_status="active",
             raw_metadata=paper.raw_metadata,
             source_created_at=paper.source_created_at,
             source_updated_at=paper.source_updated_at,
@@ -162,6 +164,7 @@ async def upsert_openalex_paper(
             constraint="uq_paper_source_record_identity",
             set_={
                 "paper_id": paper_id,
+                "source_status": "active",
                 "raw_metadata": paper.raw_metadata,
                 "source_created_at": paper.source_created_at,
                 "source_updated_at": paper.source_updated_at,

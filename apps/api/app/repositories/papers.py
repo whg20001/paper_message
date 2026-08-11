@@ -2,25 +2,35 @@ import uuid
 from dataclasses import dataclass
 from typing import Any
 
-from sqlalchemy import exists, func, select
+from sqlalchemy import exists, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 from sqlalchemy.sql.elements import ColumnElement
-from sqlalchemy.sql.selectable import Exists
 
 from app.adapters.crossref import doi_url
 from app.adapters.openalex import openalex_url
 from app.models.paper import Paper, PaperAuthor, PaperKeyword, PaperSourceRecord
+from app.models.paper_identity import PaperIdentifier
+from app.models.paper_relation import PaperRelation
+from app.models.paper_version import PaperVersion
 from app.models.subscription import Subscription, SubscriptionJournal
+from app.models.subscription_match import SubscriptionMatch
 from app.models.taxonomy import PaperTopic, TaxonomyNode
 from app.repositories.paper_identity import resolve_paper_alias
-from app.repositories.taxonomy import get_taxonomy_path
+from app.repositories.taxonomy import get_arxiv_category_path, get_taxonomy_path
 from app.schemas.paper import (
+    ArxivCategoryEvidenceResponse,
     AuthorResponse,
     KeywordResponse,
+    PaperRelationEvidenceResponse,
+    PaperRelationResponse,
     PaperResponse,
+    PaperRevisionResponse,
+    RelatedPaperSummaryResponse,
     SourceEvidenceResponse,
     TopicEvidenceResponse,
 )
+from app.services.matching import CLASSIFIER_VERSION
 
 
 @dataclass(slots=True)
@@ -29,8 +39,8 @@ class FeedPage:
     papers: list[PaperResponse]
 
 
-def _visibility(user_id: uuid.UUID) -> Exists:
-    return exists(
+def _direct_visibility(user_id: uuid.UUID, paper_model: Any) -> ColumnElement[bool]:
+    journal_access = exists(
         select(1)
         .select_from(Subscription)
         .join(
@@ -39,9 +49,39 @@ def _visibility(user_id: uuid.UUID) -> Exists:
         )
         .where(
             Subscription.user_id == user_id,
-            SubscriptionJournal.journal_id == Paper.journal_id,
+            SubscriptionJournal.journal_id == paper_model.journal_id,
         )
     )
+    matched_preprint = exists(
+        select(1)
+        .select_from(SubscriptionMatch)
+        .join(Subscription, Subscription.id == SubscriptionMatch.subscription_id)
+        .where(
+            Subscription.user_id == user_id,
+            Subscription.subscription_type == "preprint",
+            SubscriptionMatch.paper_id == paper_model.id,
+            SubscriptionMatch.filter_version == Subscription.filter_version,
+        )
+    )
+    return or_(journal_access, matched_preprint)
+
+
+def _visibility(user_id: uuid.UUID) -> ColumnElement[bool]:
+    visible_paper = aliased(Paper)
+    directly_visible_ids = select(visible_paper.id).where(
+        _direct_visibility(user_id, visible_paper)
+    )
+    related_access = exists(
+        select(1).where(
+            or_(
+                (PaperRelation.from_paper_id == Paper.id)
+                & (PaperRelation.to_paper_id.in_(directly_visible_ids)),
+                (PaperRelation.to_paper_id == Paper.id)
+                & (PaperRelation.from_paper_id.in_(directly_visible_ids)),
+            )
+        )
+    )
+    return or_(_direct_visibility(user_id, Paper), related_access)
 
 
 async def get_visible_paper(
@@ -71,20 +111,53 @@ async def get_subscription_feed(
     limit: int,
     offset: int,
 ) -> FeedPage | None:
-    journal_id = await db.scalar(
-        select(SubscriptionJournal.journal_id)
-        .join(Subscription, Subscription.id == SubscriptionJournal.subscription_id)
-        .where(Subscription.id == subscription_id, Subscription.user_id == user_id)
-    )
-    if journal_id is None:
-        return None
-    total = int(
-        await db.scalar(
-            select(func.count()).select_from(Paper).where(Paper.journal_id == journal_id)
+    subscription = await db.scalar(
+        select(Subscription).where(
+            Subscription.id == subscription_id,
+            Subscription.user_id == user_id,
         )
-        or 0
     )
-    papers = await list_journal_papers(db, journal_id=journal_id, limit=limit, offset=offset)
+    if subscription is None:
+        return None
+    if subscription.subscription_type == "preprint":
+        match_filter = (
+            SubscriptionMatch.subscription_id == subscription.id,
+            SubscriptionMatch.filter_version == subscription.filter_version,
+            SubscriptionMatch.classifier_version == CLASSIFIER_VERSION,
+        )
+        total = int(
+            await db.scalar(
+                select(func.count()).select_from(SubscriptionMatch).where(*match_filter)
+            )
+            or 0
+        )
+        papers = list(
+            (
+                await db.scalars(
+                    select(Paper)
+                    .join(SubscriptionMatch, SubscriptionMatch.paper_id == Paper.id)
+                    .where(*match_filter)
+                    .order_by(*paper_ordering())
+                    .limit(limit)
+                    .offset(offset)
+                )
+            ).all()
+        )
+    else:
+        journal_id = await db.scalar(
+            select(SubscriptionJournal.journal_id).where(
+                SubscriptionJournal.subscription_id == subscription_id
+            )
+        )
+        if journal_id is None:
+            return None
+        total = int(
+            await db.scalar(
+                select(func.count()).select_from(Paper).where(Paper.journal_id == journal_id)
+            )
+            or 0
+        )
+        papers = await list_journal_papers(db, journal_id=journal_id, limit=limit, offset=offset)
     return FeedPage(total=total, papers=[await build_paper_response(db, paper) for paper in papers])
 
 
@@ -132,10 +205,13 @@ async def build_paper_response(db: AsyncSession, paper: Paper) -> PaperResponse:
             )
         ).all()
     )
-    preferred_source = (
-        "crossref"
-        if any(author.source_platform == "crossref" for author in authors)
-        else "openalex"
+    preferred_source = next(
+        (
+            source
+            for source in ("crossref", "openalex", "arxiv")
+            if any(author.source_platform == source for author in authors)
+        ),
+        "arxiv",
     )
     selected_authors = [a for a in authors if a.source_platform == preferred_source]
     keywords = list(
@@ -158,7 +234,22 @@ async def build_paper_response(db: AsyncSession, paper: Paper) -> PaperResponse:
         ).all()
     )
     topics: list[TopicEvidenceResponse] = []
+    categories: list[ArxivCategoryEvidenceResponse] = []
     for paper_topic, topic_node in topic_rows:
+        if topic_node.source_platform == "arxiv":
+            category_path = await get_arxiv_category_path(db, topic_node.id)
+            if category_path is not None:
+                categories.append(
+                    ArxivCategoryEvidenceResponse(
+                        taxonomy_node_id=topic_node.id,
+                        code=category_path.category_code,
+                        display_name=category_path.category_name,
+                        group_name=category_path.group_name,
+                        archive_code=category_path.archive_code,
+                        path_label=category_path.path_label,
+                    )
+                )
+            continue
         path = await get_taxonomy_path(db, topic_node.id)
         if path is None:
             continue
@@ -183,9 +274,27 @@ async def build_paper_response(db: AsyncSession, paper: Paper) -> PaperResponse:
             )
         ).all()
     )
+    arxiv_id = await db.scalar(
+        select(PaperIdentifier.normalized_value).where(
+            PaperIdentifier.paper_id == paper.id,
+            PaperIdentifier.scheme == "arxiv",
+        )
+    )
+    current_revision = await db.scalar(
+        select(PaperVersion)
+        .where(PaperVersion.paper_id == paper.id, PaperVersion.source_platform == "arxiv")
+        .order_by(PaperVersion.version_number.desc())
+        .limit(1)
+    )
+    relations = await _relation_responses(db, paper=paper)
     return PaperResponse(
         id=paper.id,
+        record_kind=paper.record_kind,
         doi=paper.doi,
+        arxiv_id=arxiv_id,
+        current_revision=_revision_response(current_revision),
+        first_submitted_at=paper.first_submitted_at,
+        latest_revision_at=paper.latest_revision_at,
         title=paper.title,
         container_title=paper.container_title,
         work_type=paper.work_type,
@@ -222,11 +331,14 @@ async def build_paper_response(db: AsyncSession, paper: Paper) -> PaperResponse:
             for keyword in keywords
         ],
         topics=topics,
+        categories=categories,
+        relations=relations,
         sources=[
             SourceEvidenceResponse(
                 platform=source.source_platform,
                 source_record_id=source.source_record_id,
                 source_url=_source_url(source),
+                source_status=source.source_status,
                 source_created_at=source.source_created_at,
                 source_updated_at=source.source_updated_at,
                 retrieved_at=source.retrieved_at,
@@ -237,9 +349,89 @@ async def build_paper_response(db: AsyncSession, paper: Paper) -> PaperResponse:
     )
 
 
+def _revision_response(version: PaperVersion | None) -> PaperRevisionResponse | None:
+    if version is None:
+        return None
+    return PaperRevisionResponse(
+        id=version.id,
+        version_number=version.version_number,
+        version_label=version.version_label,
+        submitted_at=version.submitted_at,
+    )
+
+
+async def _relation_responses(db: AsyncSession, *, paper: Paper) -> list[PaperRelationResponse]:
+    rows = list(
+        (
+            await db.scalars(
+                select(PaperRelation)
+                .where(
+                    or_(
+                        PaperRelation.from_paper_id == paper.id,
+                        PaperRelation.to_paper_id == paper.id,
+                    )
+                )
+                .order_by(PaperRelation.status, PaperRelation.id)
+            )
+        ).all()
+    )
+    result: list[PaperRelationResponse] = []
+    for relation in rows:
+        outbound = relation.from_paper_id == paper.id
+        related_id = relation.to_paper_id if outbound else relation.from_paper_id
+        related = await db.get(Paper, related_id)
+        if related is None:
+            continue
+        related_arxiv_id = await db.scalar(
+            select(PaperIdentifier.normalized_value).where(
+                PaperIdentifier.paper_id == related.id,
+                PaperIdentifier.scheme == "arxiv",
+            )
+        )
+        evidence = relation.evidence
+        result.append(
+            PaperRelationResponse(
+                direction="outbound" if outbound else "inbound",
+                relation_type=relation.relation_type,
+                status=relation.status,
+                confidence=float(relation.confidence),
+                evidence=PaperRelationEvidenceResponse(
+                    method=str(evidence.get("method", "unknown")),
+                    doi=evidence.get("doi") if isinstance(evidence.get("doi"), str) else None,
+                    exact_title=(
+                        evidence.get("exact_title")
+                        if isinstance(evidence.get("exact_title"), bool)
+                        else None
+                    ),
+                    author_match=(
+                        evidence.get("author_match")
+                        if isinstance(evidence.get("author_match"), bool)
+                        else None
+                    ),
+                    year_delta=(
+                        evidence.get("year_delta")
+                        if isinstance(evidence.get("year_delta"), int)
+                        else None
+                    ),
+                ),
+                related_paper=RelatedPaperSummaryResponse(
+                    id=related.id,
+                    title=related.title,
+                    record_kind=related.record_kind,
+                    doi=related.doi,
+                    arxiv_id=related_arxiv_id,
+                    official_url=related.official_url,
+                ),
+            )
+        )
+    return result
+
+
 def _source_url(source: PaperSourceRecord) -> str:
     if source.source_platform == "crossref":
         return doi_url(source.source_record_id)
     if source.source_platform == "openalex":
         return openalex_url(source.source_record_id)
+    if source.source_platform == "arxiv":
+        return f"https://arxiv.org/abs/{source.source_record_id}"
     raise ValueError("Unsupported paper source platform")

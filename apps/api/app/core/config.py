@@ -45,6 +45,19 @@ class Settings(BaseSettings):
     openalex_rescan_interval_days: int = Field(default=7, ge=1, le=30)
     openalex_poll_interval_seconds: int = Field(default=10800, ge=3600, le=86400)
 
+    arxiv_live_enabled: bool = False
+    arxiv_oai_base_url: str = "https://oaipmh.arxiv.org/oai"
+    arxiv_abs_base_url: str = "https://arxiv.org/abs"
+    arxiv_connect_timeout_seconds: float = Field(default=5.0, gt=0, le=30)
+    arxiv_read_timeout_seconds: float = Field(default=60.0, gt=0, le=120)
+    arxiv_request_interval_seconds: float = Field(default=3.0, ge=3, le=60)
+    arxiv_response_max_bytes: int = Field(default=33_554_432, ge=1_048_576, le=67_108_864)
+    arxiv_initial_lookback_days: int = Field(default=14, ge=1, le=30)
+    arxiv_window_days: int = Field(default=1, ge=1, le=7)
+    arxiv_max_windows_per_task: int = Field(default=3, ge=1, le=10)
+    arxiv_max_pages_per_task: int = Field(default=20, ge=1, le=100)
+    arxiv_poll_interval_seconds: int = Field(default=86400, ge=3600, le=86400)
+
     session_cookie_secure: bool = False
     session_idle_seconds: int = Field(default=1800, ge=300, le=86400)
     session_absolute_seconds: int = Field(default=28800, ge=1800, le=604800)
@@ -67,7 +80,9 @@ class Settings(BaseSettings):
         except EmailNotValidError as exc:
             raise ValueError("CROSSREF_CONTACT_EMAIL must be a valid email address") from exc
 
-    @field_validator("crossref_base_url", "openalex_base_url")
+    @field_validator(
+        "crossref_base_url", "openalex_base_url", "arxiv_oai_base_url", "arxiv_abs_base_url"
+    )
     @classmethod
     def normalize_source_url(cls, value: str) -> str:
         return value.rstrip("/")
@@ -83,6 +98,13 @@ class Settings(BaseSettings):
             and self.openalex_base_url != "https://api.openalex.org"
         ):
             raise ValueError("OPENALEX_BASE_URL must use the approved HTTPS host in production")
+        if (
+            self.environment == "production"
+            and self.arxiv_oai_base_url != "https://oaipmh.arxiv.org/oai"
+        ):
+            raise ValueError("ARXIV_OAI_BASE_URL must use the approved HTTPS host in production")
+        if self.environment == "production" and self.arxiv_abs_base_url != "https://arxiv.org/abs":
+            raise ValueError("ARXIV_ABS_BASE_URL must use the approved HTTPS host in production")
         return self
 
     @property

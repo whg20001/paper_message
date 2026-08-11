@@ -7,7 +7,7 @@ import { LogoutButton } from "@/components/auth/logout-button";
 
 const links = [
   { href: "/feeds", label: "今日日报" },
-  { href: "/subscriptions", label: "期刊订阅" },
+  { href: "/subscriptions", label: "研究关注" },
 ];
 
 export function DashboardNav({ email }: { email?: string | null | undefined }) {
