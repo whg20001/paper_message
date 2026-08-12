@@ -2,7 +2,7 @@
 
 **Date**: 2026-07-31
 **Complexity**: COMPLEX — Phase Program
-**Status**: 🚧 IN PROGRESS — Phase 00–04B verified/archived; Phase 04C RESEARCH is next
+**Status**: 🚧 IN PROGRESS — Phase 00–04C verified/archived; Phase 04D fresh RESEARCH is next
 **Architecture source**: `paper_daily_mvp_architecture.md`
 
 ## Overview
@@ -29,7 +29,7 @@
 - 系统统一轮询 Crossref、OpenAlex 和后续 arXiv，不按用户重复调用外部 API；Phase 03 开始前必须重新确认 arXiv 如何融入期刊优先产品体验。
 - 论文以 DOI、arXiv ID 和来源记录 ID 幂等入库，并保留字段来源证据。
 - 用户可查看当日与历史日报、匹配原因、数据来源和官方落地页。
-- 系统具备限流、checkpoint、退避、失败恢复、审计、备份和 Docker Compose 上线能力。
+- 系统具备限流、checkpoint、退避、失败恢复、审计和独立 Docker Compose 服务器部署能力。当前 Program 明确不提供 backup/restore、RPO 或 RTO 保证。
 
 ### Product Boundary
 
@@ -145,8 +145,8 @@ Browser -> Next.js -> FastAPI -> PostgreSQL
 |---|---|---|---|
 | 04A | `process/features/paper-daily-mvp/completed/completed_phase_04a_resilience_observability_PLAN_11-08-26.md` | ✅ VERIFIED | 来源 circuit/recovery、metrics、correlation 和 Phase 00–03 回归成立；执行提交 `ed95a33` |
 | 04B | `process/features/paper-daily-mvp/completed/completed_phase_04b_admin_audit_compliance_PLAN_11-08-26.md` | ✅ VERIFIED | admin role/audit、幂等管理命令、durable source-window recovery、纠错与合规 UX 通过；执行提交 `9463a32` |
-| 04C | `process/features/paper-daily-mvp/active/phase_04c_production_deployment_backup_PLAN_11-08-26.md` | ⏳ PLANNED | 隔离 TLS/body cap/container hardening/backup restore 成立 |
-| 04D | `process/features/paper-daily-mvp/active/phase_04d_launch_validation_PLAN_11-08-26.md` | ⏳ PLANNED | 完整扫描、故障演练、回归和用户上线门禁通过 |
+| 04C | `process/features/paper-daily-mvp/completed/completed_phase_04c_production_deployment_backup_PLAN_11-08-26.md` | ✅ VERIFIED | 独立 Production Compose、TLS/body cap/file-backed Secret/dedicated migration/container hardening 在隔离 staging 通过；执行提交 `96decec`，用户接受无 backup/restore/RPO/RTO 边界 |
+| 04D | `process/features/paper-daily-mvp/active/phase_04d_launch_validation_PLAN_11-08-26.md` | ⏳ PLANNED | 完整扫描、故障演练、回归和用户服务器就绪门禁通过 |
 
 ### Per-Phase Workflow
 
@@ -209,7 +209,7 @@ Browser -> Next.js -> FastAPI -> PostgreSQL
 - 契约：OpenAPI 快照和生成客户端漂移检查。
 - E2E：Playwright 覆盖注册、登录、创建订阅、查看日报和来源详情。
 - 外部 API：默认使用脱敏 fixture/MockTransport；live smoke 必须显式启用并遵守限流。
-- 运行时：Docker Compose 新环境启动、迁移、worker/beat、健康检查、备份恢复演练。
+- 运行时：独立 Production Compose 新环境启动、dedicated migration、worker/optional beat、TLS、健康检查和服务重启演练。
 
 ## Program Acceptance Criteria
 
@@ -230,8 +230,9 @@ Browser -> Next.js -> FastAPI -> PostgreSQL
 - [x] 单来源故障不阻塞其他来源；per-Watch/per-source circuit 与自动恢复已验证。
 - [x] 失败可在管理端区分 Record Rejection 与 Source Run Failure，并通过 durable Recovery Request 安全恢复来源窗口。
 - [x] 密钥、密码、会话和认证头不会写入日志或元数据。
-- [ ] PostgreSQL 备份和隔离环境恢复演练成功。
-- [ ] OWASP 关键路径、安全 headers、权限隔离和 CSRF 检查通过（04B 已完成 admin/auth/CSRF/IDOR/XSS；04C–04D 仍需生产 headers、body cap、镜像/依赖最终门禁）。
+- [x] Independent Production Compose、TLS、Secret、migration ordering、body cap 和容器隔离在 staging 通过。
+- [ ] OWASP 关键路径、安全 headers、权限隔离和 CSRF 检查通过（04B 已完成 admin/auth/CSRF/IDOR/XSS；04C 已完成生产 headers/body cap/Secret/容器边界；04D 仍负责最终依赖、镜像和完整 launch 门禁）。
+- [x] 用户已审阅并接受当前没有 backup/restore、RPO 或 RTO 保证。
 
 ### Compliance
 
@@ -249,7 +250,7 @@ process/features/paper-daily-mvp/reports/phase-XX-*_REPORT_31-07-26.md
 process/features/paper-daily-mvp/reports/harness/phase-XX/*
 ```
 
-Program 完成前汇总：测试命令与结果、SQL 查询摘要、Playwright 截图/trace、容器健康状态、备份恢复证据、安全评审和用户确认。
+Program 完成前汇总：测试命令与结果、SQL 查询摘要、Playwright 截图/trace、容器健康状态、生产部署证据、安全评审、无备份能力披露和用户确认。
 
 ## Risks and Mitigations
 
@@ -276,10 +277,11 @@ Program 完成前汇总：测试命令与结果、SQL 查询摘要、Playwright 
 6. Phase 03 已于 2026-08-11 完成 arXiv 预印本、Revision/关系、自然语言建议、broad/focused、SetSpec 修正、受控 live gate 与桌面/390px 用户验收；执行提交 `b5fdc6f`，归档计划位于 `process/features/paper-daily-mvp/completed/completed_phase_03_arxiv_preprints_PLAN_31-07-26.md`。
 7. Phase 04 Stage 0 RESEARCH 已于 2026-08-11 完成；用户选择方案 A，将其拆分为 04A–04D。
 8. Phase 04A 已于 2026-08-11 完成 circuit/recovery、correlation、内部 metrics、隔离故障验证和用户验收；执行提交 `ed95a33`，历史计划位于 `process/features/paper-daily-mvp/completed/completed_phase_04a_resilience_observability_PLAN_11-08-26.md`。
-9. Phase 04B 已于 2026-08-11 完成 admin authorization、privacy-safe audit、AdminCommand idempotency、durable source-window Recovery Request、manual-pause precedence、correction/compliance UX、27 integration tests、19 isolated E2E 和用户验收；执行提交 `9463a32`，历史计划位于 `process/features/paper-daily-mvp/completed/completed_phase_04b_admin_audit_compliance_PLAN_11-08-26.md`。当前唯一下一候选为 Phase 04C RESEARCH。
+9. Phase 04B 已于 2026-08-11 完成 admin authorization、privacy-safe audit、AdminCommand idempotency、durable source-window Recovery Request、manual-pause precedence、correction/compliance UX、27 integration tests、19 isolated E2E 和用户验收；执行提交 `9463a32`，历史计划位于 `process/features/paper-daily-mvp/completed/completed_phase_04b_admin_audit_compliance_PLAN_11-08-26.md`。
+10. Phase 04C 已于 2026-08-12 完成 independent Production Compose、file-backed Secret、dedicated migration、Caddy TLS/security headers、双层 65536-byte body cap、容器 hardening、runbooks 和隔离 staging；执行提交 `96decec`，用户明确接受无 backup/restore/RPO/RTO 能力，历史计划已归档。
 
 ## Cursor Plan + RIPER-5 Guidance
 
-Cursor Plan 按单个子阶段计划的 checklist 执行，完成验证和 inter-phase UPDATE PROCESS 前不得切换。Phase 00–04B 已归档；Phase 04 父计划处于 `🚧 IN PROGRESS`，04C–04D 必须顺序推进。
+Cursor Plan 按单个子阶段计划的 checklist 执行，完成验证和 inter-phase UPDATE PROCESS 前不得切换。Phase 00–04C 已归档；Phase 04 父计划处于 `🚧 IN PROGRESS`，唯一剩余子阶段是 04D。
 
-**Next Step**：进入 `process/features/paper-daily-mvp/active/phase_04c_production_deployment_backup_PLAN_11-08-26.md` 的 RESEARCH，复核 04B auth/audit/recovery/compliance 合同与 destructive isolation boundary；未完成 fresh research、plan review 和明确批准前不得进入 04C EXECUTE。
+**Next Step**：enter fresh Phase 04D RESEARCH using `process/features/paper-daily-mvp/active/phase_04d_launch_validation_PLAN_11-08-26.md`. Do not enter 04D EXECUTE until research reconciles the archived 04C evidence, current scanners/runtime and destructive validation matrix, followed by explicit approval.

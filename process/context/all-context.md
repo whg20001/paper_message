@@ -1,11 +1,11 @@
 # Paper Daily Repository Context
 
-Last updated: 2026-08-11
-**Scanned**: 2026-08-11T22:10:00+08:00
-**Mode**: UPDATE PROCESS reconciliation after verified Phase 04B
-**Repository state**: Git repository with committed, verified Phase 00–04B execution baselines
+Last updated: 2026-08-12
+**Scanned**: 2026-08-12 after verified Phase 04C execution commit `96decec`
+**Mode**: UPDATE PROCESS reconciliation after verified Phase 04C
+**Repository state**: Git repository with committed, verified Phase 00–04C execution baselines; local process archive commit pending during this update
 **Current program**: `paper-daily-mvp`
-**Current phase**: Phase 04B is archived; Phase 04C production deployment/backup RESEARCH is the next valid state
+**Current phase**: Phase 04C is verified/archived; Phase 04D launch-validation fresh RESEARCH is the next valid state
 
 ## Routing Table
 
@@ -14,7 +14,7 @@ This file, `process/context/all-context.md`, is the repository context router.
 | Need | Read first | Then inspect |
 |---|---|---|
 | Product scope and compliance | `paper_daily_mvp_architecture.md` | Program and phase plans under `process/features/paper-daily-mvp/` |
-| Current phase research | `process/features/paper-daily-mvp/active/phase_04c_production_deployment_backup_PLAN_11-08-26.md` | Phase 04 umbrella plus completed 04B plan/report/harness, commit `9463a32`, current Compose/proxy/config/backup gaps and runtime state |
+| Current phase research | `process/features/paper-daily-mvp/active/phase_04d_launch_validation_PLAN_11-08-26.md` | Phase 04 umbrella plus completed 04C plan/report/harness, execution commit `96decec`, current dependency/image scanners, Production Compose and runtime state |
 | Tests and verification commands | `process/context/tests/all-tests.md` | Package tests, root scripts and phase reports |
 | Frontend | This file | `apps/web/src/`, `apps/web/tests/`, `packages/api-client/` |
 | API/data/tasks | This file | `apps/api/app/`, `apps/api/alembic/`, `apps/api/tests/` |
@@ -23,6 +23,7 @@ This file, `process/context/all-context.md`, is the repository context router.
 | Verified Phase 03 behavior | Phase 03 report | `reports/harness/phase-03/` and execution commit `b5fdc6f` |
 | Verified Phase 04A behavior | Phase 04A report | `reports/harness/phase-04a/`, completed 04A plan and execution commit `ed95a33` |
 | Verified Phase 04B behavior | Phase 04B report | `reports/harness/phase-04b/`, completed 04B plan and execution commit `9463a32` |
+| Verified Phase 04C behavior | Phase 04C report | `reports/harness/phase-04c/`, completed 04C plan, deployment runbooks and execution commit `96decec` |
 
 `all-*.md` files are routers. Follow the relevant row to source files before changing operational behavior.
 
@@ -34,7 +35,7 @@ Current context inventory has only this root router and `tests/all-tests.md`; no
 
 ## Current Features
 
-- `paper-daily-mvp` — active five-stage MVP program; Phase 00–04B are archived and Phase 04C RESEARCH is next.
+- `paper-daily-mvp` — active five-stage MVP program; Phase 00–04C are archived and Phase 04D fresh RESEARCH is next. Deferred backup/restore, strict CSP and continuous arXiv work is recorded in `process/features/paper-daily-mvp/backlog/deferred-production-hardening.md`.
 
 ## Harness Applicability
 
@@ -55,11 +56,12 @@ Selected stack and source roadmap:
 - Frontend: Next.js + TypeScript.
 - Backend: FastAPI + PostgreSQL + Redis + Celery.
 - Sources: Crossref, then OpenAlex, then arXiv.
-- Deployment: single-host Docker Compose behind Caddy.
-- Verified implementation: Phase 01 Crossref vertical slice, Phase 02 OpenAlex enrichment/journal-first matching/materialized feeds, Phase 03 arXiv Preprint Discovery, Phase 04A source resilience/observability, and Phase 04B admin/audit/recovery/corrections/compliance UX.
+- Deployment: independent single-host Production Compose behind bundled Caddy, with local isolated staging proof.
+- Verified implementation: Phase 01 Crossref vertical slice, Phase 02 OpenAlex enrichment/journal-first matching/materialized feeds, Phase 03 arXiv Preprint Discovery, Phase 04A source resilience/observability, Phase 04B admin/audit/recovery/corrections/compliance UX, and Phase 04C production deployment boundary.
 - Phase 04A adds persistent per-Watch pause, Redis per-source circuits, stale recovery, opaque HTTP/Celery correlation and internal Prometheus metrics.
 - Phase 04B adds CLI-only `user|admin` roles, privacy-safe audit, deep AdminCommand idempotency, durable source-window Recovery Requests, manual-pause precedence, owner-scoped corrections and public privacy/source pages.
-- Not implemented: Phase 04C TLS/body-cap/container/backup work or Phase 04D launch rehearsal/scanning.
+- Phase 04C adds independent `infra/docker-compose.prod.yml`, fixed-path file Secrets, a dedicated migration writer, Caddy staging/server TLS, security headers, a dual 65536-byte request-body cap, container/network/resource hardening and production runbooks.
+- Not implemented: Phase 04D final accessibility/security/image/dependency gates and failure rehearsal. The product intentionally has no backup/restore/RPO/RTO capability.
 
 Phase 01's compatibility records endpoint remains source-neutral and `materialized=false`. Phase 02 adds the actual personalized latest/history feed without exposing Crossref/OpenAlex as a normal-user subscription choice.
 
@@ -114,7 +116,9 @@ Root scripts:
 - `pnpm openapi:generate` / `pnpm openapi:check`: generated contract lifecycle.
 - `pnpm build`: production Web build.
 - `pnpm compliance:scan`: count-only DB/OpenAPI/Redis/log/secret/dependency compliance checks; fail closed when required dependencies/scanners are unavailable.
-- `pnpm compose:up`, `compose:ps`, `compose:down`: isolated runtime.
+- `pnpm production:config:check`: guarded Phase 04C staging Production Compose/Caddy/Secret metadata validation using the ignored staging env file.
+- `pnpm production:smoke`: fixed isolated `paper_daily_phase04c_acceptance` Production Compose smoke with exact cleanup, no Beat and zero enabled Watches.
+- `pnpm compose:up`, `compose:ps`, `compose:down`: development runtime.
 - `pnpm test:e2e --grep @crossref`: Phase 01 auth/dashboard browser path.
 - `pnpm test:e2e --grep @foundation`: Phase 00 readiness regression.
 
@@ -422,9 +426,15 @@ Phase 04A:
 
 Phase 04B:
 
-- `AUDIT_IP_HASH_KEY` — required secret, at least 32 bytes；never print or commit it. Phase 04C will replace direct production env injection with file-backed secret loading.
+- `AUDIT_IP_HASH_KEY` — required development/test secret, at least 32 bytes；never print or commit it.
 
-`.env` is ignored and must never be committed, printed, placed in reports or copied into task metadata. Base Compose publishes only Caddy on `127.0.0.1:8080`.
+Phase 04C production:
+
+- `DEPLOYMENT_MODE`, `APP_DOMAIN`, `PUBLIC_BIND_IP`, `HTTP_PORT`, `HTTPS_PORT`, `TLS_CONTACT_EMAIL`, `CADDY_CONFIG_FILE`, `REQUEST_BODY_MAX_BYTES`
+- `POSTGRES_PASSWORD_FILE`, `CROSSREF_CONTACT_EMAIL_FILE`, `OPENALEX_API_KEY_FILE`, `AUDIT_IP_HASH_KEY_FILE` — absolute host file paths outside the repository; inside application containers they are fixed `/run/secrets/*` paths.
+- Per-service `*_CPUS`, `*_MEMORY`, `*_PIDS` overrides for Postgres, Redis, migrate, API, Worker, Beat, Web and Caddy.
+
+`.env` and `.env.*` runtime files are ignored and must never be committed, printed, placed in reports or copied into task metadata. Development Compose publishes only Caddy on `127.0.0.1:8080`; Production Compose publishes only Caddy at the explicitly configured bind/ports.
 
 ## 12. Linting, Testing and Quality
 
@@ -439,7 +449,7 @@ Read `process/context/tests/all-tests.md` for exact runner and live-smoke proced
 - Any approved live smoke must be low-frequency, use required local credentials, avoid logging full URLs and scan current logs/data afterward.
 - Task tests must prove database effects and checkpoint state after the real `_poll_source` transaction boundary, not only service-level commits.
 - Exact outbound request parameter tests are required for source API time/filter/cursor syntax.
-- Phase 04B verified 74 API unit/contract tests, 27 guarded integration tests, 17 Web unit tests and 19 isolated Chromium scenarios.
+- Phase 04C verified 82 API unit/contract tests, 15 focused Phase 04A–04C integration tests, 17 Web unit tests and 10 representative production-HTTPS Chromium scenarios.
 - Source resilience tests must cover active/expired/manual pause truth, concurrent per-source failure isolation, claim lease versus task hard limit, checkpoint/pending-window immutability and internal/public metrics 200/404.
 - Phase 04B integration additionally covers admin 401/404/403/400/409, 20-way idempotency concurrency, audit rollback, CLI Session revoke, manual-pause races, recovery pending/dispatched/completed/failed/stale states, correction ownership/inert XSS and metrics semantics.
 
@@ -454,10 +464,15 @@ Read `process/context/tests/all-tests.md` for exact runner and live-smoke proced
 - Production configuration requires secure cookies and approved HTTPS source hosts.
 - Current app/worker logs must have zero raw/encoded contact, unredacted `mailto`, session, CSRF, authorization and connection-password matches.
 
-Deferred to remaining Phase 04 subphases:
+Verified Phase 04C production boundary:
 
-- Phase 04C global proxy/ASGI request-body byte limit, production TLS/HSTS/domain, container hardening, file-backed secrets and backups;
-- Phase 04D dependency/image advisory closure, full failure rehearsal and incident/launch operations.
+- Production rejects direct Secret environment values, insecure Cookie/origin/host/source settings, body-cap drift and arXiv live true.
+- Caddy replaces client request IDs, redirects HTTP to HTTPS, supplies HSTS/CSP/security headers and keeps public `/metrics` 404.
+- Caddy and pure ASGI middleware both enforce exactly 65536 bytes; overflow/invalid length returns safe 413/400 before protected mutation.
+- Only Caddy publishes host ports. Application services run as `10001:10001`, drop all capabilities, use read-only roots/bounded tmpfs/resources/PIDs; documented minimum exceptions apply to Caddy/Postgres/Redis.
+- Production currently has no backup, restore, retention, disaster-recovery, RPO or RTO guarantee.
+
+Deferred to Phase 04D: dependency/image Critical/High closure, accessibility, full failure rehearsal and final server-readiness operations.
 
 ## 14. Monitoring and Operations
 
@@ -465,12 +480,12 @@ Compose project name is `paper-daily-mvp`; no fixed container names are used. Se
 
 - `postgres`, `redis`, `api`, `worker`, `beat`, `web`, `reverse-proxy`.
 - Runtime Redis DB `/0`: Celery broker; `/1`: result backend; `/2`: pre-session, rate limits, preview cache, source pacing/locks, source circuit TTLs and bounded metrics counters. Integration uses disposable `/3`, `/4`, `/5`.
-- API startup validates config, applies migrations, then starts Uvicorn with raw access logs disabled.
+- Development API startup validates config, applies migrations, then starts Uvicorn with raw access logs disabled. Production API/Worker/Beat never migrate; the one-shot `migrate` service is the only Alembic writer and application services wait for its successful completion.
 - Worker registers `system.ping`, `source.dispatch_due`, `source.poll`, `source.recover_stale`, `paper.match`, `paper.relate`, `subscription.match`, `feed.materialize_due`, `feed.materialize`.
 - Beat dispatches due source watches every 60 seconds, stale recovery every 5 minutes and due Feed materialization every 15 minutes.
 - Liveness does not depend on downstream services; readiness requires PostgreSQL and Redis.
 - API-network `/metrics` is Prometheus text and may degrade to dependency gauges; base Caddy `/metrics` remains 404.
-- Remaining Phase 04 owns production TLS/domain, backups, request-body cap, file-backed secrets, read-only hardening and final launch operations. Admin/audit/recovery/correction operations are verified Phase 04B contracts.
+- Production deployment is defined independently in `infra/docker-compose.prod.yml`: edge/data networks, optional `scheduler` Beat profile, Caddy staging/server modes and persistent Postgres/Redis/Caddy volumes. Phase 04D owns final scans, accessibility, fault injection and server-readiness decision; no backup work is implied.
 
 Do not stop, modify or reuse unrelated Docker projects. Paper Daily base runtime is exposed only through `127.0.0.1:8080`.
 
@@ -509,8 +524,13 @@ Do not stop, modify or reuse unrelated Docker projects. Paper Daily base runtime
 - Phase 04B report: `process/features/paper-daily-mvp/reports/phase-04b-admin-audit-compliance_REPORT_11-08-26.md`
 - Phase 04B harness: `process/features/paper-daily-mvp/reports/harness/phase-04b/`
 - Phase 04B execution commit: `9463a32`
+- Phase 04C archive: `process/features/paper-daily-mvp/completed/completed_phase_04c_production_deployment_backup_PLAN_11-08-26.md`
+- Phase 04C report: `process/features/paper-daily-mvp/reports/phase-04c-production-deployment_REPORT_11-08-26.md`
+- Phase 04C harness: `process/features/paper-daily-mvp/reports/harness/phase-04c/`
+- Phase 04C execution commit: `96decec`
+- Deployment runbooks: `docs/deployment.md`, `docs/migrations.md`, `docs/secrets.md`, `docs/operations.md`
 - Phase 04 umbrella: `process/features/paper-daily-mvp/active/phase_04_production_readiness_PLAN_31-07-26.md`
-- Next phase plan: `process/features/paper-daily-mvp/active/phase_04c_production_deployment_backup_PLAN_11-08-26.md`
+- Next phase plan: `process/features/paper-daily-mvp/active/phase_04d_launch_validation_PLAN_11-08-26.md`
 - Decision record: `PHASE_01_APPROACH_A_DECISIONS.md`
 - Testing router: `process/context/tests/all-tests.md`
 
@@ -518,7 +538,8 @@ Do not stop, modify or reuse unrelated Docker projects. Paper Daily base runtime
 
 - Phase 04 must decide whether production launches with arXiv live disabled or returns to PLAN for a separately authorized continuous-harvesting operating model.
 - CI provider is not selected; the repository currently tracks a GitHub `origin/main` remote.
-- Production domain, TLS contact, deployment host and backup destination are not selected.
+- Production domain, TLS contact and deployment host are not selected. There is intentionally no backup destination or disaster-recovery contract.
 - Phase 04B resolved durable auth/admin audit, idempotent admin recovery and correction UX without bypassing 04A circuits.
-- Phase 04C/04D must resolve request-body limiting, TLS/file-backed secrets/backups/container hardening, dependency/image advisories and launch rehearsal.
-- Phase 00–04B execution and user acceptance are complete. The next valid state is Phase 04C RESEARCH only；there is no Phase 04C EXECUTE approval.
+- Phase 04C resolved request-body limiting, TLS/file-backed Secrets, dedicated migrations, independent Compose and container hardening in local isolated staging.
+- Phase 04D must close five deferred Node High advisories or block, run pinned image scanning, accessibility, failure rehearsal and final server-readiness acceptance.
+- Phase 00–04C execution and user acceptance are complete. The next valid state is Phase 04D fresh RESEARCH only；there is no Phase 04D EXECUTE approval.

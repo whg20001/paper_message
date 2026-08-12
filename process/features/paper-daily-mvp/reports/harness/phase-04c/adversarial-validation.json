@@ -1,0 +1,14 @@
+{
+  "method": "Phase 04C deployment adversarial matrix",
+  "summary": {"critical_scenarios": 7, "high_scenarios": 15, "medium_scenarios": 9, "low_scenarios": 3, "total_scenarios": 34, "unresolved_critical_or_high": 0},
+  "evidence": [
+    {"dimension": "identity_and_isolation", "scenarios": ["forbidden project", "development ports", "development databases", "existing project restart"], "result": "pass"},
+    {"dimension": "secret_fail_closed", "scenarios": ["direct value", "wrong path", "missing file", "oversized file", "NUL data", "URL escaping"], "result": "pass"},
+    {"dimension": "request_extremes", "scenarios": ["65535", "65536", "65537", "chunked overflow", "invalid length", "negative length", "disconnect"], "result": "pass"},
+    {"dimension": "mutation_safety", "scenarios": ["oversized register", "login", "admin", "correction", "subscription/watch"], "result": "pass"},
+    {"dimension": "startup_state", "scenarios": ["fresh migration", "second migration", "Postgres restart", "Redis restart", "Beat omitted", "zero Watches"], "result": "pass"},
+    {"dimension": "proxy_and_browser", "scenarios": ["trusted internal CA", "HTTP redirect", "security headers", "CSP", "request ID replacement", "Secure host-only cookie", "390px overflow"], "result": "pass"},
+    {"dimension": "exposure_and_resources", "scenarios": ["only Caddy published", "private metrics", "disabled production docs", "read-only", "capabilities", "CPU/memory/PID limits"], "result": "pass"},
+    {"dimension": "cleanup_and_non_interference", "scenarios": ["exact project down", "derived volumes removed", "temporary dirs removed", "development IDs/volumes/database preserved"], "result": "pass"}
+  ]
+}

@@ -1,9 +1,9 @@
 # Phase 04：生产就绪子程序编排
 
 **Date**: 2026-07-31
-**Last revised**: 2026-08-11 after verified Phase 04B archive
+**Last revised**: 2026-08-12 after verified Phase 04C implementation and archive
 **Complexity**: COMPLEX — Phase Program Stage 04 umbrella
-**Status**: 🚧 IN PROGRESS — 04A–04B verified/archived; 04C RESEARCH is the only next phase
+**Status**: 🚧 IN PROGRESS — 04A–04C verified/archived; Phase 04D fresh RESEARCH is next
 **Parent**: `paper_daily_mvp_PROGRAM_PLAN_31-07-26.md`
 **Depends on**: Phase 03 `✅ VERIFIED`
 **Execution rule**: This umbrella is not an EXECUTE anchor. Select exactly one 04A–04D child plan.
@@ -21,15 +21,15 @@
 
 ## Context and Goals
 
-Phase 00–03 已形成可用产品闭环，但当前运行形态仍是 loopback HTTP 开发环境，不是生产可上线系统。Phase 04 将生产弹性、管理与合规、部署备份、最终上线验证拆成四个独立绿灯，避免一次巨型 EXECUTE 同时修改任务、权限、数据库、代理和恢复流程。
+Phase 00–03 已形成可用产品闭环，但当前运行形态仍是 loopback HTTP 开发环境，不是生产可上线系统。Phase 04 将生产弹性、管理与合规、独立生产部署、最终上线验证拆成四个独立绿灯，避免一次巨型 EXECUTE 同时修改任务、权限、数据库和代理。用户已明确移除 backup/restore 范围；Phase 04 不再提供灾难恢复保证。
 
 最终目标：
 
 - 单一来源故障不会丢 checkpoint、产生重复或阻塞其他来源；
 - 管理员可审计地查看、暂停、恢复和重试；普通用户不可访问管理数据；
 - 用户可查看隐私/来源说明并提交安全的纠错请求；
-- 隔离 staging 具备 HTTPS、安全 headers、request-body cap、最小权限容器和可恢复备份；
-- 全套自动化、故障注入、恢复演练、合规扫描和用户上线确认形成可审计证据。
+- 隔离 staging 具备独立 Production Compose、HTTPS、安全 headers、request-body cap、file-backed Secret、dedicated migration 和最小权限容器；
+- 全套自动化、故障注入、生产环境重启恢复、合规扫描和用户服务器就绪确认形成可审计证据；不宣称 backup/restore、RPO 或 RTO。
 
 ### Out of Scope
 
@@ -38,6 +38,7 @@ Phase 00–03 已形成可用产品闭环，但当前运行形态仍是 loopback
 - 付费 Sentry/监控平台；
 - 邮件或即时消息通知；
 - 持续 arXiv live enablement。该能力仍需单独返回 PLAN。
+- backup/restore、灾难恢复、RPO 或 RTO；如未来需要，必须建立独立计划。
 
 ## Phase Completion Rules
 
@@ -73,8 +74,8 @@ Phase 00–03 已形成可用产品闭环，但当前运行形态仍是 loopback
 |---|---|---|---|---|
 | 04A | `../completed/completed_phase_04a_resilience_observability_PLAN_11-08-26.md` | ✅ VERIFIED | Phase 03 | 来源 circuit/recovery、低基数 metrics、安全 correlation、隔离回归和用户验收通过；执行提交 `ed95a33` |
 | 04B | `../completed/completed_phase_04b_admin_audit_compliance_PLAN_11-08-26.md` | ✅ VERIFIED | 04A `✅ VERIFIED` | admin authorization、privacy-safe audit、AdminCommand、来源窗口恢复、纠错和合规 UX 通过；执行提交 `9463a32` |
-| 04C | `phase_04c_production_deployment_backup_PLAN_11-08-26.md` | ⏳ PLANNED | 04B `✅ VERIFIED` | 隔离 staging 的 TLS、body cap、容器加固和备份恢复成立 |
-| 04D | `phase_04d_launch_validation_PLAN_11-08-26.md` | ⏳ PLANNED | 04C `✅ VERIFIED` | 全新环境、故障注入、扫描、完整回归和用户上线门禁通过 |
+| 04C | `../completed/completed_phase_04c_production_deployment_backup_PLAN_11-08-26.md` | ✅ VERIFIED | 04B `✅ VERIFIED` | 独立 Production Compose、TLS、双层 body cap、file-backed Secret、dedicated migration 与容器加固在隔离 staging 成立；执行提交 `96decec`，用户接受无 backup/restore/RPO/RTO 边界 |
+| 04D | `phase_04d_launch_validation_PLAN_11-08-26.md` | ⏳ PLANNED | 04C `✅ VERIFIED` | 全新环境、故障注入、扫描、完整回归和用户服务器就绪门禁通过 |
 
 ### Per-Subphase Loop
 
@@ -119,7 +120,7 @@ apps/api/alembic/versions/
 apps/api/tests/
 apps/web/src/{app,components}/
 apps/web/tests/
-infra/{caddy,monitoring,backup}/
+infra/{caddy,monitoring}/
 infra/docker-compose*.yml
 scripts/
 docs/
@@ -133,7 +134,7 @@ package.json / lockfiles / OpenAPI artifacts
 
 - 04A：所有 source task、checkpoint、Celery retry、日志和内部 metrics；
 - 04B：用户 role、认证事件、admin mutation、task retry、公开合规页面；
-- 04C：代理、Cookie、容器启动、网络、migration、Secret 和数据恢复；
+- 04C：代理、Cookie、容器启动、网络、migration、Secret 和 request-body streaming；
 - 04D：全部测试运行器、隔离环境、服务 kill/restart、扫描和最终状态。
 
 跨子阶段变更必须返回 PLAN，不得在 EXECUTE 中顺手完成后续阶段。
@@ -160,11 +161,11 @@ pnpm compliance:scan
 
 还需：
 
-- production Compose config + isolated fresh-environment smoke；
-- 429/503/timeout、worker kill、Redis/Postgres restart、backup restore 故障注入；
-- runtime 前后用户/Paper/Subscription/Source evidence count 不变；
+- independent production Compose config + isolated fresh-environment smoke；
+- 429/503/timeout、worker kill、Redis/Postgres restart 故障注入；
+- runtime project/database/volume/config identity 不受隔离测试影响，并披露正常 scheduler count drift；
 - critical/high production 与 image finding 为零；
-- 用户明确批准或拒绝上线。
+- 用户明确批准或拒绝服务器就绪状态。
 
 ## Verification Evidence
 
@@ -173,7 +174,7 @@ pnpm compliance:scan
 ```text
 process/features/paper-daily-mvp/reports/phase-04a-resilience-observability_REPORT_11-08-26.md
 process/features/paper-daily-mvp/reports/phase-04b-admin-audit-compliance_REPORT_11-08-26.md
-process/features/paper-daily-mvp/reports/phase-04c-production-deployment-backup_REPORT_11-08-26.md
+process/features/paper-daily-mvp/reports/phase-04c-production-deployment_REPORT_11-08-26.md
 process/features/paper-daily-mvp/reports/phase-04d-launch-validation_REPORT_11-08-26.md
 ```
 
@@ -181,11 +182,11 @@ process/features/paper-daily-mvp/reports/phase-04d-launch-validation_REPORT_11-0
 
 ## Acceptance Criteria
 
-- [ ] 04A–04D each reach `✅ VERIFIED` with report/harness and user confirmation（04A–04B complete；04C–04D pending）。
-- [ ] Existing Phase 00–03 public contracts and identity boundaries remain compatible.
+- [ ] 04A–04D each reach `✅ VERIFIED` with report/harness and user confirmation（04A–04C complete；04D pending）。
+- [x] Existing Phase 00–03 public contracts and identity boundaries remain compatible through Phase 04C representative regressions.
 - [ ] Production dependency/image critical/high findings are zero.
-- [ ] TLS, body cap, container isolation and backup restore are proven in isolated staging.
-- [ ] Admin/audit/retry/correction flows pass auth, CSRF, ownership, XSS and idempotency gates.
+- [x] Independent Production Compose, TLS, body cap, file-backed Secret, migration ordering and container isolation are proven in isolated staging.
+- [x] Admin/audit/retry/correction flows pass auth, CSRF, ownership, XSS and idempotency gates through Phase 04C production HTTPS regression.
 - [ ] Failure injection recovers without checkpoint loss or duplicate records.
 - [ ] Compliance scans find zero real prohibited or secret data.
 - [ ] Current runtime remains unchanged by destructive staging tests.
@@ -198,7 +199,7 @@ process/features/paper-daily-mvp/reports/phase-04d-launch-validation_REPORT_11-0
 - 会触碰当前 runtime database/volume 或其他 Docker project；
 - critical/high 未处理漏洞或真实禁存数据泄漏；
 - checkpoint 前进、重复记录、越权、审计缺失或重试非幂等；
-- TLS/body cap/backup restore 仅配置存在但未真实验证；
+- TLS/body cap/Secret/migration/container controls 仅配置存在但未真实验证；
 - image scan 不可执行且没有批准的等价证据；
 - 子阶段 report/harness 或用户确认缺失。
 
@@ -208,15 +209,15 @@ process/features/paper-daily-mvp/reports/phase-04d-launch-validation_REPORT_11-0
 - Resume 时先读 `process/context/all-context.md`、`process/context/tests/all-tests.md`、本 umbrella、已完成上游 report/harness 和唯一选定子计划。
 - Phase 04A 已验证并归档：`process/features/paper-daily-mvp/completed/completed_phase_04a_resilience_observability_PLAN_11-08-26.md`；执行提交 `ed95a33`。
 - Phase 04B 已验证并归档：`process/features/paper-daily-mvp/completed/completed_phase_04b_admin_audit_compliance_PLAN_11-08-26.md`；执行提交 `9463a32`。
-- 当前唯一下一候选：`process/features/paper-daily-mvp/active/phase_04c_production_deployment_backup_PLAN_11-08-26.md` 的 RESEARCH。
-- 04C EXECUTE 前必须重新研究 04B 实际合同、确认 isolated staging identifiers/destructive preflight 并获得单一 anchor 批准；04D 继续受 04C 归档阻塞。
-- `main` 当前有 6 个本地未推送提交（含本次 process archive commit）；正常 push 仍需明确授权。
+- Phase 04C 已验证并归档：`process/features/paper-daily-mvp/completed/completed_phase_04c_production_deployment_backup_PLAN_11-08-26.md`；执行提交 `96decec`；report/harness 保留在 `reports/` 供 04D 使用。
+- 当前唯一下一候选：`process/features/paper-daily-mvp/active/phase_04d_launch_validation_PLAN_11-08-26.md` 的 fresh RESEARCH checkpoint；04D EXECUTE 仍需 research reconciliation、validation matrix review 和明确批准。
+- `main` 当前有 7 个本地未推送执行/归档提交，且本次 UPDATE PROCESS 将形成新的 process commit；正常 push 仍需明确授权。
 
 ## Cursor Plan + RIPER-5 Guidance
 
 - RESEARCH：✅ 2026-08-11 完成生产差距、威胁、来源合同和运行环境调查。
-- INNOVATE：✅ 用户选择 A：拆分 04A–04D、isolated staging、arXiv live-off、内部 Prometheus。
-- PLAN：✅ 04A–04D 子计划集合已建立。
-- EXECUTE：✅ 04A、04B 完成；后续仍只可使用一个明确子计划，不得执行本 umbrella。
+- INNOVATE：✅ 用户选择 A：拆分 04A–04D；04C 进一步选择 independent Production Compose、isolated staging、arXiv live-off、bundled Caddy 和无 backup 范围。
+- PLAN：✅ 04A–04D 子计划集合已建立；04C 已于 2026-08-12 按 fresh research 重写。
+- EXECUTE：✅ 04A、04B、04C 完成；04D 尚未授权，且仍只可使用一个明确子计划，不得执行本 umbrella。
 
-**Next Step**：进入 `phase_04c_production_deployment_backup_PLAN_11-08-26.md` 的 RESEARCH。04C 需要 fresh research、destructive-operation preflight review 和 explicit approval，不得从本 umbrella 直接 EXECUTE。
+**Next Step**：enter fresh Phase 04D RESEARCH using `phase_04d_launch_validation_PLAN_11-08-26.md`. Do not execute until the archived 04C report/harness, current dependency/image scanner state, runtime invariants and destructive fault matrix are re-researched and explicitly approved.

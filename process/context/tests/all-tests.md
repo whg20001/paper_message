@@ -2,7 +2,7 @@
 
 ## Scope
 
-Authoritative runner and command map for the Paper Daily monorepo after verified Phase 04B. Read this file before changing tests, source resilience/recovery, admin/auth/audit, corrections, external-source behavior, CI, Docker health checks, migrations, sessions, metrics, compliance scans or generated API contracts.
+Authoritative runner and command map for the Paper Daily monorepo after verified Phase 04C. Read this file before changing tests, source resilience/recovery, admin/auth/audit, corrections, external-source behavior, CI, Docker health checks, migrations, sessions, metrics, compliance scans or generated API contracts.
 
 ## Prerequisites
 
@@ -34,7 +34,8 @@ Never commit, echo or paste `.env`. All Docker tests use the isolated Compose pr
 | TypeScript lint | ESLint | `apps/web/` |
 | TypeScript types | `tsc --noEmit` | `apps/web/`, `packages/api-client/` |
 | Contract drift | FastAPI OpenAPI + openapi-typescript + diff | `scripts/check-openapi.sh` |
-| Runtime | Docker Compose + Caddy | `infra/docker-compose.yml` |
+| Development runtime | Docker Compose + Caddy | `infra/docker-compose.yml` |
+| Production staging | Independent Docker Compose + Caddy TLS | `infra/docker-compose.prod.yml`, `scripts/{production-preflight,smoke-production}.sh` |
 | Compliance | Count-only shell/Python/SQL scanners | `scripts/compliance-scan.sh`, `pnpm compliance:scan` |
 
 ## Static and Unit Gate
@@ -48,7 +49,7 @@ pnpm openapi:check
 pnpm build
 ```
 
-All six must pass before container/E2E validation. The Phase 04B verified baseline has 74 API unit/contract tests, 27 API integration tests, 17 Web unit tests and 19 isolated Chromium scenarios. Counts may increase, so pass/fail and required behavior matter more than preserving exact counts.
+All six must pass before container/E2E validation. The Phase 04C verified baseline has 82 API unit/contract tests, 31 total integration tests in the repository, 17 Web unit tests and 10 representative production-HTTPS Chromium scenarios. Phase 04C's focused integration gate ran 15 tests across 04A–04C. Counts may increase, so pass/fail and required behavior matter more than preserving exact counts.
 
 ## Container Integration
 
@@ -61,6 +62,7 @@ pnpm test:e2e --grep @feeds
 pnpm test:e2e --grep @arxiv
 pnpm test:e2e --grep @foundation
 pnpm test:e2e --grep @phase04b
+pnpm test:e2e --grep @phase04c
 pnpm compliance:scan
 pnpm compose:ps
 ```
@@ -86,6 +88,40 @@ POSTGRES_DB=paper_daily_phase_acceptance_test PROXY_PORT=18080 \
 ```
 
 Use a unique project, `_test` database, alternate loopback port and independent volumes. Confirm enabled source Watches are zero before claiming that browser regression made no external source requests.
+
+## Phase 04C Production Staging Verification
+
+The production deployment boundary uses an independent Compose file and must never be layered over development Compose:
+
+```bash
+pnpm production:config:check
+pnpm production:smoke
+```
+
+The canonical acceptance identity is fixed:
+
+```text
+project=paper_daily_phase04c_acceptance
+database=paper_daily_phase04c_staging
+http=127.0.0.1:18085
+https=127.0.0.1:18443
+```
+
+Rules:
+
+- create an ignored staging env file and four disposable Secret files outside the repository;
+- local Compose bind-mounted Secret files must be readable by UID 10001 without world-readable permissions;
+- run staging without the `scheduler` profile and require enabled Watches 0, active arXiv Watches 0 and `ARXIV_LIVE_ENABLED=false`;
+- verify internal TLS with the extracted Caddy root using `curl --cacert` plus hostname resolution; browser TLS compatibility is separate evidence, not a replacement for CA proof;
+- require migration head `20260801_0007`, repeat migration success, Postgres/Redis restart persistence, healthy API/Web/Worker and running Caddy;
+- verify HTTP redirect, security headers/CSP, client request-ID replacement, public metrics 404, internal metrics 200 and production docs 404;
+- verify 65536 reaches application handling, 65537 and chunked overflow return 413, invalid length returns 400 and protected tables have zero overflow mutations;
+- scan controlled-window logs using execution-shaped task patterns. Celery's registered task list containing `source.poll` is not evidence of a source execution;
+- destroy only the acceptance project with `down -v --remove-orphans`, then remove its temporary Secret/evidence directories and ignored staging env. Never run `docker system prune`.
+
+The production migrate command should call the installed `.venv/bin/alembic` directly. Do not introduce `uv run` into a read-only production migration path because it may attempt to create a cache under the non-login home.
+
+Representative production browser coverage is tagged `@phase04c`: HTTPS headers/request IDs/CSP, Secure host-only Session Cookie, public metrics isolation and 390px layout. Phase 04D must rerun or supersede these checks in its final matrix.
 
 Install the matching browser once with:
 
@@ -262,6 +298,17 @@ pnpm compliance:scan
 
 Use `paper_daily_test`, Redis 3/4/5 and an isolated zero-Watch browser project for phase acceptance. `AUDIT_IP_HASH_KEY` must be at least 32 bytes in ignored `.env` and must never be printed or committed.
 
+## Phase 04C Focused Regression
+
+```bash
+./scripts/run-api-integration.sh \
+  tests/integration/test_phase04a_integration.py \
+  tests/integration/test_phase04b_integration.py \
+  tests/integration/test_phase04c_integration.py -q
+```
+
+This continues to use only `paper_daily_test` and Redis `/3`, `/4`, `/5`. The verified result was 15 passed. Production HTTPS browser regression covered representative `@foundation`, `@crossref`, `@phase04b` and `@phase04c` flows; it did not authorize live source traffic.
+
 ## Controlled Live Crossref Acceptance
 
 Live requests are not part of the default automated suite. They require explicit approval and all of:
@@ -390,4 +437,5 @@ Playwright artifacts live in ignored `test-results/` and `playwright-report/` di
 - Phase 03 additionally runs OpenAlex identity merge, matcher truth table, matched preview, local-date feed and integration-isolation regressions.
 - Phase 04A additionally runs Phase 03 arXiv ID/Revision/relation, recommendation privacy, broad/focused, disabled-live, attribution and `@arxiv` representative regressions plus source circuit/recovery/metrics checks.
 - Phase 04B additionally requires admin/auth/audit/idempotency/recovery/correction/compliance and `@phase04b` regressions.
-- Phase 04C and later must retain the 04A focused integration, Phase 04B focused integration, internal/public metrics 200/404, admin/correction auth matrix, pause/recovery truth table and query-safe log regression while adding their own phase surfaces.
+- Phase 04C verified the 04A/04B focused integrations plus production TLS/headers/body-cap/Secret/migration/container surfaces.
+- Phase 04D must retain `@phase04c`, the 04A–04C focused integration set, internal/public metrics 200/404, admin/correction auth matrix, pause/recovery truth table, request-body mutation safety and query-safe log regression while adding accessibility, dependency/image scanning and destructive isolated failure rehearsal.

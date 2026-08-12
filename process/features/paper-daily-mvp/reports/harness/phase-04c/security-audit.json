@@ -1,0 +1,37 @@
+{
+  "method": "Phase 04C STRIDE + OWASP deployment-boundary review",
+  "scope": [
+    "apps/api/app/core/secret_files.py",
+    "apps/api/app/core/config.py",
+    "apps/api/app/core/middleware.py",
+    "apps/api/app/main.py",
+    "infra/docker-compose.prod.yml",
+    "infra/caddy/Caddyfile.common",
+    "infra/caddy/Caddyfile.staging",
+    "infra/caddy/Caddyfile.server",
+    "scripts/production-preflight.sh",
+    "scripts/smoke-production.sh"
+  ],
+  "summary": {"critical": 0, "reachable_high": 0, "medium": 0, "low": 0, "informational": 3},
+  "stride": {
+    "spoofing": "Caddy replaces untrusted X-Request-ID with a generated bounded UUID; TrustedHost and exact production origin/domain checks pass.",
+    "tampering": "Dedicated migrate is the only schema writer; exact request-body bounds reject overflow before route mutation.",
+    "repudiation": "Request IDs are returned on normal and error responses; access logs remain disabled and application logs are privacy-bounded.",
+    "information_disclosure": "Secrets use fixed /run/secrets paths, direct secret environment variables fail closed, and count-only scans found zero values/paths/query markers.",
+    "denial_of_service": "Caddy and ASGI enforce 65536 bytes; services have CPU, memory and PID bounds; data stores are not host-published.",
+    "elevation_of_privilege": "Application services use 10001:10001, drop all capabilities, use no-new-privileges and read-only filesystems; minimum data-store/proxy exceptions are explicit."
+  },
+  "owasp": {
+    "A01_broken_access_control": "pass; existing auth/admin regression passed over production HTTPS",
+    "A02_cryptographic_failures": "pass for local staging TLS and secret handling; public ACME issuance not exercised",
+    "A03_injection": "pass; no new user-controlled shell/URL execution and request overflow is mutation-free",
+    "A04_insecure_design": "pass; deep file-secret and dedicated migration seams",
+    "A05_security_misconfiguration": "pass; security headers, CSP, private services and disabled docs/public metrics verified",
+    "A06_vulnerable_components": "0 Critical and 5 transitive High Node advisories remain Phase 04D launch debt",
+    "A07_authentication_failures": "pass; Secure HttpOnly SameSite=Lax host-only cookie verified",
+    "A08_data_integrity_failures": "pass; idempotent migration and Postgres/Redis restart persistence verified",
+    "A09_logging_failures": "pass; clean controlled log window and no access logging",
+    "A10_ssrf": "not introduced; approved source hosts are production validated"
+  },
+  "blocking_findings": []
+}
