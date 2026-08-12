@@ -48,7 +48,7 @@ export function PaperDetail({ paperId }: { paperId: number }) {
         <PaperRelations relations={paper.relations} />
         <section className="source-section"><SourceProvenance sources={paper.sources} /></section>
         {preprint ? <ArxivAttribution /> : null}
-        <a className="primary-link large" href={paper.official_url} target="_blank" rel="noreferrer">{preprint ? "打开 arXiv 官方页面 ↗" : paper.doi ? "打开 DOI 官方页面 ↗" : "打开 OpenAlex 记录 ↗"}</a>
+        <div className="detail-actions"><a className="primary-link large" href={paper.official_url} target="_blank" rel="noreferrer">{preprint ? "打开 arXiv 官方页面 ↗" : paper.doi ? "打开 DOI 官方页面 ↗" : "打开 OpenAlex 记录 ↗"}</a><Link className="secondary-link large" href={`/corrections?paper_id=${paper.id}`}>报告书目信息问题</Link></div>
         <p className="compliance-note">本页仅显示公开书目元数据与服务器生成的来源链接，不保存或展示摘要、正文、图表及 PDF。</p>
       </article>
     </main>

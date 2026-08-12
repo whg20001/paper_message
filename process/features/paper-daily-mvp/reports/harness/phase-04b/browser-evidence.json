@@ -1,0 +1,11 @@
+{
+  "base_url": "http://127.0.0.1:8080",
+  "xss_user_img_count": 0,
+  "xss_admin_img_count": 0,
+  "admin_audit_messages": [
+    "命令已记录 · audit #6",
+    "命令已记录 · audit #7",
+    "纠错状态已记录 · audit #8"
+  ],
+  "page_errors": []
+}

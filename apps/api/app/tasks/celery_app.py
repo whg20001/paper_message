@@ -87,6 +87,7 @@ def dispatch_task(
     *,
     args: list[object] | None = None,
     kwargs: dict[str, object] | None = None,
+    task_id: str | None = None,
 ) -> Any:
     correlation_id = correlation_id_context.get()
     if not is_safe_correlation_id(correlation_id) or correlation_id == "-":
@@ -98,4 +99,11 @@ def dispatch_task(
         if is_safe_correlation_id(correlation_id) and correlation_id != "-"
         else None
     )
-    return celery_app.send_task(name, args=args, kwargs=kwargs, headers=headers)
+    safe_task_id = task_id if task_id and is_safe_correlation_id(task_id) else None
+    return celery_app.send_task(
+        name,
+        args=args,
+        kwargs=kwargs,
+        headers=headers,
+        task_id=safe_task_id,
+    )

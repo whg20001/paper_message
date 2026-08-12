@@ -1,5 +1,6 @@
 import asyncio
 import secrets
+import uuid
 from typing import Any
 
 from celery import Task
@@ -37,11 +38,17 @@ from app.core.database import create_database_engine, create_session_factory
 from app.core.metrics import record_source_poll, record_source_retry
 from app.models.journal import JournalISSN
 from app.models.paper_identity import JournalSourceIdentifier
-from app.models.source_watch import SubscriptionWatch
+from app.models.source_watch import SourceWatch, SubscriptionWatch
 from app.models.subscription import Subscription
+from app.repositories.source_failures import (
+    block_recovery_request,
+    get_active_recovery_request,
+    record_terminal_source_failure,
+)
 from app.repositories.watches import (
+    SourceDispatchClaim,
     WatchContext,
-    claim_due_watch_ids,
+    claim_due_source_dispatches,
     complete_arxiv_window,
     complete_openalex_window,
     complete_window,
@@ -69,10 +76,17 @@ from app.tasks.celery_app import celery_app, dispatch_task
 
 @celery_app.task(name="source.dispatch_due")  # type: ignore[untyped-decorator]
 def dispatch_due() -> dict[str, int]:
-    watch_ids = asyncio.run(_claim_due_watch_ids())
-    for watch_id in watch_ids:
-        dispatch_task("source.poll", args=[watch_id])
-    return {"dispatched": len(watch_ids)}
+    claims = asyncio.run(_claim_due_source_dispatches())
+    for claim in claims:
+        dispatch_task(
+            "source.poll",
+            args=[
+                claim.watch_id,
+                str(claim.recovery_request_id) if claim.recovery_request_id is not None else None,
+            ],
+            task_id=claim.task_id,
+        )
+    return {"dispatched": len(claims)}
 
 
 @celery_app.task(  # type: ignore[untyped-decorator]
@@ -82,15 +96,36 @@ def dispatch_due() -> dict[str, int]:
     reject_on_worker_lost=True,
     max_retries=5,
 )
-def poll_source(self: Task, source_watch_id: int) -> dict[str, Any]:
+def poll_source(
+    self: Task,
+    source_watch_id: int,
+    recovery_request_id: str | None = None,
+) -> dict[str, Any]:
+    recovery_id = _parse_recovery_request_id(recovery_request_id)
     try:
-        return asyncio.run(_poll_source(source_watch_id))
+        return asyncio.run(_poll_source(source_watch_id, recovery_id))
     except (ArxivRetryableError, CrossrefRetryableError, OpenAlexRetryableError) as exc:
         retries = int(self.request.retries)
+        if retries >= max(0, int(self.max_retries or 0) - 1):
+            asyncio.run(
+                _record_terminal_failure(
+                    source_watch_id,
+                    recovery_id,
+                    error_code=exc.code,
+                )
+            )
         countdown = exc.retry_after or min(300.0, (2**retries) + _jitter())
         raise self.retry(exc=exc, countdown=countdown) from exc
     except Exception as exc:
         retries = int(self.request.retries)
+        if retries >= max(0, int(self.max_retries or 0) - 1):
+            asyncio.run(
+                _record_terminal_failure(
+                    source_watch_id,
+                    recovery_id,
+                    error_code=getattr(exc, "code", "unexpected_source_error"),
+                )
+            )
         countdown = min(300.0, (2**retries) + _jitter())
         raise self.retry(exc=exc, countdown=countdown) from exc
 
@@ -99,13 +134,22 @@ def _jitter() -> float:
     return secrets.randbelow(1000) / 1000
 
 
-async def _claim_due_watch_ids() -> list[int]:
+def _parse_recovery_request_id(value: str | None) -> uuid.UUID | None:
+    if value is None:
+        return None
+    try:
+        return uuid.UUID(value)
+    except ValueError:
+        return None
+
+
+async def _claim_due_source_dispatches() -> list[SourceDispatchClaim]:
     settings = get_settings()
     engine = create_database_engine(settings.database_url)
     session_factory = create_session_factory(engine)
     try:
         async with session_factory() as db:
-            return await claim_due_watch_ids(
+            return await claim_due_source_dispatches(
                 db,
                 claim_lease_seconds=settings.source_stale_recovery_seconds,
             )
@@ -113,7 +157,35 @@ async def _claim_due_watch_ids() -> list[int]:
         await engine.dispose()
 
 
-async def _poll_source(source_watch_id: int) -> dict[str, Any]:
+async def _record_terminal_failure(
+    source_watch_id: int,
+    recovery_request_id: uuid.UUID | None,
+    *,
+    error_code: str,
+    retryable: bool = True,
+    reason_code: str = "max_retries",
+) -> None:
+    settings = get_settings()
+    engine = create_database_engine(settings.database_url)
+    session_factory = create_session_factory(engine)
+    try:
+        async with session_factory() as db:
+            await record_terminal_source_failure(
+                db,
+                watch_id=source_watch_id,
+                error_code=error_code,
+                recovery_request_id=recovery_request_id,
+                retryable=retryable,
+                reason_code=reason_code,
+            )
+    finally:
+        await engine.dispose()
+
+
+async def _poll_source(
+    source_watch_id: int,
+    recovery_request_id: uuid.UUID | None = None,
+) -> dict[str, Any]:
     settings = get_settings()
     engine = create_database_engine(settings.database_url)
     redis = Redis.from_url(settings.redis_url, decode_responses=True)
@@ -132,8 +204,27 @@ async def _poll_source(source_watch_id: int) -> dict[str, Any]:
                 return {"status": "locked", "watch_id": source_watch_id}
             db = AsyncSession(bind=connection, expire_on_commit=False)
             try:
+                if recovery_request_id is not None:
+                    recovery = await get_active_recovery_request(
+                        db,
+                        recovery_request_id=recovery_request_id,
+                        watch_id=source_watch_id,
+                    )
+                    if recovery is None:
+                        await record_source_poll(redis, source=source_platform, outcome="inactive")
+                        return {
+                            "status": "recovery_inactive",
+                            "watch_id": source_watch_id,
+                        }
                 context = await get_watch_context(db, source_watch_id)
                 if context is None:
+                    if recovery_request_id is not None:
+                        await block_recovery_request(
+                            db,
+                            recovery_request_id=recovery_request_id,
+                            watch_id=source_watch_id,
+                            reason=await _inactive_recovery_reason(db, source_watch_id),
+                        )
                     await record_source_poll(redis, source=source_platform, outcome="inactive")
                     return {"status": "inactive", "watch_id": source_watch_id}
                 source_platform = context.watch.source_platform
@@ -145,6 +236,13 @@ async def _poll_source(source_watch_id: int) -> dict[str, Any]:
                         retry_after_seconds=circuit.retry_after_seconds,
                         reason_code="source_global_circuit",
                     )
+                    if recovery_request_id is not None:
+                        await block_recovery_request(
+                            db,
+                            recovery_request_id=recovery_request_id,
+                            watch_id=source_watch_id,
+                            reason="source_circuit",
+                        )
                     await record_source_poll(redis, source=source_platform, outcome="paused")
                     return {
                         "status": "paused",
@@ -181,6 +279,15 @@ async def _poll_source(source_watch_id: int) -> dict[str, Any]:
                         message="Source platform is not supported",
                         disable=True,
                     )
+                    if recovery_request_id is not None:
+                        await record_terminal_source_failure(
+                            db,
+                            watch_id=source_watch_id,
+                            error_code="unsupported_source",
+                            recovery_request_id=recovery_request_id,
+                            retryable=False,
+                            reason_code="terminal_source_error",
+                        )
                     await record_source_poll(redis, source=source_platform, outcome="disabled")
                     return {
                         "status": "disabled",
@@ -247,6 +354,15 @@ async def _poll_source(source_watch_id: int) -> dict[str, Any]:
                 await record_source_poll(redis, source=source_platform, outcome=outcome)
                 if exc.retryable:
                     raise
+                if recovery_request_id is not None:
+                    await record_terminal_source_failure(
+                        db,
+                        watch_id=source_watch_id,
+                        error_code=exc.code,
+                        recovery_request_id=recovery_request_id,
+                        retryable=False,
+                        reason_code="terminal_source_error",
+                    )
                 return {
                     "status": "disabled" if disable else "failed",
                     "watch_id": source_watch_id,
@@ -290,6 +406,17 @@ async def _poll_source(source_watch_id: int) -> dict[str, Any]:
     finally:
         await redis.aclose()
         await engine.dispose()
+
+
+async def _inactive_recovery_reason(db: AsyncSession, watch_id: int) -> str:
+    watch = await db.get(SourceWatch, watch_id)
+    if watch is None or not watch.enabled:
+        return "watch_disabled"
+    if watch.pause_reason_code == "admin_manual":
+        return "manual_pause"
+    if watch.paused_at is not None:
+        return "automatic_pause"
+    return "claim_lease"
 
 
 async def _poll_arxiv(

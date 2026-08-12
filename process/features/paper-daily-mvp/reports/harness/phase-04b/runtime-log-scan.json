@@ -1,0 +1,9 @@
+{
+  "services_scanned": 3,
+  "marker_hits": {
+    "audit_key_exact": 0,
+    "email_marker": 0,
+    "password_assignment": 0,
+    "credential_marker": 0
+  }
+}

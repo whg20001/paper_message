@@ -13,6 +13,7 @@ os.environ.setdefault("REDIS_URL", "redis://localhost:6379/2")
 os.environ.setdefault("CELERY_BROKER_URL", "memory://")
 os.environ.setdefault("CELERY_RESULT_BACKEND", "cache+memory://")
 os.environ.setdefault("ENVIRONMENT", "test")
+os.environ.setdefault("AUDIT_IP_HASH_KEY", "openapi-only-audit-ip-hash-key-32-bytes")
 
 from app.core.config import Settings  # noqa: E402
 from app.main import create_app  # noqa: E402

@@ -2,7 +2,7 @@ from functools import lru_cache
 from typing import Literal, Self
 
 from email_validator import EmailNotValidError, validate_email
-from pydantic import Field, field_validator, model_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -65,10 +65,19 @@ class Settings(BaseSettings):
     source_stale_recovery_seconds: int = Field(default=600, ge=360, le=86400)
     metrics_enabled: bool = True
 
+    audit_ip_hash_key: SecretStr = Field(repr=False)
+
     session_cookie_secure: bool = False
     session_idle_seconds: int = Field(default=1800, ge=300, le=86400)
     session_absolute_seconds: int = Field(default=28800, ge=1800, le=604800)
     pre_session_seconds: int = Field(default=600, ge=60, le=3600)
+
+    @field_validator("audit_ip_hash_key")
+    @classmethod
+    def validate_audit_ip_hash_key(cls, value: SecretStr) -> SecretStr:
+        if len(value.get_secret_value().encode("utf-8")) < 32:
+            raise ValueError("AUDIT_IP_HASH_KEY must contain at least 32 bytes")
+        return value
 
     @field_validator("crossref_contact_email", "openalex_api_key", mode="before")
     @classmethod

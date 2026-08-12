@@ -1,5 +1,6 @@
 import uuid
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -27,6 +28,7 @@ class UserPublic(BaseModel):
 
     id: uuid.UUID
     email: str
+    role: Literal["user", "admin"]
     created_at: datetime
 
 

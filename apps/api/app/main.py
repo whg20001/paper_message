@@ -46,7 +46,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_origins=active_settings.allowed_origins,
         allow_credentials=True,
         allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
-        allow_headers=["accept", "content-type", "x-request-id", "x-csrf-token"],
+        allow_headers=[
+            "accept",
+            "content-type",
+            "idempotency-key",
+            "x-request-id",
+            "x-csrf-token",
+        ],
     )
     app.add_middleware(RequestIdMiddleware)
     register_exception_handlers(app)

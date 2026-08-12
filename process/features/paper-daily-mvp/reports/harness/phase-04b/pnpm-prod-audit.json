@@ -1,0 +1,17 @@
+{
+  "exit_status": 1,
+  "metadata": {
+    "vulnerabilities": {
+      "info": 0,
+      "low": 0,
+      "moderate": 0,
+      "high": 1,
+      "critical": 0
+    },
+    "dependencies": 17,
+    "devDependencies": 0,
+    "optionalDependencies": 84,
+    "totalDependencies": 101
+  },
+  "advisory_count": 1
+}

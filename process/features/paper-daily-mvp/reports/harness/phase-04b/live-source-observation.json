@@ -1,0 +1,36 @@
+{
+  "controlled_window_start": "2026-08-11T11:47:00Z",
+  "source_poll_log_lines_in_controlled_window": 0,
+  "external_host_markers_in_controlled_window": 0,
+  "runtime_papers": 613,
+  "runtime_source_records": 639,
+  "arxiv_live_enabled": false,
+  "pre_window_concern": {
+    "existing_scheduler_source_polls_after_runtime_restart": 2,
+    "processed_records": 0,
+    "paper_or_source_record_count_change": 0,
+    "mitigation": "runtime Beat and Worker were stopped before the controlled verification window; all automated verification used fixtures or isolated zero-watch services",
+    "user_accepted": true,
+    "accepted_at": "2026-08-11"
+  },
+  "post_acceptance_restoration": {
+    "authorized_by_user": true,
+    "restored_at": "2026-08-11T13:53:56Z",
+    "worker_health": "healthy",
+    "beat_state": "running",
+    "compose_services_running": 7,
+    "stale_recovery_result": {"resumed": 0, "rescheduled": 1},
+    "due_dispatches": 1,
+    "normal_source_polls": 1,
+    "source": "crossref",
+    "pages": 1,
+    "processed": 0,
+    "failed": 0,
+    "subsequent_due_dispatches": 0,
+    "tracebacks": 0,
+    "paper_or_source_record_count_change": 0,
+    "active_arxiv_watches": 0,
+    "open_source_run_failures": 0,
+    "active_recovery_requests": 0
+  }
+}

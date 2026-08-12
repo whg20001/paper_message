@@ -1,0 +1,16 @@
+{
+  "schemas_scanned": [
+    "AdminCorrectionListResponse",
+    "AdminCorrectionResponse",
+    "AdminFailureListResponse",
+    "AdminFailureResponse",
+    "AdminMutationResponse",
+    "AdminSourceWatchListResponse",
+    "AdminSourceWatchResponse",
+    "CorrectionCreate",
+    "CorrectionListResponse",
+    "CorrectionResolve",
+    "CorrectionResponse"
+  ],
+  "banned_field_findings": []
+}

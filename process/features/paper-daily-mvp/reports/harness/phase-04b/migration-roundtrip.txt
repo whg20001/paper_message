@@ -1,0 +1,48 @@
+ Container paper-daily-mvp-postgres-1 Running
+ Container paper-daily-mvp-redis-1 Running
+ Container paper-daily-mvp-postgres-1 Waiting
+ Container paper-daily-mvp-redis-1 Waiting
+ Container paper-daily-mvp-redis-1 Healthy
+ Container paper-daily-mvp-postgres-1 Healthy
+ Container paper-daily-mvp-api-run-b9bd11ad7c10 Creating
+ Container paper-daily-mvp-api-run-b9bd11ad7c10 Created
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+20260801_0007 (head)
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running downgrade 20260801_0007 -> 20260801_0006, Add admin audit, source recovery and correction state.
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade 20260801_0006 -> 20260801_0007, Add admin audit, source recovery and correction state.
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.plugins] setting up autogenerate plugin alembic.autogenerate.schemas
+INFO  [alembic.runtime.plugins] setting up autogenerate plugin alembic.autogenerate.tables
+INFO  [alembic.runtime.plugins] setting up autogenerate plugin alembic.autogenerate.types
+INFO  [alembic.runtime.plugins] setting up autogenerate plugin alembic.autogenerate.constraints
+INFO  [alembic.runtime.plugins] setting up autogenerate plugin alembic.autogenerate.defaults
+INFO  [alembic.runtime.plugins] setting up autogenerate plugin alembic.autogenerate.comments
+INFO  [alembic.ddl.postgresql] Detected sequence named 'paper_source_records_id_seq' as owned by integer column 'paper_source_records(id)', assuming SERIAL and omitting
+INFO  [alembic.ddl.postgresql] Detected sequence named 'audit_logs_id_seq' as owned by integer column 'audit_logs(id)', assuming SERIAL and omitting
+INFO  [alembic.ddl.postgresql] Detected sequence named 'papers_id_seq' as owned by integer column 'papers(id)', assuming SERIAL and omitting
+INFO  [alembic.ddl.postgresql] Detected sequence named 'feed_items_id_seq' as owned by integer column 'feed_items(id)', assuming SERIAL and omitting
+INFO  [alembic.ddl.postgresql] Detected sequence named 'journals_id_seq' as owned by integer column 'journals(id)', assuming SERIAL and omitting
+INFO  [alembic.ddl.postgresql] Detected sequence named 'paper_keywords_id_seq' as owned by integer column 'paper_keywords(id)', assuming SERIAL and omitting
+INFO  [alembic.ddl.postgresql] Detected sequence named 'paper_relations_id_seq' as owned by integer column 'paper_relations(id)', assuming SERIAL and omitting
+INFO  [alembic.ddl.postgresql] Detected sequence named 'paper_identifiers_id_seq' as owned by integer column 'paper_identifiers(id)', assuming SERIAL and omitting
+INFO  [alembic.ddl.postgresql] Detected sequence named 'taxonomy_nodes_id_seq' as owned by integer column 'taxonomy_nodes(id)', assuming SERIAL and omitting
+INFO  [alembic.ddl.postgresql] Detected sequence named 'daily_feeds_id_seq' as owned by integer column 'daily_feeds(id)', assuming SERIAL and omitting
+INFO  [alembic.ddl.postgresql] Detected sequence named 'journal_source_identifiers_id_seq' as owned by integer column 'journal_source_identifiers(id)', assuming SERIAL and omitting
+INFO  [alembic.ddl.postgresql] Detected sequence named 'task_failures_id_seq' as owned by integer column 'task_failures(id)', assuming SERIAL and omitting
+INFO  [alembic.ddl.postgresql] Detected sequence named 'source_run_failures_id_seq' as owned by integer column 'source_run_failures(id)', assuming SERIAL and omitting
+INFO  [alembic.ddl.postgresql] Detected sequence named 'paper_versions_id_seq' as owned by integer column 'paper_versions(id)', assuming SERIAL and omitting
+INFO  [alembic.ddl.postgresql] Detected sequence named 'paper_authors_id_seq' as owned by integer column 'paper_authors(id)', assuming SERIAL and omitting
+INFO  [alembic.ddl.postgresql] Detected sequence named 'subscription_filters_id_seq' as owned by integer column 'subscription_filters(id)', assuming SERIAL and omitting
+INFO  [alembic.ddl.postgresql] Detected sequence named 'subscription_matches_id_seq' as owned by integer column 'subscription_matches(id)', assuming SERIAL and omitting
+INFO  [alembic.ddl.postgresql] Detected sequence named 'source_watches_id_seq' as owned by integer column 'source_watches(id)', assuming SERIAL and omitting
+INFO  [alembic.ddl.postgresql] Detected sequence named 'paper_topics_id_seq' as owned by integer column 'paper_topics(id)', assuming SERIAL and omitting
+No new upgrade operations detected.
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+20260801_0007 (head)

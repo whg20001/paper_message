@@ -1,9 +1,14 @@
+from app.models.admin_command import AdminCommand
+from app.models.audit_log import AuditLog
+from app.models.correction_request import CorrectionRequest
 from app.models.feed import DailyFeed, FeedItem
 from app.models.journal import Journal, JournalISSN
 from app.models.paper import Paper, PaperAuthor, PaperKeyword, PaperSourceRecord
 from app.models.paper_identity import JournalSourceIdentifier, PaperIdAlias, PaperIdentifier
 from app.models.paper_relation import PaperRelation
 from app.models.paper_version import PaperVersion
+from app.models.recovery_request import RecoveryRequest
+from app.models.source_run_failure import SourceRunFailure
 from app.models.source_watch import SourceCheckpoint, SourceWatch, SubscriptionWatch
 from app.models.subscription import Subscription, SubscriptionJournal, SubscriptionSource
 from app.models.subscription_filter import SubscriptionFilter, SubscriptionTaxonomyFilter
@@ -13,6 +18,9 @@ from app.models.taxonomy import PaperTopic, TaxonomyNode
 from app.models.user import User, UserSession
 
 __all__ = [
+    "AdminCommand",
+    "AuditLog",
+    "CorrectionRequest",
     "DailyFeed",
     "FeedItem",
     "Journal",
@@ -27,7 +35,9 @@ __all__ = [
     "PaperSourceRecord",
     "PaperVersion",
     "PaperTopic",
+    "RecoveryRequest",
     "SourceCheckpoint",
+    "SourceRunFailure",
     "SourceWatch",
     "Subscription",
     "SubscriptionFilter",

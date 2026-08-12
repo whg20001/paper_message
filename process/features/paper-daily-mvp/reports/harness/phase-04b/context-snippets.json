@@ -1,0 +1,37 @@
+{
+  "phase": "04B",
+  "execute_anchor": "process/features/paper-daily-mvp/active/phase_04b_admin_audit_compliance_PLAN_11-08-26.md",
+  "parent": "process/features/paper-daily-mvp/active/phase_04_production_readiness_PLAN_31-07-26.md",
+  "upstream_baseline": "process/features/paper-daily-mvp/completed/completed_phase_04a_resilience_observability_PLAN_11-08-26.md",
+  "context": [
+    "process/context/all-context.md",
+    "process/context/tests/all-tests.md"
+  ],
+  "contracts": {
+    "record_rejection": "diagnostic only; never advertised as exact replay",
+    "source_run_failure": "one unresolved failure per Watch; stable bounded error code only",
+    "recovery_request": "durable source-window intent dispatched only through source.dispatch_due -> source.poll",
+    "admin_command": "actor-global UUID idempotency key, HMAC request fingerprint, advisory transaction lock and original result replay",
+    "manual_pause": "resume_at is null and admin_manual wins over success, circuit and stale recovery finalizers",
+    "correction": "status workflow only; bibliographic truth is immutable",
+    "audit": "fixed event/outcome/detail allowlists; failed login has null actor and HMAC IP hash only"
+  },
+  "runtime_final": {
+    "migration": "20260801_0007",
+    "users": 7,
+    "papers": 613,
+    "source_records": 639,
+    "source_watches": 8,
+    "manual_pauses": 0,
+    "source_run_failures": 0,
+    "recovery_requests": 0,
+    "correction_requests": 0,
+    "admin_commands": 0,
+    "daily_feeds": 6,
+    "feed_items": 120,
+    "arxiv_live_enabled": false,
+    "compose_services_running": 7,
+    "worker_health": "healthy",
+    "beat_state": "running"
+  }
+}

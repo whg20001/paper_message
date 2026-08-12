@@ -1,0 +1,29 @@
+{
+  "phase": "04B",
+  "decision": "VERIFIED_USER_ACCEPTED",
+  "approved_scope": "admin authorization, privacy-safe audit, durable source-window recovery, corrections and compliance UX",
+  "out_of_scope_preserved": [
+    "Phase 04C production deployment, TLS, backup and request-body controls",
+    "Phase 04D launch scanner and smoke gates",
+    "continuous arXiv live ingestion",
+    "bibliographic mutation from correction decisions",
+    "exact replay of Record Rejections"
+  ],
+  "review": {
+    "implementation_matches_plan": true,
+    "migration_reversible": true,
+    "public_contracts_generated": true,
+    "security_reachable_critical_high": 0,
+    "compliance_failure_count": 0,
+    "regressions": "19 isolated Chromium tests, 74 API non-integration tests and 27 integration tests passed",
+    "runtime_identity_counts_preserved": true,
+    "user_acceptance": true,
+    "accepted_at": "2026-08-11"
+  },
+  "accepted_concerns": [
+    "Two pre-existing scheduler source polls occurred after the development runtime restart before the controlled verification window. They processed zero records and changed no Paper/source-record counts. The user explicitly accepted this deviation.",
+    "Five transitive Node High advisories remain documented for Phase 04D; none is reachable through the implemented Phase 04B request/data paths."
+  ],
+  "operational_state": "User-authorized Beat and Worker restoration completed. Seven Compose services are running; Worker is healthy and Beat is running. One due Crossref poll completed one page with processed=0 and failed=0. Runtime counts remain stable and arXiv live is disabled.",
+  "next_step": "Offer a logical Phase 04B execution commit. Then wait for explicit UPDATE PROCESS to archive the verified plan and reconcile durable context. Do not begin Phase 04C before archive."
+}

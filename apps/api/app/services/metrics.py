@@ -9,6 +9,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.metrics import normalize_source, read_metric_counters
+from app.models.source_run_failure import SourceRunFailure
 from app.models.source_watch import SourceWatch
 from app.models.task_failure import TaskFailure
 
@@ -37,12 +38,13 @@ async def render_prometheus_metrics(db: AsyncSession, redis: Redis) -> str:
                         SourceWatch.enabled,
                         SourceWatch.paused_at,
                         SourceWatch.resume_at,
+                        SourceWatch.pause_reason_code,
                     )
                 ),
                 timeout=1.0,
             )
         ).all()
-        for source, enabled, paused_at, resume_at in watch_rows:
+        for source, enabled, paused_at, resume_at, pause_reason_code in watch_rows:
             normalized_source = normalize_source(source)
             actively_paused = bool(
                 enabled and paused_at is not None and (resume_at is None or resume_at > now)
@@ -51,7 +53,8 @@ async def render_prometheus_metrics(db: AsyncSession, redis: Redis) -> str:
                 state = "disabled"
             elif actively_paused:
                 state = "paused"
-                open_circuits[normalized_source] += 1
+                if pause_reason_code in {"watch_error_threshold", "source_global_circuit"}:
+                    open_circuits[normalized_source] += 1
             else:
                 state = "enabled"
             watch_states[(normalized_source, state)] += 1
@@ -68,6 +71,18 @@ async def render_prometheus_metrics(db: AsyncSession, redis: Redis) -> str:
         ).all()
         for source, count in failure_rows:
             open_failures[normalize_source(source or "unknown")] += int(count)
+        source_failure_rows = (
+            await asyncio.wait_for(
+                db.execute(
+                    select(SourceRunFailure.source_platform, func.count(SourceRunFailure.id))
+                    .where(SourceRunFailure.status != "resolved")
+                    .group_by(SourceRunFailure.source_platform)
+                ),
+                timeout=1.0,
+            )
+        ).all()
+        for source, count in source_failure_rows:
+            open_failures[normalize_source(source)] += int(count)
     except (SQLAlchemyError, TimeoutError):
         await db.rollback()
         database_up = 0

@@ -94,7 +94,7 @@ export function SubscriptionDashboard() {
 
   return (
     <main className="dashboard-shell" id="main-content">
-      <DashboardNav email={user?.email} />
+      <DashboardNav email={user?.email} role={user?.role} />
       <section className="dashboard-intro dashboard-intro-split">
         <div>
           <p className="section-kicker">研究关注 / {subscriptions.length.toString().padStart(2, "0")}</p>

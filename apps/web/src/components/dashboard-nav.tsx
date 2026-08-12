@@ -8,9 +8,10 @@ import { LogoutButton } from "@/components/auth/logout-button";
 const links = [
   { href: "/feeds", label: "今日日报" },
   { href: "/subscriptions", label: "研究关注" },
+  { href: "/corrections", label: "纠错" },
 ];
 
-export function DashboardNav({ email }: { email?: string | null | undefined }) {
+export function DashboardNav({ email, role }: { email?: string | null | undefined; role?: "user" | "admin" | null | undefined }) {
   const pathname = usePathname();
   return (
     <header className="dashboard-nav">
@@ -19,7 +20,7 @@ export function DashboardNav({ email }: { email?: string | null | undefined }) {
         <span><strong>Paper Daily</strong><small>只读书目日报</small></span>
       </Link>
       <nav className="dashboard-links" aria-label="主要导航">
-        {links.map((link) => (
+        {[...links, ...(role === "admin" ? [{ href: "/admin/sources", label: "管理" }] : [])].map((link) => (
           <Link
             aria-current={pathname.startsWith(link.href) ? "page" : undefined}
             className={pathname.startsWith(link.href) ? "active" : undefined}

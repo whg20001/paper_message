@@ -33,7 +33,7 @@ export default function Home() {
         <SystemStatus />
       </section>
 
-      <footer><span>公开书目元数据</span><span>可追溯来源</span><span>官方链接优先</span></footer>
+      <footer><span>公开书目元数据</span><Link href="/sources">来源说明</Link><Link href="/privacy">隐私说明</Link><Link href="/corrections">提交纠错</Link></footer>
     </main>
   );
 }

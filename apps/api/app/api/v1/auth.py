@@ -28,7 +28,9 @@ from app.security.sessions import (
     set_pre_session_cookie,
     set_session_cookie,
 )
+from app.services.audit import record_audit_event
 from app.services.auth import authenticate_account, register_account
+from app.services.client_identity import audit_ip_hash
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 _GENERIC_REGISTRATION = "If the address is eligible, the account is ready. Please sign in."
@@ -150,7 +152,31 @@ async def login(
         settings=settings,
     )
     if result is None:
+        await record_audit_event(
+            db,
+            event_type="auth.login",
+            outcome="failure",
+            actor_role=None,
+            ip_hash=audit_ip_hash(request, settings),
+            safe_details={
+                "reason_code": "invalid_credentials",
+                "result_status": "login_failed",
+            },
+        )
+        await db.commit()
         raise HTTPException(status_code=401, detail=_GENERIC_LOGIN_FAILURE)
+    await record_audit_event(
+        db,
+        event_type="auth.login",
+        outcome="success",
+        actor_user_id=result.user.id,
+        actor_role=result.user.role,
+        target_type="user_session",
+        target_id=str(result.created_session.session.id),
+        ip_hash=audit_ip_hash(request, settings),
+        safe_details={"result_status": "login_succeeded"},
+    )
+    await db.commit()
     set_session_cookie(response, settings, result.created_session.raw_session_token)
     return LoginResponse(
         user=UserPublic.model_validate(result.user),
@@ -168,6 +194,17 @@ async def logout(
 ) -> Response:
     require_authenticated_csrf(request, auth, settings)
     await revoke_session(db, auth.session.id)
+    await record_audit_event(
+        db,
+        event_type="auth.logout",
+        outcome="success",
+        actor_user_id=auth.user.id,
+        actor_role=auth.user.role,
+        target_type="user_session",
+        target_id=str(auth.session.id),
+        ip_hash=audit_ip_hash(request, settings),
+        safe_details={"result_status": "logout_succeeded"},
+    )
     await db.commit()
     clear_session_cookie(response, settings)
     response.status_code = status.HTTP_204_NO_CONTENT

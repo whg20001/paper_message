@@ -53,7 +53,6 @@ async def authenticate_account(
     if user is None:
         return None
     created_session = await create_user_session(db, user_id=user.id, settings=settings)
-    await db.commit()
     return LoginResult(user=user, created_session=created_session)
 
 

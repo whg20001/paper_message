@@ -4,6 +4,125 @@
  */
 
 export interface paths {
+    "/api/v1/admin/corrections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Corrections */
+        get: operations["list_corrections_api_v1_admin_corrections_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/corrections/{correction_id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resolve Correction */
+        post: operations["resolve_correction_api_v1_admin_corrections__correction_id__resolve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/failures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Failures */
+        get: operations["list_failures_api_v1_admin_failures_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/source-run-failures/{failure_id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Retry Failure */
+        post: operations["retry_failure_api_v1_admin_source_run_failures__failure_id__retry_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/source-watches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Watches */
+        get: operations["list_watches_api_v1_admin_source_watches_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/source-watches/{watch_id}/pause": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pause */
+        post: operations["pause_api_v1_admin_source_watches__watch_id__pause_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/source-watches/{watch_id}/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resume */
+        post: operations["resume_api_v1_admin_source_watches__watch_id__resume_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/csrf": {
         parameters: {
             query?: never;
@@ -168,6 +287,24 @@ export interface paths {
         get: operations["search_topics_api_v1_catalog_topics_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/corrections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Own */
+        get: operations["list_own_api_v1_corrections_get"];
+        put?: never;
+        /** Create */
+        post: operations["create_api_v1_corrections_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -422,6 +559,178 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AdminCorrectionListResponse */
+        AdminCorrectionListResponse: {
+            /** Items */
+            items: components["schemas"]["AdminCorrectionResponse"][];
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Total */
+            total: number;
+        };
+        /** AdminCorrectionResponse */
+        AdminCorrectionResponse: {
+            /** Claimed Value */
+            claimed_value: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Field Name
+             * @enum {string}
+             */
+            field_name: "title" | "author_name" | "author_affiliation" | "container_title" | "publication_date" | "volume_issue_pages" | "identifier" | "other_bibliographic";
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Paper Id */
+            paper_id: number;
+            /** Paper Title */
+            paper_title: string;
+            /** Reason */
+            reason: string;
+            /** Resolution Note */
+            resolution_note: string | null;
+            /** Resolved At */
+            resolved_at: string | null;
+            /** Resolved By */
+            resolved_by: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "accepted" | "rejected";
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+        };
+        /** AdminFailureListResponse */
+        AdminFailureListResponse: {
+            /** Items */
+            items: components["schemas"]["AdminFailureResponse"][];
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Total */
+            total: number;
+        };
+        /** AdminFailureResponse */
+        AdminFailureResponse: {
+            /** Attempt Count */
+            attempt_count: number;
+            /** Error Code */
+            error_code: string;
+            /** Id */
+            id: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "record_rejection" | "source_run";
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+            /** Recovery Request Id */
+            recovery_request_id?: string | null;
+            /** Recovery Status */
+            recovery_status?: ("pending" | "dispatched" | "completed" | "failed" | "cancelled") | null;
+            /** Retryable */
+            retryable: boolean;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "crossref" | "openalex" | "arxiv" | "unknown";
+            /** Source Watch Id */
+            source_watch_id: number | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "open" | "recovery_requested" | "resolved";
+        };
+        /** AdminMutationResponse */
+        AdminMutationResponse: {
+            /** Audit Event Id */
+            audit_event_id: number;
+            /** Blocked Reason */
+            blocked_reason?: ("manual_pause" | "automatic_pause" | "watch_disabled" | "source_circuit" | "claim_lease") | null;
+            /** Recovery Request Id */
+            recovery_request_id?: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "paused" | "already_paused" | "resumed" | "already_active" | "retry_accepted" | "retry_already_pending" | "correction_accepted" | "correction_rejected" | "already_resolved";
+        };
+        /** AdminSourceWatchListResponse */
+        AdminSourceWatchListResponse: {
+            /** Items */
+            items: components["schemas"]["AdminSourceWatchResponse"][];
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Total */
+            total: number;
+        };
+        /** AdminSourceWatchResponse */
+        AdminSourceWatchResponse: {
+            /** Consecutive Errors */
+            consecutive_errors: number;
+            /** Enabled */
+            enabled: boolean;
+            /** Id */
+            id: number;
+            /** Last Attempt At */
+            last_attempt_at: string | null;
+            /** Last Error Code */
+            last_error_code: string | null;
+            /** Last Success At */
+            last_success_at: string | null;
+            /**
+             * Next Run At
+             * Format: date-time
+             */
+            next_run_at: string;
+            /** Pause Reason Code */
+            pause_reason_code: string | null;
+            /** Poll Interval Seconds */
+            poll_interval_seconds: number;
+            /** Scope Label */
+            scope_label: string;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "crossref" | "openalex" | "arxiv" | "unknown";
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "active" | "disabled" | "manual_paused" | "automatic_paused";
+            /**
+             * Watch Type
+             * @enum {string}
+             */
+            watch_type: "journal" | "category";
+        };
         /** ArxivCategoryCatalogResponse */
         ArxivCategoryCatalogResponse: {
             /** Catalog Version */
@@ -562,6 +871,81 @@ export interface components {
              * @enum {string}
              */
             redis: "ready" | "unavailable";
+        };
+        /** CorrectionCreate */
+        CorrectionCreate: {
+            /** Claimed Value */
+            claimed_value: string;
+            /**
+             * Field Name
+             * @enum {string}
+             */
+            field_name: "title" | "author_name" | "author_affiliation" | "container_title" | "publication_date" | "volume_issue_pages" | "identifier" | "other_bibliographic";
+            /** Paper Id */
+            paper_id: number;
+            /** Reason */
+            reason: string;
+        };
+        /** CorrectionListResponse */
+        CorrectionListResponse: {
+            /** Items */
+            items: components["schemas"]["CorrectionResponse"][];
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Total */
+            total: number;
+        };
+        /** CorrectionResolve */
+        CorrectionResolve: {
+            /** Resolution Note */
+            resolution_note?: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "accepted" | "rejected";
+        };
+        /** CorrectionResponse */
+        CorrectionResponse: {
+            /** Claimed Value */
+            claimed_value: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Field Name
+             * @enum {string}
+             */
+            field_name: "title" | "author_name" | "author_affiliation" | "container_title" | "publication_date" | "volume_issue_pages" | "identifier" | "other_bibliographic";
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Paper Id */
+            paper_id: number;
+            /** Paper Title */
+            paper_title: string;
+            /** Reason */
+            reason: string;
+            /** Resolution Note */
+            resolution_note: string | null;
+            /** Resolved At */
+            resolved_at: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "accepted" | "rejected";
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
         };
         /** CsrfResponse */
         CsrfResponse: {
@@ -1230,6 +1614,11 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "user" | "admin";
         };
         /** ValidationError */
         ValidationError: {
@@ -1253,6 +1642,236 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    list_corrections_api_v1_admin_corrections_get: {
+        parameters: {
+            query?: {
+                status?: ("pending" | "accepted" | "rejected") | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminCorrectionListResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resolve_correction_api_v1_admin_corrections__correction_id__resolve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                correction_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CorrectionResolve"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminMutationResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_failures_api_v1_admin_failures_get: {
+        parameters: {
+            query?: {
+                kind?: ("record_rejection" | "source_run") | null;
+                status?: ("open" | "recovery_requested" | "resolved") | null;
+                source?: ("crossref" | "openalex" | "arxiv") | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminFailureListResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    retry_failure_api_v1_admin_source_run_failures__failure_id__retry_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                failure_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminMutationResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_watches_api_v1_admin_source_watches_get: {
+        parameters: {
+            query?: {
+                source?: ("crossref" | "openalex" | "arxiv") | null;
+                state?: ("active" | "disabled" | "manual_paused" | "automatic_paused") | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminSourceWatchListResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pause_api_v1_admin_source_watches__watch_id__pause_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                watch_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminMutationResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resume_api_v1_admin_source_watches__watch_id__resume_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                watch_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminMutationResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     issue_csrf_api_v1_auth_csrf_get: {
         parameters: {
             query?: never;
@@ -1513,6 +2132,71 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TopicSearchResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_own_api_v1_corrections_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorrectionListResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_api_v1_corrections_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CorrectionCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorrectionResponse"];
                 };
             };
             /** @description Validation Error */

@@ -1,0 +1,54 @@
+{
+  "method": "vc-security STRIDE + OWASP review",
+  "scope": [
+    "apps/api/app/api/v1/auth.py",
+    "apps/api/app/api/v1/admin/",
+    "apps/api/app/api/v1/corrections.py",
+    "apps/api/app/dependencies/admin.py",
+    "apps/api/app/services/admin_commands.py",
+    "apps/api/app/services/audit.py",
+    "apps/api/app/services/client_identity.py",
+    "apps/api/app/services/corrections.py",
+    "apps/api/app/repositories/source_failures.py",
+    "apps/api/app/repositories/watches.py",
+    "apps/api/app/tasks/source.py",
+    "apps/web/src/components/admin/",
+    "apps/web/src/components/corrections/",
+    "scripts/compliance-scan.sh"
+  ],
+  "summary": {
+    "files_secret_scanned": 222,
+    "critical": 0,
+    "reachable_high": 0,
+    "medium": 0,
+    "low": 0,
+    "informational": 2
+  },
+  "stride": {
+    "spoofing": "Server-side Session lookup and admin role dependency; unauthenticated 401 and non-admin stable 404 verified.",
+    "tampering": "CSRF, bounded Pydantic schemas, UUID Idempotency-Key, PostgreSQL locks and parameterized SQL verified.",
+    "repudiation": "Login/logout, denied admin access, mutations, role changes and recovery transitions use fixed audit events; protected mutations roll back if audit persistence fails.",
+    "information_disclosure": "Audit details, admin projections, OpenAPI, Redis, runtime logs and secret scans found zero prohibited values. Correction text remains outside audit and renders as inert React text.",
+    "denial_of_service": "All list endpoints enforce limit <= 100; correction text is bounded; recovery uses claim lease, advisory lock, source circuit and max retries.",
+    "elevation_of_privilege": "Role provisioning is CLI-only, revokes Sessions and is tested for IDOR, CSRF and admin role enforcement."
+  },
+  "owasp": {
+    "A01_broken_access_control": "pass",
+    "A02_cryptographic_failures": "pass for Phase 04B scope; HMAC secret is required and uncommitted",
+    "A03_injection": "pass; parameterized SQL and escaped UI rendering",
+    "A04_insecure_design": "pass; AdminCommand and Recovery Request are durable seams",
+    "A05_security_misconfiguration": "pass for Phase 04B; host metrics remains 404",
+    "A06_vulnerable_components": "deferred scanner debt documented below",
+    "A07_authentication_failures": "pass; generic errors, rate gate, atomic Session/audit and Session revoke",
+    "A08_data_integrity_failures": "pass; effect-idempotent recovery and immutable bibliographic truth",
+    "A09_logging_failures": "pass; fixed audit allowlists and count-only compliance scan",
+    "A10_ssrf": "not introduced; no user-supplied URL is fetched"
+  },
+  "scanner_evidence": {
+    "python_pip_audit": "0 vulnerable dependencies",
+    "bandit": "One B405 Low false positive: arXiv imports Element for typing while parsing uses defusedxml.ElementTree.fromstring.",
+    "node_audit": "0 Critical, 5 High advisories. Four are development/build tooling paths; nanoid is reached through Next -> postcss build tooling and the application never calls a custom generator with user-controlled size. Launch zero-High remediation remains Phase 04D work.",
+    "secret_scan": "0 production regex matches and 0 exact AUDIT_IP_HASH_KEY matches outside ignored .env"
+  },
+  "blocking_findings": []
+}
