@@ -1,6 +1,7 @@
 {
   "phase": "04B",
-  "execute_anchor": "process/features/paper-daily-mvp/active/phase_04b_admin_audit_compliance_PLAN_11-08-26.md",
+  "historical_plan": "process/features/paper-daily-mvp/completed/completed_phase_04b_admin_audit_compliance_PLAN_11-08-26.md",
+  "execution_commit": "9463a32",
   "parent": "process/features/paper-daily-mvp/active/phase_04_production_readiness_PLAN_31-07-26.md",
   "upstream_baseline": "process/features/paper-daily-mvp/completed/completed_phase_04a_resilience_observability_PLAN_11-08-26.md",
   "context": [
@@ -16,6 +17,7 @@
     "correction": "status workflow only; bibliographic truth is immutable",
     "audit": "fixed event/outcome/detail allowlists; failed login has null actor and HMAC IP hash only"
   },
+  "next_phase": "Phase 04C RESEARCH using process/features/paper-daily-mvp/active/phase_04c_production_deployment_backup_PLAN_11-08-26.md",
   "runtime_final": {
     "migration": "20260801_0007",
     "users": 7,

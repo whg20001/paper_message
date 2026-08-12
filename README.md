@@ -2,7 +2,7 @@
 
 面向科研人员的个性化论文日报平台。MVP 只聚合公开书目元数据，不采集或展示摘要、正文、图表及 PDF。
 
-当前已验证实现范围为 **Phase 04A：来源弹性、恢复与内部可观测性**：在 Phase 03 的期刊/预印本产品闭环上，新增持久 per-Watch pause、Redis per-source circuit、stale recovery、opaque HTTP/Celery correlation 和内部 Prometheus metrics。Phase 04B–04D 的 admin/audit、生产部署/备份和最终上线验证尚未执行；arXiv 持续 live 默认关闭。
+当前已验证实现范围为 **Phase 04B：管理、审计、来源恢复、纠错与合规 UX**：在 Phase 04A 的来源弹性/内部指标之上，新增 CLI-only admin role、privacy-safe audit、深的 AdminCommand 幂等 seam、durable source-window Recovery Request、manual-pause precedence、owner-scoped corrections，以及 `/privacy`、`/sources` 和 admin/correction 页面。Phase 04C–04D 的生产 TLS/body cap/container/backup 和最终上线验证尚未执行；arXiv 持续 live 默认关闭。
 
 ## Stack
 
@@ -97,11 +97,13 @@ pnpm api:test
 pnpm openapi:check
 pnpm build
 pnpm api:test:integration   # guarded paper_daily_test + Redis 3/4/5
+pnpm compliance:scan       # count-only DB/OpenAPI/Redis/log/secret/dependency checks
 pnpm test:e2e --grep @crossref
 pnpm test:e2e --grep @matching
 pnpm test:e2e --grep @feeds
 pnpm test:e2e --grep @arxiv
 pnpm test:e2e --grep @foundation
+pnpm test:e2e --grep @phase04b
 ```
 
 See `process/context/tests/all-tests.md` for runner mapping, migration checks, failure injection and debugging.
@@ -140,7 +142,7 @@ docker compose --env-file .env -f infra/docker-compose.yml exec worker \
   celery -A app.tasks.celery_app:celery_app inspect ping
 ```
 
-Tasks include `system.ping`, `source.dispatch_due`, `source.poll`, `source.recover_stale`, `paper.match`, `paper.relate`, `subscription.match`, `feed.materialize_due`, and `feed.materialize`. Source/feed tasks use late acknowledgement and idempotent database paths. Due source claims use a bounded lease; persistent Watch pause and Redis per-source circuits prevent retry storms without changing user intent. Runtime Redis databases are broker `/0`, result backend `/1`, application/session/rate/preview/source-circuit/metrics state `/2`; API integration tests use isolated `/3`, `/4`, `/5`.
+Tasks include `system.ping`, `source.dispatch_due`, `source.poll`, `source.recover_stale`, `paper.match`, `paper.relate`, `subscription.match`, `feed.materialize_due`, and `feed.materialize`. Source/feed tasks use late acknowledgement and idempotent database paths. Due source claims use a bounded lease；durable Recovery Requests attach only scalar internal IDs and continue through advisory lock、manual/automatic pause and per-source circuit checks. Runtime Redis databases are broker `/0`, result backend `/1`, application/session/rate/preview/source-circuit/metrics state `/2`; API integration tests use isolated `/3`, `/4`, `/5`.
 
 ## Security and Compliance Defaults
 
@@ -154,6 +156,9 @@ Tasks include `system.ping`, `source.dispatch_due`, `source.poll`, `source.recov
 - Local HTTP explicitly uses `SESSION_COOKIE_SECURE=false`; production refuses that value and requires HTTPS cookie configuration.
 - Internal `/metrics` uses low-cardinality route/source/outcome/state labels; base Caddy does not expose it.
 - Automatic source recovery never advances/erases checkpoint high-water or pending windows.
+- Admin mutations require authenticated admin、CSRF and UUID `Idempotency-Key`; non-admin access returns stable 404 and command/audit/domain changes are atomic.
+- Audit details are fixed allowlists；failed login stores no email/raw IP，and IP uses HMAC-SHA256 with required local `AUDIT_IP_HASH_KEY`.
+- Correction resolution changes request state only；user text renders as inert escaped text and never edits bibliographic truth.
 - Container images and application dependencies are lockfile/digest pinned.
 
 ## Plans and Context
@@ -165,7 +170,8 @@ Tasks include `system.ping`, `source.dispatch_due`, `source.poll`, `source.recov
 - Completed Phase 02: `process/features/paper-daily-mvp/completed/completed_phase_02_openalex_matching_feeds_PLAN_31-07-26.md`
 - Completed Phase 03: `process/features/paper-daily-mvp/completed/completed_phase_03_arxiv_preprints_PLAN_31-07-26.md`
 - Completed Phase 04A: `process/features/paper-daily-mvp/completed/completed_phase_04a_resilience_observability_PLAN_11-08-26.md`
+- Completed Phase 04B: `process/features/paper-daily-mvp/completed/completed_phase_04b_admin_audit_compliance_PLAN_11-08-26.md`
 - Phase 04 umbrella: `process/features/paper-daily-mvp/active/phase_04_production_readiness_PLAN_31-07-26.md`
-- Next research plan: `process/features/paper-daily-mvp/active/phase_04b_admin_audit_compliance_PLAN_11-08-26.md`
+- Next research plan: `process/features/paper-daily-mvp/active/phase_04c_production_deployment_backup_PLAN_11-08-26.md`
 - Approach A decision record: `PHASE_01_APPROACH_A_DECISIONS.md`
 - Context router: `process/context/all-context.md`

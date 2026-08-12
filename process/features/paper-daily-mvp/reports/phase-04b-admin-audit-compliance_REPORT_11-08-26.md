@@ -1,10 +1,11 @@
 # Phase 04B 管理、审计、来源恢复、纠错与合规 UX 实施报告
 
 **报告时间**：2026-08-11 20:05 +08:00
-**执行计划**：`process/features/paper-daily-mvp/active/phase_04b_admin_audit_compliance_PLAN_11-08-26.md`
+**历史计划**：`process/features/paper-daily-mvp/completed/completed_phase_04b_admin_audit_compliance_PLAN_11-08-26.md`
+**执行提交**：`9463a32 feat(paper-daily): add admin audit recovery and compliance`
 **当前结论**：`✅ VERIFIED` — 实现、技术验证、偏差披露、用户明确验收与 scheduler 恢复均完成。
 **用户验收**：用户于 2026-08-11 明确确认 Phase 04B，并授权恢复 Beat/Worker。
-**执行状态**：verified plan 仍保留在 active，等待显式 `ENTER UPDATE PROCESS MODE` 归档；Phase 04C 尚未授权。
+**执行状态**：verified plan 已通过 UPDATE PROCESS 归档；Phase 04C RESEARCH 是下一有效状态，但 04C EXECUTE 尚未授权。
 **外部来源状态**：`ARXIV_LIVE_ENABLED=false`；隔离测试 project enabled Watches 为 0。开发 runtime 重启后、受控验证窗口开始前，既有 Crossref/OpenAlex scheduler 各完成 1 次 poll，均 `processed=0`；用户接受该偏差后恢复 Beat/Worker，一条 due Crossref Watch 正常完成 1 page、`processed=0`。Paper/SourceRecord counts 始终无变化，未发生 arXiv 请求。详见 `live-source-observation.json`。
 
 ## 1. 实现结果
@@ -341,8 +342,8 @@ Phase 04B implementation、technical verification、explicit user acceptance and
 
 Next valid actions：
 
-1. create a logical Phase 04B execution commit after explicit user authorization；
-2. enter `UPDATE PROCESS` only through an explicit command，archive this plan and reconcile durable context；
-3. begin Phase 04C only after that archive transition。
+1. Phase 04B execution commit `9463a32` and UPDATE PROCESS archive are complete；
+2. begin Phase 04C RESEARCH using the archived 04B plan/report/harness as upstream evidence；
+3. do not enter Phase 04C EXECUTE without fresh research, destructive-preflight review and explicit authorization。
 
-No commit、push、UPDATE PROCESS or Phase 04C execution is implied by this acceptance message。
+No push or Phase 04C execution is implied by this archive transition。

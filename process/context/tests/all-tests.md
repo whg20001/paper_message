@@ -2,7 +2,7 @@
 
 ## Scope
 
-Authoritative runner and command map for the Paper Daily monorepo after verified Phase 04A. Read this file before changing tests, source resilience, external-source behavior, CI, Docker health checks, migrations, sessions, metrics or generated API contracts.
+Authoritative runner and command map for the Paper Daily monorepo after verified Phase 04B. Read this file before changing tests, source resilience/recovery, admin/auth/audit, corrections, external-source behavior, CI, Docker health checks, migrations, sessions, metrics, compliance scans or generated API contracts.
 
 ## Prerequisites
 
@@ -35,6 +35,7 @@ Never commit, echo or paste `.env`. All Docker tests use the isolated Compose pr
 | TypeScript types | `tsc --noEmit` | `apps/web/`, `packages/api-client/` |
 | Contract drift | FastAPI OpenAPI + openapi-typescript + diff | `scripts/check-openapi.sh` |
 | Runtime | Docker Compose + Caddy | `infra/docker-compose.yml` |
+| Compliance | Count-only shell/Python/SQL scanners | `scripts/compliance-scan.sh`, `pnpm compliance:scan` |
 
 ## Static and Unit Gate
 
@@ -47,7 +48,7 @@ pnpm openapi:check
 pnpm build
 ```
 
-All six must pass before container/E2E validation. The Phase 04A verified baseline has 68 API unit/contract tests and 20 API integration tests. Representative isolated browser regression passed 13 scenarios; counts may increase, so pass/fail and required behavior matter more than preserving exact counts.
+All six must pass before container/E2E validation. The Phase 04B verified baseline has 74 API unit/contract tests, 27 API integration tests, 17 Web unit tests and 19 isolated Chromium scenarios. Counts may increase, so pass/fail and required behavior matter more than preserving exact counts.
 
 ## Container Integration
 
@@ -59,12 +60,16 @@ pnpm test:e2e --grep @matching
 pnpm test:e2e --grep @feeds
 pnpm test:e2e --grep @arxiv
 pnpm test:e2e --grep @foundation
+pnpm test:e2e --grep @phase04b
+pnpm compliance:scan
 pnpm compose:ps
 ```
 
 `pnpm api:test:integration` creates/reuses `POSTGRES_TEST_DB` (default `paper_daily_test`), migrates it to head, and uses isolated Redis databases 3/4/5. A session-level guard rejects any integration run whose PostgreSQL database does not end in `_test`, whose Redis app database is not `/3`, or whose environment is not `test`. Integration cleanup may `TRUNCATE` only this disposable test database; it must never target the runtime `paper_daily` database.
 
 By default E2E uses `http://127.0.0.1:8080` through Caddy. Base Compose must show seven running services and publish only Caddy on loopback 8080. Browser E2E may create example-domain fixture users in the local runtime database, but must not truncate or replace existing users.
+
+When a phase claims **zero real external-source requests**, do not rebuild/start the base runtime with Beat/Worker active and then infer zero calls. Either stop Beat/Worker before the observation window or use an isolated Compose project whose enabled source-Watch count is exactly zero. Record the observation-window start and scan Worker logs count-only. If existing scheduler traffic occurs, disclose it and do not erase the evidence.
 
 When a phase requires exact runtime count invariants, run browser regression in an isolated Compose project instead of the base runtime:
 
@@ -95,6 +100,7 @@ pnpm --filter @paper-daily/web exec playwright install chromium
 - `@matching`: source-neutral journal confirmation, taxonomy/labels, matched-only preview and save flow through deterministic route fixtures.
 - `@feeds`: latest/history states, match provenance, OpenAlex-only Paper and 390px no-overflow behavior through deterministic route fixtures.
 - `@arxiv`: expired-session guard, deterministic BCI/Chinese/MI/unknown flows, broad/focused preview states, disabled-live copy, Revision/relation/attribution and 390px layout.
+- `@phase04b`: public privacy/source disclosure, non-admin admin-route guard, admin pause/resume and audit IDs, Record Rejection vs Source Run Failure recovery UX, owner/admin correction inert-XSS behavior.
 - Real external-source product behavior still requires an explicitly approved bounded live gate and user acceptance; browser fixtures do not prove upstream availability or authorize continuous harvesting.
 
 Example-domain account emails are test fixtures only. They must never be used as `CROSSREF_CONTACT_EMAIL` for a live request.
@@ -103,20 +109,20 @@ Example-domain account emails are test fixtures only. They must never be used as
 
 Run destructive migration tests only against a deliberately disposable database. API integration tests use `paper_daily_test`; manual phase-boundary migration round trips against the local runtime database require an explicit disposable-state checkpoint because they can delete phase data and sessions.
 
-Current Phase 04A boundary round-trips:
+Current Phase 04B boundary round-trips:
 
 ```bash
 docker compose --env-file .env -f infra/docker-compose.yml exec api alembic check
 # Run only inside a disposable test database/container environment:
-alembic downgrade 20260801_0005
+alembic downgrade 20260801_0006
 alembic upgrade head
 alembic check
 ```
 
 Pass conditions:
 
-- `0006 -> 0005 -> 0006` removes/restores only source pause/recovery schema and preserves Phase 00–03 identity/feed data;
-- re-upgrade reaches `20260801_0006 (head)` without duplicate identity, Revision, relation, Match or Feed rows;
+- `0007 -> 0006 -> 0007` removes/restores only admin/audit/source-recovery/correction schema and the role constraint while preserving Phase 00–04A identity/feed data;
+- re-upgrade reaches `20260801_0007 (head)` without duplicate identity, Revision, relation, Match, Feed, AdminCommand or RecoveryRequest rows;
 - `/health/ready` returns 200 afterward;
 - `alembic check` reports no new operations.
 
@@ -229,6 +235,32 @@ Canonical focused regression:
 ```
 
 Do not inject real source faults. Use MockTransport plus `paper_daily_test` and Redis 3/4/5.
+
+## Phase 04B Admin, Audit, Recovery and Correction Verification
+
+Required coverage:
+
+- unauthenticated admin 401；authenticated non-admin 404 without target query/disclosure；admin mutations enforce CSRF before UUID `Idempotency-Key`;
+- login Session + audit and logout revoke + audit are atomic；failed-login audit has null actor, fixed reason and HMAC IP only;
+- CLI role change revokes active Sessions, same-role is idempotent and output contains no email/password/DSN/audit key;
+- same actor/key/fingerprint replay returns the original result；20-way concurrent replay creates one command/audit/domain mutation；key mismatch returns 409;
+- manual pause uses `resume_at=NULL`, preserves `enabled`/checkpoint/failure counters and wins against in-flight success/automatic circuit/stale recovery;
+- Record Rejection is never advertised as exact retry；SourceRunFailure creates at most one active RecoveryRequest;
+- recovery transitions pending/dispatched/completed/failed and stale reset do not mutate checkpoint high-water/pending values before successful fixed-window completion;
+- completed/failed/cancelled duplicate recovery message makes zero transport calls;
+- correction create/list is owner-scoped；admin resolution never mutates Paper metadata；user text remains inert escaped text;
+- manual pause is absent from circuit-open gauge；resolved SourceRunFailure is excluded from open failure gauge；labels remain low-cardinality;
+- `pnpm compliance:scan` emits names/counts only and exits non-zero if required DB/Redis/Docker/OpenAPI/parser/scanner dependencies are unavailable.
+
+Canonical focused regression:
+
+```bash
+./scripts/run-api-integration.sh tests/integration/test_phase04b_integration.py -q
+pnpm test:e2e --grep @phase04b
+pnpm compliance:scan
+```
+
+Use `paper_daily_test`, Redis 3/4/5 and an isolated zero-Watch browser project for phase acceptance. `AUDIT_IP_HASH_KEY` must be at least 32 bytes in ignored `.env` and must never be printed or committed.
 
 ## Controlled Live Crossref Acceptance
 
@@ -357,4 +389,5 @@ Playwright artifacts live in ignored `test-results/` and `playwright-report/` di
 - Phase 02 must run both Phase 00 and the narrow Phase 01 regression before verification.
 - Phase 03 additionally runs OpenAlex identity merge, matcher truth table, matched preview, local-date feed and integration-isolation regressions.
 - Phase 04A additionally runs Phase 03 arXiv ID/Revision/relation, recommendation privacy, broad/focused, disabled-live, attribution and `@arxiv` representative regressions plus source circuit/recovery/metrics checks.
-- Phase 04B and later must retain the 04A focused integration, internal/public metrics 200/404, pause/circuit truth table and query-safe log regression while adding their own phase surfaces.
+- Phase 04B additionally requires admin/auth/audit/idempotency/recovery/correction/compliance and `@phase04b` regressions.
+- Phase 04C and later must retain the 04A focused integration, Phase 04B focused integration, internal/public metrics 200/404, admin/correction auth matrix, pause/recovery truth table and query-safe log regression while adding their own phase surfaces.

@@ -1,11 +1,11 @@
 # Paper Daily Repository Context
 
 Last updated: 2026-08-11
-**Scanned**: 2026-08-11T16:35:09+08:00
-**Mode**: UPDATE PROCESS reconciliation after verified Phase 04A
-**Repository state**: Git repository with committed, verified Phase 00–04A execution baselines
+**Scanned**: 2026-08-11T22:10:00+08:00
+**Mode**: UPDATE PROCESS reconciliation after verified Phase 04B
+**Repository state**: Git repository with committed, verified Phase 00–04B execution baselines
 **Current program**: `paper-daily-mvp`
-**Current phase**: Phase 04A is archived; Phase 04B admin/audit/compliance RESEARCH is the next valid state
+**Current phase**: Phase 04B is archived; Phase 04C production deployment/backup RESEARCH is the next valid state
 
 ## Routing Table
 
@@ -14,7 +14,7 @@ This file, `process/context/all-context.md`, is the repository context router.
 | Need | Read first | Then inspect |
 |---|---|---|
 | Product scope and compliance | `paper_daily_mvp_architecture.md` | Program and phase plans under `process/features/paper-daily-mvp/` |
-| Current phase research | `process/features/paper-daily-mvp/active/phase_04b_admin_audit_compliance_PLAN_11-08-26.md` | Phase 04 umbrella plus completed 04A plan/report/harness, commit `ed95a33`, auth/task-failure code and current runtime state |
+| Current phase research | `process/features/paper-daily-mvp/active/phase_04c_production_deployment_backup_PLAN_11-08-26.md` | Phase 04 umbrella plus completed 04B plan/report/harness, commit `9463a32`, current Compose/proxy/config/backup gaps and runtime state |
 | Tests and verification commands | `process/context/tests/all-tests.md` | Package tests, root scripts and phase reports |
 | Frontend | This file | `apps/web/src/`, `apps/web/tests/`, `packages/api-client/` |
 | API/data/tasks | This file | `apps/api/app/`, `apps/api/alembic/`, `apps/api/tests/` |
@@ -22,6 +22,7 @@ This file, `process/context/all-context.md`, is the repository context router.
 | API contract changes | `process/context/tests/all-tests.md` | `scripts/export-openapi.py`, `scripts/check-openapi.sh` |
 | Verified Phase 03 behavior | Phase 03 report | `reports/harness/phase-03/` and execution commit `b5fdc6f` |
 | Verified Phase 04A behavior | Phase 04A report | `reports/harness/phase-04a/`, completed 04A plan and execution commit `ed95a33` |
+| Verified Phase 04B behavior | Phase 04B report | `reports/harness/phase-04b/`, completed 04B plan and execution commit `9463a32` |
 
 `all-*.md` files are routers. Follow the relevant row to source files before changing operational behavior.
 
@@ -33,7 +34,7 @@ Current context inventory has only this root router and `tests/all-tests.md`; no
 
 ## Current Features
 
-- `paper-daily-mvp` — active five-stage MVP program; Phase 00–04A are archived and Phase 04B RESEARCH is next.
+- `paper-daily-mvp` — active five-stage MVP program; Phase 00–04B are archived and Phase 04C RESEARCH is next.
 
 ## Harness Applicability
 
@@ -55,9 +56,10 @@ Selected stack and source roadmap:
 - Backend: FastAPI + PostgreSQL + Redis + Celery.
 - Sources: Crossref, then OpenAlex, then arXiv.
 - Deployment: single-host Docker Compose behind Caddy.
-- Verified implementation: Phase 01 Crossref vertical slice, Phase 02 OpenAlex enrichment/journal-first matching/materialized feeds, Phase 03 arXiv Preprint Discovery, and Phase 04A source resilience/observability.
+- Verified implementation: Phase 01 Crossref vertical slice, Phase 02 OpenAlex enrichment/journal-first matching/materialized feeds, Phase 03 arXiv Preprint Discovery, Phase 04A source resilience/observability, and Phase 04B admin/audit/recovery/corrections/compliance UX.
 - Phase 04A adds persistent per-Watch pause, Redis per-source circuits, stale recovery, opaque HTTP/Celery correlation and internal Prometheus metrics.
-- Not implemented: Phase 04B admin/audit/corrections, Phase 04C TLS/body-cap/container/backup work, or Phase 04D launch rehearsal/scanning.
+- Phase 04B adds CLI-only `user|admin` roles, privacy-safe audit, deep AdminCommand idempotency, durable source-window Recovery Requests, manual-pause precedence, owner-scoped corrections and public privacy/source pages.
+- Not implemented: Phase 04C TLS/body-cap/container/backup work or Phase 04D launch rehearsal/scanning.
 
 Phase 01's compatibility records endpoint remains source-neutral and `materialized=false`. Phase 02 adds the actual personalized latest/history feed without exposing Crossref/OpenAlex as a normal-user subscription choice.
 
@@ -111,6 +113,7 @@ Root scripts:
 - `pnpm api:test:integration`: Pytest in the API development image against guarded `paper_daily_test` plus Redis 3/4/5; it refuses runtime database/Redis targets before destructive fixture reset.
 - `pnpm openapi:generate` / `pnpm openapi:check`: generated contract lifecycle.
 - `pnpm build`: production Web build.
+- `pnpm compliance:scan`: count-only DB/OpenAPI/Redis/log/secret/dependency compliance checks; fail closed when required dependencies/scanners are unavailable.
 - `pnpm compose:up`, `compose:ps`, `compose:down`: isolated runtime.
 - `pnpm test:e2e --grep @crossref`: Phase 01 auth/dashboard browser path.
 - `pnpm test:e2e --grep @foundation`: Phase 00 readiness regression.
@@ -143,7 +146,17 @@ Authentication:
 - `POST /api/v1/auth/register`
 - `POST /api/v1/auth/login`
 - `POST /api/v1/auth/logout`
-- `GET /api/v1/auth/me`
+- `GET /api/v1/auth/me` — current user including `role: user|admin`
+
+Admin/corrections:
+
+- `GET /api/v1/admin/source-watches`
+- `POST /api/v1/admin/source-watches/{watch_id}/pause|resume`
+- `GET /api/v1/admin/failures`
+- `POST /api/v1/admin/source-run-failures/{failure_id}/retry`
+- `GET /api/v1/admin/corrections`
+- `POST /api/v1/admin/corrections/{correction_id}/resolve`
+- `POST/GET /api/v1/corrections`
 
 Catalog/subscriptions:
 
@@ -189,8 +202,11 @@ Cross-cutting behavior:
 - Redis pre-sessions carry CSRF state before authentication; successful login rotates into a new database session.
 - Browser cookies contain only high-entropy raw tokens. PostgreSQL stores SHA-256 session/CSRF hashes, idle/absolute expiry, last-seen and revocation state.
 - State-changing authenticated routes require a synchronizer CSRF token and same-origin behavior.
+- Admin mutations additionally require a UUID `Idempotency-Key` and execute through one AdminCommand transaction seam.
+- Unauthenticated admin access is 401；authenticated non-admin access is audited and returns stable 404 without target disclosure.
 - Login has per-account/per-IP limits; registration and CSRF issuance have IP limits.
-- Subscription and paper reads include `user_id` ownership predicates and use 404 for inaccessible resources.
+- Subscription, paper and correction reads include `user_id` ownership predicates and use 404 for inaccessible resources.
+- Role provisioning is explicit CLI-only (`python -m app.cli.admin set-role --user-id <uuid> --role <user|admin>`) and role changes revoke active Sessions.
 - Development may explicitly use `SESSION_COOKIE_SECURE=false`; production rejects it and uses `__Host-` cookie names.
 
 ## 8. Database and Data Identity
@@ -203,6 +219,7 @@ Alembic revisions:
 - `20260801_0004`: Phase 03 Preprint record kind, arXiv checkpoints/categories, Paper Revisions, publication relations and Feed Revision snapshots.
 - `20260801_0005`: deterministic topic-recommendation support, persisted `match_mode` and classifier v3 migration.
 - `20260801_0006`: persistent source pause/resume/reason state, recovery timestamp and due-state index.
+- `20260801_0007`: `users.role`, privacy-safe `audit_logs`, idempotent `admin_commands`, `source_run_failures`, durable `recovery_requests` and `correction_requests`.
 
 Key tables:
 
@@ -212,7 +229,7 @@ Key tables:
 - Shared polling: `source_watches`, `source_checkpoints`.
 - Bibliographic records: `papers`, `paper_source_records`, `paper_authors`, `paper_keywords`, `paper_topics`, `taxonomy_nodes`, `paper_versions`, `paper_relations`.
 - Matching/feed: `subscription_matches`, `daily_feeds`, `feed_items`.
-- Diagnostics: `task_failures`.
+- Diagnostics/control: `task_failures`, `source_run_failures`, `recovery_requests`, `audit_logs`, `admin_commands`, `correction_requests`.
 
 Durable rules:
 
@@ -225,6 +242,8 @@ Durable rules:
 - Match rows are versioned by classifier/filter version; Feed rows retain immutable reason snapshots.
 - Feed uniqueness is `(subscription_id, feed_date)` with unique Paper/rank items; latest aggregation selects only each subscription's newest date.
 - Raw metadata is sanitizer-controlled selected public bibliographic data, not a complete upstream payload.
+- Record Rejection (`task_failures`) remains diagnostic and is not advertised as exact replay. Source Run Failure represents an exhausted source window and may create one active durable Recovery Request.
+- Correction resolution changes request state only and never mutates Paper identity or bibliographic truth.
 - There is no durable Crossref/OpenAlex cursor or arXiv resumption-token column. External cursors/tokens remain task-local.
 
 ## 9. Crossref Adapter and Task Semantics
@@ -310,7 +329,28 @@ Rules:
 - Recovery never advances/erases high-water or pending windows and never mutates Papers, Revisions, Matches or Feeds.
 - Internal `GET /metrics` exposes exact low-cardinality `paper_daily_*` HTTP/source/circuit/Watch/failure metrics. It returns bounded dependency gauges on partial DB/Redis failure; Caddy host `/metrics` remains 404.
 - HTTP and Celery correlation accepts opaque ASCII IDs only. Do not add users, DOI/arXiv IDs, query text, email or full URLs to labels/headers/logs.
-- Phase 04B manual pause should use `resume_at=NULL` so automatic recovery does not clear it; admin retry must continue through these source protections.
+- Phase 04B manual pause uses `resume_at=NULL` so automatic recovery cannot clear it; admin retry continues through the same source protections.
+
+## 9e. Phase 04B Admin, Audit, Recovery and Correction Semantics
+
+Primary implementation:
+
+- `apps/api/app/services/{admin_commands,audit,client_identity,corrections}.py`
+- `apps/api/app/repositories/{admin_queries,source_failures,corrections,watches}.py`
+- `apps/api/app/api/v1/admin/`, `apps/api/app/api/v1/corrections.py`
+- `apps/api/app/cli/admin.py`
+- `apps/web/src/components/{admin,corrections,legal}/`
+- `scripts/compliance-scan.sh`
+
+Rules:
+
+- Audit events/outcomes/details are fixed allowlists. Failed login stores no email or raw IP；IP is canonicalized then HMAC-SHA256 hashed with required `AUDIT_IP_HASH_KEY` (at least 32 bytes).
+- Login Session + success audit, logout revoke + audit, and protected admin domain mutation + audit commit atomically. Audit failure rolls the protected operation back.
+- `AdminCommand` uniqueness is `(actor_user_id, idempotency_key)`. Same key/fingerprint reconstructs the original response；different fingerprint returns 409. HTTP admin mutation never dispatches Celery directly.
+- Manual `admin_manual` pause has precedence over source success/error/circuit/stale finalizers. Resume does not modify Watch `enabled`, checkpoint or failure counters.
+- One unresolved SourceRunFailure exists per Watch and one active RecoveryRequest per failure. Dispatcher claim writes task ID/status/lease atomically；queue delivery remains at-least-once and completed/failed duplicate messages make zero transport calls.
+- User corrections are owner-scoped and bounded. User-authored text remains outside audit details and is rendered as inert escaped text. Admin accepted/rejected state never edits Paper metadata.
+- Internal metrics preserve Phase 04A names/labels；manual pause changes Watch state but is excluded from circuit-open gauge.
 
 ## 10. Web Product Surface
 
@@ -323,9 +363,12 @@ Routes:
 - `/subscriptions/preprints/new`: authenticated topic-first Preprint Discovery with suggestions, complete category browse, broad/focused controls and safe preview states.
 - `/subscriptions/[id]`: subscription settings and current-record diagnostics.
 - `/feeds`, `/feeds/[date]`: latest and historical materialized feeds.
-- `/papers`, `/papers/[id]`: Paper list/detail with match reasons and source provenance.
+- `/papers`, `/papers/[id]`: Paper list/detail with match reasons, source provenance and correction entry.
+- `/corrections`: authenticated correction submission/history.
+- `/admin/sources`, `/admin/failures`, `/admin/corrections`: role-guarded admin operations.
+- `/privacy`, `/sources`: public data/privacy/source/live-off disclosure.
 
-Components are under `apps/web/src/components/{auth,subscriptions,feeds,papers}/`.
+Components are under `apps/web/src/components/{auth,subscriptions,feeds,papers,admin,corrections,legal}/`.
 
 Behavior:
 
@@ -377,6 +420,10 @@ Phase 04A:
 - `SOURCE_GLOBAL_FAILURE_WINDOW_SECONDS`, `SOURCE_GLOBAL_FAILURE_THRESHOLD`
 - `SOURCE_STALE_RECOVERY_SECONDS`, `METRICS_ENABLED`
 
+Phase 04B:
+
+- `AUDIT_IP_HASH_KEY` — required secret, at least 32 bytes；never print or commit it. Phase 04C will replace direct production env injection with file-backed secret loading.
+
 `.env` is ignored and must never be committed, printed, placed in reports or copied into task metadata. Base Compose publishes only Caddy on `127.0.0.1:8080`.
 
 ## 12. Linting, Testing and Quality
@@ -392,8 +439,9 @@ Read `process/context/tests/all-tests.md` for exact runner and live-smoke proced
 - Any approved live smoke must be low-frequency, use required local credentials, avoid logging full URLs and scan current logs/data afterward.
 - Task tests must prove database effects and checkpoint state after the real `_poll_source` transaction boundary, not only service-level commits.
 - Exact outbound request parameter tests are required for source API time/filter/cursor syntax.
-- Phase 04A verified 68 API unit/contract and 20 guarded integration tests. Representative isolated browser regression passed 1 `@foundation`, 1 `@crossref`, 2 `@feeds` and 9 `@arxiv` scenarios.
+- Phase 04B verified 74 API unit/contract tests, 27 guarded integration tests, 17 Web unit tests and 19 isolated Chromium scenarios.
 - Source resilience tests must cover active/expired/manual pause truth, concurrent per-source failure isolation, claim lease versus task hard limit, checkpoint/pending-window immutability and internal/public metrics 200/404.
+- Phase 04B integration additionally covers admin 401/404/403/400/409, 20-way idempotency concurrency, audit rollback, CLI Session revoke, manual-pause races, recovery pending/dispatched/completed/failed/stale states, correction ownership/inert XSS and metrics semantics.
 
 ## 13. Security Posture
 
@@ -408,8 +456,7 @@ Read `process/context/tests/all-tests.md` for exact runner and live-smoke proced
 
 Deferred to remaining Phase 04 subphases:
 
-- Phase 04B durable structured auth/admin audit, manual admin recovery and corrections;
-- Phase 04C global proxy/ASGI request-body byte limit, production TLS/HSTS/domain, container hardening and backups;
+- Phase 04C global proxy/ASGI request-body byte limit, production TLS/HSTS/domain, container hardening, file-backed secrets and backups;
 - Phase 04D dependency/image advisory closure, full failure rehearsal and incident/launch operations.
 
 ## 14. Monitoring and Operations
@@ -423,7 +470,7 @@ Compose project name is `paper-daily-mvp`; no fixed container names are used. Se
 - Beat dispatches due source watches every 60 seconds, stale recovery every 5 minutes and due Feed materialization every 15 minutes.
 - Liveness does not depend on downstream services; readiness requires PostgreSQL and Redis.
 - API-network `/metrics` is Prometheus text and may degrade to dependency gauges; base Caddy `/metrics` remains 404.
-- Remaining Phase 04 owns admin/audit, production TLS/domain, backups, request-body cap, read-only hardening and final launch operations.
+- Remaining Phase 04 owns production TLS/domain, backups, request-body cap, file-backed secrets, read-only hardening and final launch operations. Admin/audit/recovery/correction operations are verified Phase 04B contracts.
 
 Do not stop, modify or reuse unrelated Docker projects. Paper Daily base runtime is exposed only through `127.0.0.1:8080`.
 
@@ -458,8 +505,12 @@ Do not stop, modify or reuse unrelated Docker projects. Paper Daily base runtime
 - Phase 04A report: `process/features/paper-daily-mvp/reports/phase-04a-resilience-observability_REPORT_11-08-26.md`
 - Phase 04A harness: `process/features/paper-daily-mvp/reports/harness/phase-04a/`
 - Phase 04A execution commit: `ed95a33`
+- Phase 04B archive: `process/features/paper-daily-mvp/completed/completed_phase_04b_admin_audit_compliance_PLAN_11-08-26.md`
+- Phase 04B report: `process/features/paper-daily-mvp/reports/phase-04b-admin-audit-compliance_REPORT_11-08-26.md`
+- Phase 04B harness: `process/features/paper-daily-mvp/reports/harness/phase-04b/`
+- Phase 04B execution commit: `9463a32`
 - Phase 04 umbrella: `process/features/paper-daily-mvp/active/phase_04_production_readiness_PLAN_31-07-26.md`
-- Next phase plan: `process/features/paper-daily-mvp/active/phase_04b_admin_audit_compliance_PLAN_11-08-26.md`
+- Next phase plan: `process/features/paper-daily-mvp/active/phase_04c_production_deployment_backup_PLAN_11-08-26.md`
 - Decision record: `PHASE_01_APPROACH_A_DECISIONS.md`
 - Testing router: `process/context/tests/all-tests.md`
 
@@ -468,6 +519,6 @@ Do not stop, modify or reuse unrelated Docker projects. Paper Daily base runtime
 - Phase 04 must decide whether production launches with arXiv live disabled or returns to PLAN for a separately authorized continuous-harvesting operating model.
 - CI provider is not selected; the repository currently tracks a GitHub `origin/main` remote.
 - Production domain, TLS contact, deployment host and backup destination are not selected.
-- Phase 04B must resolve durable auth/admin audit, idempotent admin recovery and correction UX without bypassing 04A circuits.
-- Phase 04C/04D must resolve request-body limiting, TLS/backups/container hardening, dependency/image advisories and launch rehearsal.
-- Phase 00–04A execution and user acceptance are complete. The next valid state is Phase 04B RESEARCH only; there is no Phase 04B EXECUTE approval.
+- Phase 04B resolved durable auth/admin audit, idempotent admin recovery and correction UX without bypassing 04A circuits.
+- Phase 04C/04D must resolve request-body limiting, TLS/file-backed secrets/backups/container hardening, dependency/image advisories and launch rehearsal.
+- Phase 00–04B execution and user acceptance are complete. The next valid state is Phase 04C RESEARCH only；there is no Phase 04C EXECUTE approval.

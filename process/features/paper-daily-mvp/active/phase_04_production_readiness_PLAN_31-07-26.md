@@ -1,9 +1,9 @@
 # Phase 04：生产就绪子程序编排
 
 **Date**: 2026-07-31
-**Last revised**: 2026-08-11 after Stage 0 research and approved A decomposition
+**Last revised**: 2026-08-11 after verified Phase 04B archive
 **Complexity**: COMPLEX — Phase Program Stage 04 umbrella
-**Status**: 🚧 IN PROGRESS — 04A verified/archived; 04B RESEARCH is the only next phase
+**Status**: 🚧 IN PROGRESS — 04A–04B verified/archived; 04C RESEARCH is the only next phase
 **Parent**: `paper_daily_mvp_PROGRAM_PLAN_31-07-26.md`
 **Depends on**: Phase 03 `✅ VERIFIED`
 **Execution rule**: This umbrella is not an EXECUTE anchor. Select exactly one 04A–04D child plan.
@@ -72,7 +72,7 @@ Phase 00–03 已形成可用产品闭环，但当前运行形态仍是 loopback
 | 顺序 | 子计划 | 状态 | 依赖 | Green check 证明 |
 |---|---|---|---|---|
 | 04A | `../completed/completed_phase_04a_resilience_observability_PLAN_11-08-26.md` | ✅ VERIFIED | Phase 03 | 来源 circuit/recovery、低基数 metrics、安全 correlation、隔离回归和用户验收通过；执行提交 `ed95a33` |
-| 04B | `phase_04b_admin_audit_compliance_PLAN_11-08-26.md` | ⏳ PLANNED | 04A `✅ VERIFIED` | admin、审计、受控重试、纠错和合规 UX 权限/幂等成立 |
+| 04B | `../completed/completed_phase_04b_admin_audit_compliance_PLAN_11-08-26.md` | ✅ VERIFIED | 04A `✅ VERIFIED` | admin authorization、privacy-safe audit、AdminCommand、来源窗口恢复、纠错和合规 UX 通过；执行提交 `9463a32` |
 | 04C | `phase_04c_production_deployment_backup_PLAN_11-08-26.md` | ⏳ PLANNED | 04B `✅ VERIFIED` | 隔离 staging 的 TLS、body cap、容器加固和备份恢复成立 |
 | 04D | `phase_04d_launch_validation_PLAN_11-08-26.md` | ⏳ PLANNED | 04C `✅ VERIFIED` | 全新环境、故障注入、扫描、完整回归和用户上线门禁通过 |
 
@@ -97,13 +97,13 @@ Phase 00–03 已形成可用产品闭环，但当前运行形态仍是 loopback
 Phase 04 合同按所属子计划验证后成为真实合同：
 
 - 04A（已实现）：内部 `GET /metrics`、`source.recover_stale`、持久 Watch pause/per-source circuit 和 opaque correlation；base Caddy 不暴露 metrics；
-- 04B：`/api/v1/admin/*`、`POST /api/v1/corrections`、`/privacy`、`/sources`；
+- 04B（已实现）：`/api/v1/admin/*`、`POST/GET /api/v1/corrections`、`/privacy`、`/sources`、CLI-only role provisioning、privacy-safe audit 和 durable Recovery Request；
 - 04C：HTTPS staging/production Compose、全局 `413` request-body 响应；
 - 04D：测试/扫描/生产 smoke 脚本，不新增产品 API。
 
 ### Stable Existing Contracts
 
-- Phase 00–04A 认证、CSRF、ownership、期刊/预印本订阅、Feed、Paper、Revision、relation、source resilience 和内部 metrics 合同不得漂移；
+- Phase 00–04B 认证、CSRF、ownership、admin/audit/recovery/correction、期刊/预印本订阅、Feed、Paper、Revision、relation、source resilience 和内部 metrics 合同不得漂移；
 - DOI、OpenAlex ID、版本无关 arXiv ID 与来源记录 identity 不得改变；
 - `ARXIV_LIVE_ENABLED=false` 仍在 transport 前 fail closed；
 - Celery payload 继续只含内部标量 ID 和不透明 correlation header，不含查询、URL、metadata 或凭据；
@@ -181,7 +181,7 @@ process/features/paper-daily-mvp/reports/phase-04d-launch-validation_REPORT_11-0
 
 ## Acceptance Criteria
 
-- [ ] 04A–04D each reach `✅ VERIFIED` with report/harness and user confirmation.
+- [ ] 04A–04D each reach `✅ VERIFIED` with report/harness and user confirmation（04A–04B complete；04C–04D pending）。
 - [ ] Existing Phase 00–03 public contracts and identity boundaries remain compatible.
 - [ ] Production dependency/image critical/high findings are zero.
 - [ ] TLS, body cap, container isolation and backup restore are proven in isolated staging.
@@ -207,15 +207,16 @@ process/features/paper-daily-mvp/reports/phase-04d-launch-validation_REPORT_11-0
 - 本文件是 Phase 04 umbrella，不得作为 EXECUTE anchor。
 - Resume 时先读 `process/context/all-context.md`、`process/context/tests/all-tests.md`、本 umbrella、已完成上游 report/harness 和唯一选定子计划。
 - Phase 04A 已验证并归档：`process/features/paper-daily-mvp/completed/completed_phase_04a_resilience_observability_PLAN_11-08-26.md`；执行提交 `ed95a33`。
-- 当前唯一下一候选：`process/features/paper-daily-mvp/active/phase_04b_admin_audit_compliance_PLAN_11-08-26.md` 的 RESEARCH。
-- 04B EXECUTE 前必须重新研究 04A 实际合同并获得单一 anchor 批准；04C–04D 继续受上游归档阻塞。
-- 未推送提交为 `b5fdc6f`、`ae07b1b`、`ed95a33`；正常 push 仍需明确授权。
+- Phase 04B 已验证并归档：`process/features/paper-daily-mvp/completed/completed_phase_04b_admin_audit_compliance_PLAN_11-08-26.md`；执行提交 `9463a32`。
+- 当前唯一下一候选：`process/features/paper-daily-mvp/active/phase_04c_production_deployment_backup_PLAN_11-08-26.md` 的 RESEARCH。
+- 04C EXECUTE 前必须重新研究 04B 实际合同、确认 isolated staging identifiers/destructive preflight 并获得单一 anchor 批准；04D 继续受 04C 归档阻塞。
+- `main` 当前有 6 个本地未推送提交（含本次 process archive commit）；正常 push 仍需明确授权。
 
 ## Cursor Plan + RIPER-5 Guidance
 
 - RESEARCH：✅ 2026-08-11 完成生产差距、威胁、来源合同和运行环境调查。
 - INNOVATE：✅ 用户选择 A：拆分 04A–04D、isolated staging、arXiv live-off、内部 Prometheus。
 - PLAN：✅ 04A–04D 子计划集合已建立。
-- EXECUTE：✅ 04A 完成；后续仍只可使用一个明确子计划，不得执行本 umbrella。
+- EXECUTE：✅ 04A、04B 完成；后续仍只可使用一个明确子计划，不得执行本 umbrella。
 
-**Next Step**：进入 `phase_04b_admin_audit_compliance_PLAN_11-08-26.md` 的 RESEARCH。04B 仍需 fresh approval，不得从本 umbrella 直接 EXECUTE。
+**Next Step**：进入 `phase_04c_production_deployment_backup_PLAN_11-08-26.md` 的 RESEARCH。04C 需要 fresh research、destructive-operation preflight review 和 explicit approval，不得从本 umbrella 直接 EXECUTE。

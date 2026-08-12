@@ -2,7 +2,7 @@
 
 **Date**: 2026-07-31
 **Complexity**: COMPLEX — Phase Program
-**Status**: 🚧 IN PROGRESS — Phase 00–04A verified; Phase 04B RESEARCH is next
+**Status**: 🚧 IN PROGRESS — Phase 00–04B verified/archived; Phase 04C RESEARCH is next
 **Architecture source**: `paper_daily_mvp_architecture.md`
 
 ## Overview
@@ -144,7 +144,7 @@ Browser -> Next.js -> FastAPI -> PostgreSQL
 | 顺序 | 子计划 | 状态 | Green check 证明 |
 |---|---|---|---|
 | 04A | `process/features/paper-daily-mvp/completed/completed_phase_04a_resilience_observability_PLAN_11-08-26.md` | ✅ VERIFIED | 来源 circuit/recovery、metrics、correlation 和 Phase 00–03 回归成立；执行提交 `ed95a33` |
-| 04B | `process/features/paper-daily-mvp/active/phase_04b_admin_audit_compliance_PLAN_11-08-26.md` | ⏳ PLANNED | admin、审计、重试、纠错与合规 UX 成立 |
+| 04B | `process/features/paper-daily-mvp/completed/completed_phase_04b_admin_audit_compliance_PLAN_11-08-26.md` | ✅ VERIFIED | admin role/audit、幂等管理命令、durable source-window recovery、纠错与合规 UX 通过；执行提交 `9463a32` |
 | 04C | `process/features/paper-daily-mvp/active/phase_04c_production_deployment_backup_PLAN_11-08-26.md` | ⏳ PLANNED | 隔离 TLS/body cap/container hardening/backup restore 成立 |
 | 04D | `process/features/paper-daily-mvp/active/phase_04d_launch_validation_PLAN_11-08-26.md` | ⏳ PLANNED | 完整扫描、故障演练、回归和用户上线门禁通过 |
 
@@ -228,17 +228,17 @@ Browser -> Next.js -> FastAPI -> PostgreSQL
 
 - [x] 429/5xx/超时不会推进错误 checkpoint，也不会产生重复数据。
 - [x] 单来源故障不阻塞其他来源；per-Watch/per-source circuit 与自动恢复已验证。
-- [ ] 失败可在管理端查看和安全重试。
+- [x] 失败可在管理端区分 Record Rejection 与 Source Run Failure，并通过 durable Recovery Request 安全恢复来源窗口。
 - [x] 密钥、密码、会话和认证头不会写入日志或元数据。
 - [ ] PostgreSQL 备份和隔离环境恢复演练成功。
-- [ ] OWASP 关键路径、安全 headers、权限隔离和 CSRF 检查通过。
+- [ ] OWASP 关键路径、安全 headers、权限隔离和 CSRF 检查通过（04B 已完成 admin/auth/CSRF/IDOR/XSS；04C–04D 仍需生产 headers、body cap、镜像/依赖最终门禁）。
 
 ### Compliance
 
 - [x] 数据库、API、页面和日志均不含摘要、正文、PDF 或认证数据。
 - [x] 所有展示记录可追溯来源和获取时间。
 - [x] arXiv 来源致谢可见；官方链接优先级符合架构文档。
-- [ ] 作者/机构信息具备纠错入口。
+- [x] 作者/机构及其他公开书目信息具备 owner-scoped 纠错入口；管理员 resolution 不修改 bibliographic truth。
 
 ## Verification Evidence
 
@@ -275,10 +275,11 @@ Program 完成前汇总：测试命令与结果、SQL 查询摘要、Playwright 
 5. Phase 02 已于 2026-08-01 完成 Stage 1–5、自动化/安全/迁移门禁、受控 JOSS OpenAlex poll/replay 与桌面/移动用户验收；执行提交 `5125567`，归档计划位于 `process/features/paper-daily-mvp/completed/completed_phase_02_openalex_matching_feeds_PLAN_31-07-26.md`。
 6. Phase 03 已于 2026-08-11 完成 arXiv 预印本、Revision/关系、自然语言建议、broad/focused、SetSpec 修正、受控 live gate 与桌面/390px 用户验收；执行提交 `b5fdc6f`，归档计划位于 `process/features/paper-daily-mvp/completed/completed_phase_03_arxiv_preprints_PLAN_31-07-26.md`。
 7. Phase 04 Stage 0 RESEARCH 已于 2026-08-11 完成；用户选择方案 A，将其拆分为 04A–04D。
-8. Phase 04A 已于 2026-08-11 完成 circuit/recovery、correlation、内部 metrics、隔离故障验证和用户验收；执行提交 `ed95a33`，历史计划位于 `process/features/paper-daily-mvp/completed/completed_phase_04a_resilience_observability_PLAN_11-08-26.md`。父计划不可执行，当前唯一下一候选为 Phase 04B RESEARCH。
+8. Phase 04A 已于 2026-08-11 完成 circuit/recovery、correlation、内部 metrics、隔离故障验证和用户验收；执行提交 `ed95a33`，历史计划位于 `process/features/paper-daily-mvp/completed/completed_phase_04a_resilience_observability_PLAN_11-08-26.md`。
+9. Phase 04B 已于 2026-08-11 完成 admin authorization、privacy-safe audit、AdminCommand idempotency、durable source-window Recovery Request、manual-pause precedence、correction/compliance UX、27 integration tests、19 isolated E2E 和用户验收；执行提交 `9463a32`，历史计划位于 `process/features/paper-daily-mvp/completed/completed_phase_04b_admin_audit_compliance_PLAN_11-08-26.md`。当前唯一下一候选为 Phase 04C RESEARCH。
 
 ## Cursor Plan + RIPER-5 Guidance
 
-Cursor Plan 按单个子阶段计划的 checklist 执行，完成验证和 inter-phase UPDATE PROCESS 前不得切换。Phase 00–04A 已归档；Phase 04 父计划处于 `🚧 IN PROGRESS`，04B–04D 必须顺序推进。
+Cursor Plan 按单个子阶段计划的 checklist 执行，完成验证和 inter-phase UPDATE PROCESS 前不得切换。Phase 00–04B 已归档；Phase 04 父计划处于 `🚧 IN PROGRESS`，04C–04D 必须顺序推进。
 
-**Next Step**：进入 `process/features/paper-daily-mvp/active/phase_04b_admin_audit_compliance_PLAN_11-08-26.md` 的 RESEARCH，复核 04A 实际 pause/circuit/metrics 合同；未完成 fresh approval 前不得进入 04B EXECUTE。
+**Next Step**：进入 `process/features/paper-daily-mvp/active/phase_04c_production_deployment_backup_PLAN_11-08-26.md` 的 RESEARCH，复核 04B auth/audit/recovery/compliance 合同与 destructive isolation boundary；未完成 fresh research、plan review 和明确批准前不得进入 04C EXECUTE。

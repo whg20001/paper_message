@@ -35,5 +35,6 @@
       "evidence": "pnpm-audit.json"
     }
   ],
-  "next_valid_state": "Offer a logical Phase 04B execution commit, then wait for explicit UPDATE PROCESS to archive the verified plan. Phase 04C remains blocked until archive/context reconciliation."
+  "archival_state": "verified Phase 04B plan archived; execution commit 9463a32",
+  "next_valid_state": "Enter Phase 04C RESEARCH. Phase 04C EXECUTE still requires fresh research, destructive-preflight review and explicit authorization."
 }

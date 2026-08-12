@@ -2,7 +2,7 @@
 
 **Date**: 2026-08-11
 **Complexity**: COMPLEX — Phase 04 subphase
-**Status**: ⏳ PLANNED
+**Status**: ⏳ PLANNED — Phase 04B verified/archived; fresh 04C RESEARCH and destructive-preflight review required
 **Parent**: `phase_04_production_readiness_PLAN_31-07-26.md`
 **Depends on**: Phase 04B `✅ VERIFIED`
 **Execute anchor**: `process/features/paper-daily-mvp/active/phase_04c_production_deployment_backup_PLAN_11-08-26.md`
@@ -236,11 +236,11 @@ Critical: proxy, Cookie, startup order, Secret loading, database migration and b
 
 ## Resume and Execution Handoff
 
-- 04B must be archived and verified first.
+- 04B is verified and archived at `process/features/paper-daily-mvp/completed/completed_phase_04b_admin_audit_compliance_PLAN_11-08-26.md`；execution commit `9463a32`.
 - This file is the only valid 04C execute anchor.
 - Before destructive verification, present exact isolated identifiers and cleanup plan.
 - After verification: execution commit → UPDATE PROCESS → archive → select 04D.
 
 ## Cursor Plan + RIPER-5 Guidance
 
-**Next Step**: do not execute until 04B is `✅ VERIFIED`. Then review the destructive-operation preflight and explicitly select this plan.
+**Next Step**: enter fresh 04C RESEARCH, re-read the archived 04B plan/report/harness and current runtime, then present exact isolated project/database/volume/port/backup cleanup identifiers. Do not execute until this plan is reviewed and explicitly selected.

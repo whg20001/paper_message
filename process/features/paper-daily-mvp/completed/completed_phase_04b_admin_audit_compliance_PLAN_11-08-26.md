@@ -5,7 +5,8 @@
 **Status**: ✅ VERIFIED — implementation, technical verification, disclosed deviation acceptance and explicit user confirmation complete
 **Parent**: `phase_04_production_readiness_PLAN_31-07-26.md`
 **Depends on**: Phase 04A `✅ VERIFIED`
-**Execute anchor**: `process/features/paper-daily-mvp/active/phase_04b_admin_audit_compliance_PLAN_11-08-26.md`
+**Historical plan**: `process/features/paper-daily-mvp/completed/completed_phase_04b_admin_audit_compliance_PLAN_11-08-26.md`
+**Execution commit**: `9463a32`
 **Report target**: `process/features/paper-daily-mvp/reports/phase-04b-admin-audit-compliance_REPORT_11-08-26.md`
 **Harness target**: `process/features/paper-daily-mvp/reports/harness/phase-04b/`
 **Selected architecture**: Approach 2 — durable source-window Recovery Request + manual-pause precedence + deep AdminCommand seam
@@ -714,9 +715,9 @@ No Phase 04C production Compose、TLS、backup or request-body implementation is
 - Full Chromium regression passed `19` tests in isolated project `paper-daily-phase04b-e2e`、database `paper_daily_phase04b_test`、port `18084` with enabled Watches `0`; the project and volumes were destroyed.
 - Runtime head is `20260801_0007`; final product counts remain Papers `613`、SourceRecords `639`、Feeds `6`、FeedItems `120`、manual pauses `0`.
 - `pnpm compliance:scan` passes with `compliance_scan_failures=0`; no reachable Critical/High security finding remains. Five transitive Node High advisories remain assigned to the Phase 04D launch gate.
-- Disclosed concern：after a development runtime restart and before the controlled verification window, two existing Crossref/OpenAlex scheduler polls completed with `processed=0`; no Paper/SourceRecord count changed and arXiv remained live-off. Beat/Worker are stopped pending user review. See `reports/harness/phase-04b/live-source-observation.json`.
+- Disclosed concern：after a development runtime restart and before the controlled verification window, two existing Crossref/OpenAlex scheduler polls completed with `processed=0`; no Paper/SourceRecord count changed and arXiv remained live-off. Beat/Worker were stopped for review, then restored only after explicit user acceptance. See `reports/harness/phase-04b/live-source-observation.json`.
 - User explicitly accepted Phase 04B and the disclosed scheduler deviation on 2026-08-11. Beat/Worker were restored and verified healthy; one due Crossref Watch completed one page with `processed=0`, and runtime Paper/SourceRecord counts remained unchanged.
-- Current phase result is `✅ VERIFIED`; keep this plan active only until the user explicitly enters UPDATE PROCESS for archive/context reconciliation. Phase 04C remains blocked until that archive step.
+- Current phase result is `✅ VERIFIED`; execution commit `9463a32` and UPDATE PROCESS archive are complete. Phase 04C RESEARCH is now unblocked, while 04C EXECUTE still requires fresh approval.
 
 ## Test Procedure
 
@@ -936,8 +937,11 @@ Minor file splits、test fixture placement or internal function names may vary o
 ## Resume and Execution Handoff
 
 - Feature：`paper-daily-mvp`；
-- Exact execute anchor：`process/features/paper-daily-mvp/active/phase_04b_admin_audit_compliance_PLAN_11-08-26.md`；
+- Historical plan：`process/features/paper-daily-mvp/completed/completed_phase_04b_admin_audit_compliance_PLAN_11-08-26.md`；
+- Execution commit：`9463a32`；
 - Supporting context：
+  - `process/features/paper-daily-mvp/reports/phase-04b-admin-audit-compliance_REPORT_11-08-26.md`；
+  - `process/features/paper-daily-mvp/reports/harness/phase-04b/`；
   - `process/context/all-context.md`；
   - `process/context/tests/all-tests.md`；
   - `process/features/paper-daily-mvp/active/phase_04_production_readiness_PLAN_31-07-26.md`；
@@ -952,18 +956,18 @@ Minor file splits、test fixture placement or internal function names may vary o
 - user acceptance：✅ 2026-08-11，including the disclosed scheduler deviation and Beat/Worker restoration；
 - no authorization is granted for 04C/04D；
 - Beat and Worker are restored and healthy；normal due polling completed with no errors/data-count drift，and arXiv remains live-off；
-- next：offer a logical Phase 04B execution commit，then wait for explicit `ENTER UPDATE PROCESS MODE` for archive/context reconciliation；
-- Phase 04C remains blocked until 04B is archived。
+- EXECUTE commit and UPDATE PROCESS archive are complete；
+- Phase 04C RESEARCH is the next valid state；04C EXECUTE still requires fresh research, plan review and explicit authorization。
 
 ## Cursor Plan + RIPER-5 Guidance
 
-The implementation checklist and user acceptance are complete. Preserve this file as the selected active plan until explicit UPDATE PROCESS archives it. Do not infer that verification authorizes Phase 04C before archive/context reconciliation。
+This archived file is historical evidence and is no longer an execute anchor. Use it, the Phase 04B report/harness and commit `9463a32` as the verified upstream baseline for Phase 04C research。
 
 Validate this artifact：
 
 ```bash
 node /home/wangjing/.agents/skills/vc-generate-plan/scripts/validate-plan-artifact.mjs --strict \
-  process/features/paper-daily-mvp/active/phase_04b_admin_audit_compliance_PLAN_11-08-26.md
+  process/features/paper-daily-mvp/completed/completed_phase_04b_admin_audit_compliance_PLAN_11-08-26.md
 ```
 
-**Next Step**：offer a logical Phase 04B execution commit. Then wait for explicit `ENTER UPDATE PROCESS MODE` to archive this verified plan and reconcile durable context；do not start Phase 04C before that transition。
+**Next Step**：enter Phase 04C RESEARCH using `process/features/paper-daily-mvp/active/phase_04c_production_deployment_backup_PLAN_11-08-26.md`. Do not enter 04C EXECUTE without fresh research, destructive-preflight review and explicit approval。

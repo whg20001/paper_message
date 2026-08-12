@@ -972,7 +972,7 @@ Phase 04A 已验证以下运行合同：
 - API 内网 `/metrics` 输出低基数 `paper_daily_*` HTTP/source/retry/circuit/Watch/failure 指标；base Caddy `/metrics` 保持 404；
 - DB/Redis 指标依赖失败时只输出 bounded dependency gauge，不泄漏 exception、DSN 或 URL。
 
-管理员手动 pause/retry 属于后续 Phase 04B：手动 pause 应使用 `resume_at=NULL`，retry 不得绕过现有 Watch/source circuit。
+Phase 04B 已验证管理员手动 pause/retry：manual pause 使用 `resume_at=NULL`，source success/error/circuit/stale finalizer 不能覆盖 `admin_manual`；retry 先持久化 Recovery Request，再经既有 due claim、lease、advisory lock、Watch pause 和 source circuit 调度，不从 HTTP 直接派发 Celery。
 
 ---
 
@@ -1210,7 +1210,7 @@ paper-daily/
 ## 第 4 周：稳定性与上线
 
 - ✅ Phase 04A：限流复用、退避、checkpoint、双层 circuit、异常恢复、correlation 和内部 metrics；
-- Phase 04B：管理后台、审计、纠错与合规 UX；
+- ✅ Phase 04B：CLI-only admin role、privacy-safe audit、幂等 AdminCommand、durable source-window recovery、管理后台、纠错与合规 UX；
 - 数据来源详情；
 - 隐私政策与纠错入口；
 - 日报页面；
