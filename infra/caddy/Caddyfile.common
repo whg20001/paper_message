@@ -1,0 +1,33 @@
+request_header X-Request-ID {http.request.uuid}
+request_body {
+  max_size 65536
+}
+
+header {
+  Strict-Transport-Security "max-age=31536000"
+  Content-Security-Policy "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; connect-src 'self'; img-src 'self' data:; font-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'"
+  Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+  X-Content-Type-Options "nosniff"
+  X-Frame-Options "DENY"
+  Referrer-Policy "strict-origin-when-cross-origin"
+  X-Request-ID "{http.request.uuid}"
+  -Server
+}
+
+encode zstd gzip
+
+@public_metrics path /metrics
+respond @public_metrics 404
+
+@backend path /api/* /health/*
+handle @backend {
+  reverse_proxy api:8000 {
+    header_up X-Request-ID {http.request.uuid}
+  }
+}
+
+handle {
+  reverse_proxy web:3000 {
+    header_up X-Request-ID {http.request.uuid}
+  }
+}

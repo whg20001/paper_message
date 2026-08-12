@@ -58,14 +58,28 @@ def test_password_email_and_argon2_policy() -> None:
         validate_password("researcher has a long password", email=email)
 
 
-def test_production_rejects_insecure_cookie_configuration() -> None:
+def test_production_rejects_insecure_cookie_configuration(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(Settings, "_load_production_secrets", lambda self: None)
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    monkeypatch.delenv("AUDIT_IP_HASH_KEY", raising=False)
+    production_values = {
+        "environment": "production",
+        "deployment_mode": "staging",
+        "app_domain": "paper-daily.localhost",
+        "allowed_origins": ["https://paper-daily.localhost:18443"],
+        "trusted_hosts": ["paper-daily.localhost", "api"],
+        "database_url": "",
+        "audit_ip_hash_key": "",
+        "postgres_password_file": "/run/secrets/postgres_password",
+        "crossref_contact_email_file": "/run/secrets/crossref_contact_email",
+        "openalex_api_key_file": "/run/secrets/openalex_api_key",
+        "audit_ip_hash_key_file": "/run/secrets/audit_ip_hash_key",
+    }
     with pytest.raises(ValidationError, match="SESSION_COOKIE_SECURE"):
-        settings(environment="production", session_cookie_secure=False)
-    production = settings(
-        environment="production",
-        session_cookie_secure=True,
-        crossref_base_url="https://api.crossref.org",
-    )
+        settings(**production_values, session_cookie_secure=False)
+    production = settings(**production_values, session_cookie_secure=True)
     assert production.session_cookie_name.startswith("__Host-")
     response = Response()
     set_session_cookie(response, production, "raw-session-value")

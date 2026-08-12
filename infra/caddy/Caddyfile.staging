@@ -1,0 +1,15 @@
+http://{$APP_DOMAIN} {
+  redir https://{$APP_DOMAIN}:{$HTTPS_PORT}{uri} permanent
+}
+
+https://{$APP_DOMAIN} {
+  tls internal
+  import Caddyfile.common
+
+  handle_errors 413 {
+    header Content-Type application/json
+    header Cache-Control no-store
+    header X-Request-ID "{http.request.uuid}"
+    respond `{"error":{"code":"request_too_large","message":"Request body exceeds the size limit","request_id":"{http.request.uuid}"}}` 413
+  }
+}

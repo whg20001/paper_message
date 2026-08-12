@@ -557,14 +557,26 @@ def test_focused_match_requires_category_and_include_while_exclusion_wins() -> N
         )
 
 
-def test_arxiv_production_hosts_and_pacing_are_fail_closed() -> None:
+def test_arxiv_production_hosts_and_pacing_are_fail_closed(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(Settings, "_load_production_secrets", lambda self: None)
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    monkeypatch.delenv("AUDIT_IP_HASH_KEY", raising=False)
     base = {
         "environment": "production",
-        "database_url": "postgresql+psycopg://test:test@localhost/test",
+        "deployment_mode": "staging",
+        "app_domain": "paper-daily.localhost",
+        "allowed_origins": ["https://paper-daily.localhost:18443"],
+        "trusted_hosts": ["paper-daily.localhost", "api"],
         "redis_url": "redis://localhost:6379/2",
         "celery_broker_url": "redis://localhost:6379/0",
         "celery_result_backend": "redis://localhost:6379/1",
         "session_cookie_secure": True,
+        "postgres_password_file": "/run/secrets/postgres_password",
+        "crossref_contact_email_file": "/run/secrets/crossref_contact_email",
+        "openalex_api_key_file": "/run/secrets/openalex_api_key",
+        "audit_ip_hash_key_file": "/run/secrets/audit_ip_hash_key",
     }
     with pytest.raises(ValueError, match="ARXIV_OAI_BASE_URL"):
         Settings(**base, arxiv_oai_base_url="https://attacker.invalid/oai")  # type: ignore[arg-type]

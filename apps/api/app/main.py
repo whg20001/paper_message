@@ -12,7 +12,11 @@ from app.core.config import Settings, get_settings
 from app.core.database import create_database_engine, create_session_factory
 from app.core.errors import register_exception_handlers
 from app.core.logging import configure_logging
-from app.core.middleware import RequestIdMiddleware
+from app.core.middleware import (
+    RequestBodyLimitMiddleware,
+    RequestIdContextMiddleware,
+    RequestMetricsMiddleware,
+)
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -54,7 +58,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "x-csrf-token",
         ],
     )
-    app.add_middleware(RequestIdMiddleware)
+    app.add_middleware(
+        RequestBodyLimitMiddleware,
+        maximum_bytes=active_settings.request_body_max_bytes,
+    )
+    app.add_middleware(RequestMetricsMiddleware)
+    app.add_middleware(RequestIdContextMiddleware)
     register_exception_handlers(app)
     app.include_router(health_router)
     app.include_router(api_router)

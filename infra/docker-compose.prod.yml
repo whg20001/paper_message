@@ -1,0 +1,275 @@
+x-api-build: &api-build
+  context: ..
+  dockerfile: apps/api/Dockerfile
+  target: production
+
+x-api-environment: &api-environment
+  APP_NAME: ${APP_NAME:-Paper Daily API}
+  APP_VERSION: ${APP_VERSION:-0.1.0}
+  ENVIRONMENT: production
+  DEPLOYMENT_MODE: ${DEPLOYMENT_MODE:?Set DEPLOYMENT_MODE}
+  APP_DOMAIN: ${APP_DOMAIN:?Set APP_DOMAIN}
+  LOG_LEVEL: ${LOG_LEVEL:-INFO}
+  POSTGRES_HOST: postgres
+  POSTGRES_PORT: "5432"
+  POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB}
+  POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER}
+  POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+  REDIS_URL: redis://redis:6379/2
+  CELERY_BROKER_URL: redis://redis:6379/0
+  CELERY_RESULT_BACKEND: redis://redis:6379/1
+  ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:?Set ALLOWED_ORIGINS}
+  TRUSTED_HOSTS: ${TRUSTED_HOSTS:?Set TRUSTED_HOSTS}
+  DEPENDENCY_TIMEOUT_SECONDS: ${DEPENDENCY_TIMEOUT_SECONDS:-2.0}
+  REQUEST_BODY_MAX_BYTES: "65536"
+  CROSSREF_CONTACT_EMAIL_FILE: /run/secrets/crossref_contact_email
+  CROSSREF_BASE_URL: https://api.crossref.org
+  CROSSREF_ROWS: ${CROSSREF_ROWS:-100}
+  CROSSREF_CONNECT_TIMEOUT_SECONDS: ${CROSSREF_CONNECT_TIMEOUT_SECONDS:-5}
+  CROSSREF_READ_TIMEOUT_SECONDS: ${CROSSREF_READ_TIMEOUT_SECONDS:-30}
+  CROSSREF_INITIAL_LOOKBACK_DAYS: ${CROSSREF_INITIAL_LOOKBACK_DAYS:-7}
+  OPENALEX_API_KEY_FILE: /run/secrets/openalex_api_key
+  OPENALEX_BASE_URL: https://api.openalex.org
+  OPENALEX_ROWS: ${OPENALEX_ROWS:-100}
+  OPENALEX_CONNECT_TIMEOUT_SECONDS: ${OPENALEX_CONNECT_TIMEOUT_SECONDS:-5}
+  OPENALEX_READ_TIMEOUT_SECONDS: ${OPENALEX_READ_TIMEOUT_SECONDS:-30}
+  OPENALEX_PUBLICATION_OVERLAP_DAYS: ${OPENALEX_PUBLICATION_OVERLAP_DAYS:-7}
+  OPENALEX_BOOTSTRAP_MAX_PAGES: ${OPENALEX_BOOTSTRAP_MAX_PAGES:-5}
+  OPENALEX_INCREMENTAL_MAX_PAGES: ${OPENALEX_INCREMENTAL_MAX_PAGES:-100}
+  OPENALEX_RESCAN_INTERVAL_DAYS: ${OPENALEX_RESCAN_INTERVAL_DAYS:-7}
+  OPENALEX_POLL_INTERVAL_SECONDS: ${OPENALEX_POLL_INTERVAL_SECONDS:-10800}
+  ARXIV_LIVE_ENABLED: "false"
+  ARXIV_OAI_BASE_URL: https://oaipmh.arxiv.org/oai
+  ARXIV_ABS_BASE_URL: https://arxiv.org/abs
+  ARXIV_CONNECT_TIMEOUT_SECONDS: ${ARXIV_CONNECT_TIMEOUT_SECONDS:-5}
+  ARXIV_READ_TIMEOUT_SECONDS: ${ARXIV_READ_TIMEOUT_SECONDS:-60}
+  ARXIV_REQUEST_INTERVAL_SECONDS: ${ARXIV_REQUEST_INTERVAL_SECONDS:-3}
+  ARXIV_RESPONSE_MAX_BYTES: ${ARXIV_RESPONSE_MAX_BYTES:-33554432}
+  ARXIV_INITIAL_LOOKBACK_DAYS: ${ARXIV_INITIAL_LOOKBACK_DAYS:-14}
+  ARXIV_WINDOW_DAYS: ${ARXIV_WINDOW_DAYS:-1}
+  ARXIV_MAX_WINDOWS_PER_TASK: ${ARXIV_MAX_WINDOWS_PER_TASK:-3}
+  ARXIV_MAX_PAGES_PER_TASK: ${ARXIV_MAX_PAGES_PER_TASK:-20}
+  ARXIV_POLL_INTERVAL_SECONDS: ${ARXIV_POLL_INTERVAL_SECONDS:-86400}
+  SOURCE_CIRCUIT_ERROR_THRESHOLD: ${SOURCE_CIRCUIT_ERROR_THRESHOLD:-5}
+  SOURCE_CIRCUIT_COOLDOWN_SECONDS: ${SOURCE_CIRCUIT_COOLDOWN_SECONDS:-900}
+  SOURCE_GLOBAL_FAILURE_WINDOW_SECONDS: ${SOURCE_GLOBAL_FAILURE_WINDOW_SECONDS:-60}
+  SOURCE_GLOBAL_FAILURE_THRESHOLD: ${SOURCE_GLOBAL_FAILURE_THRESHOLD:-10}
+  SOURCE_STALE_RECOVERY_SECONDS: ${SOURCE_STALE_RECOVERY_SECONDS:-600}
+  METRICS_ENABLED: "true"
+  AUDIT_IP_HASH_KEY_FILE: /run/secrets/audit_ip_hash_key
+  SESSION_COOKIE_SECURE: "true"
+  SESSION_IDLE_SECONDS: ${SESSION_IDLE_SECONDS:-1800}
+  SESSION_ABSOLUTE_SECONDS: ${SESSION_ABSOLUTE_SECONDS:-28800}
+  PRE_SESSION_SECONDS: ${PRE_SESSION_SECONDS:-600}
+
+x-app-hardening: &app-hardening
+  user: "10001:10001"
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  read_only: true
+  tmpfs:
+    - /tmp:rw,noexec,nosuid,size=64m,uid=10001,gid=10001,mode=1770
+  pids_limit: 256
+  restart: unless-stopped
+
+x-api-secrets: &api-secrets
+  - postgres_password
+  - crossref_contact_email
+  - openalex_api_key
+  - audit_ip_hash_key
+
+services:
+  postgres:
+    image: postgres:16-alpine@sha256:57c72fd2a128e416c7fcc499958864df5301e940bca0a56f58fddf30ffc07777
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER}
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+    secrets: [postgres_password]
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    tmpfs:
+      - /var/run/postgresql:rw,noexec,nosuid,size=16m,uid=70,gid=70,mode=0770
+      - /tmp:rw,noexec,nosuid,size=32m,uid=70,gid=70,mode=1770
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+    security_opt: [no-new-privileges:true]
+    read_only: true
+    cpus: ${POSTGRES_CPUS:-1.0}
+    mem_limit: ${POSTGRES_MEMORY:-1g}
+    pids_limit: ${POSTGRES_PIDS:-256}
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+    networks: [data]
+
+  redis:
+    image: redis:7.4-alpine@sha256:e7723ff73d963f5cc6d9c4643ea3d989527a402a319239054e9472a7fb9219a2
+    command: [redis-server, --appendonly, "yes"]
+    volumes:
+      - redis-data:/data
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=16m,uid=999,gid=1000,mode=1770
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+    security_opt: [no-new-privileges:true]
+    read_only: true
+    cpus: ${REDIS_CPUS:-0.5}
+    mem_limit: ${REDIS_MEMORY:-256m}
+    pids_limit: ${REDIS_PIDS:-128}
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+    networks: [data]
+
+  migrate:
+    build: *api-build
+    environment: *api-environment
+    command: [sh, -c, python -m app.validate_config && exec /workspace/apps/api/.venv/bin/alembic upgrade head]
+    secrets: *api-secrets
+    user: "10001:10001"
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m,uid=10001,gid=10001,mode=1770
+    cpus: ${MIGRATE_CPUS:-0.5}
+    mem_limit: ${MIGRATE_MEMORY:-512m}
+    pids_limit: ${MIGRATE_PIDS:-128}
+    restart: "no"
+    depends_on:
+      postgres: {condition: service_healthy}
+    networks: [data]
+
+  api:
+    <<: *app-hardening
+    build: *api-build
+    environment: *api-environment
+    command: [sh, -c, python -m app.validate_config && exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --no-access-log]
+    secrets: *api-secrets
+    cpus: ${API_CPUS:-1.0}
+    mem_limit: ${API_MEMORY:-768m}
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      migrate: {condition: service_completed_successfully}
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; request=urllib.request.Request('http://127.0.0.1:8000/health/ready', headers={'Host':'api'}); urllib.request.urlopen(request, timeout=3)"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+    networks: [edge, data]
+
+  worker:
+    <<: *app-hardening
+    build: *api-build
+    environment: *api-environment
+    command: [sh, -c, python -m app.validate_config && exec celery -A app.tasks.celery_app:celery_app worker --loglevel=INFO --hostname=worker@%h]
+    secrets: *api-secrets
+    cpus: ${WORKER_CPUS:-2.0}
+    mem_limit: ${WORKER_MEMORY:-1g}
+    pids_limit: ${WORKER_PIDS:-512}
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      migrate: {condition: service_completed_successfully}
+    healthcheck:
+      test: [CMD-SHELL, 'celery -A app.tasks.celery_app:celery_app inspect ping --destination worker@$${HOSTNAME} --timeout 3 | grep -q pong']
+      interval: 10s
+      timeout: 5s
+      retries: 20
+    networks: [data]
+
+  beat:
+    <<: *app-hardening
+    profiles: [scheduler]
+    build: *api-build
+    environment: *api-environment
+    command: [sh, -c, python -m app.validate_config && exec celery -A app.tasks.celery_app:celery_app beat --loglevel=INFO --schedule=/tmp/celerybeat-schedule]
+    secrets: *api-secrets
+    cpus: ${BEAT_CPUS:-0.25}
+    mem_limit: ${BEAT_MEMORY:-256m}
+    pids_limit: ${BEAT_PIDS:-128}
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      migrate: {condition: service_completed_successfully}
+    networks: [data]
+
+  web:
+    <<: *app-hardening
+    build:
+      context: ..
+      dockerfile: apps/web/Dockerfile
+      target: production
+    environment:
+      API_INTERNAL_URL: http://api:8000
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m,uid=10001,gid=10001,mode=1770
+      - /workspace/apps/web/.next/cache:rw,noexec,nosuid,size=64m,uid=10001,gid=10001,mode=0770
+    cpus: ${WEB_CPUS:-1.0}
+    mem_limit: ${WEB_MEMORY:-512m}
+    depends_on:
+      api: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, wget, --quiet, --tries=1, --spider, http://127.0.0.1:3000/]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+    networks: [edge]
+
+  reverse-proxy:
+    image: caddy:2-alpine@sha256:5f5c8640aae01df9654968d946d8f1a56c497f1dd5c5cda4cf95ab7c14d58648
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN:?Set APP_DOMAIN}
+      HTTPS_PORT: ${HTTPS_PORT:?Set HTTPS_PORT}
+      TLS_CONTACT_EMAIL: ${TLS_CONTACT_EMAIL:-}
+    command: [caddy, run, --config, /etc/caddy/Caddyfile, --adapter, caddyfile]
+    ports:
+      - ${PUBLIC_BIND_IP:?Set PUBLIC_BIND_IP}:${HTTP_PORT:?Set HTTP_PORT}:80
+      - ${PUBLIC_BIND_IP:?Set PUBLIC_BIND_IP}:${HTTPS_PORT:?Set HTTPS_PORT}:443
+    volumes:
+      - ./caddy/${CADDY_CONFIG_FILE:?Set CADDY_CONFIG_FILE}:/etc/caddy/Caddyfile:ro
+      - ./caddy/Caddyfile.common:/etc/caddy/Caddyfile.common:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: [no-new-privileges:true]
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=32m
+    cpus: ${CADDY_CPUS:-0.5}
+    mem_limit: ${CADDY_MEMORY:-256m}
+    pids_limit: ${CADDY_PIDS:-128}
+    depends_on:
+      api: {condition: service_healthy}
+      web: {condition: service_healthy}
+    restart: unless-stopped
+    networks: [edge]
+
+secrets:
+  postgres_password:
+    file: ${POSTGRES_PASSWORD_FILE:?Set POSTGRES_PASSWORD_FILE}
+  crossref_contact_email:
+    file: ${CROSSREF_CONTACT_EMAIL_FILE:?Set CROSSREF_CONTACT_EMAIL_FILE}
+  openalex_api_key:
+    file: ${OPENALEX_API_KEY_FILE:?Set OPENALEX_API_KEY_FILE}
+  audit_ip_hash_key:
+    file: ${AUDIT_IP_HASH_KEY_FILE:?Set AUDIT_IP_HASH_KEY_FILE}
+
+networks:
+  edge:
+  data:
+
+volumes:
+  postgres-data:
+  redis-data:
+  caddy-data:
+  caddy-config:

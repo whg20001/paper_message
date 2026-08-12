@@ -23,6 +23,8 @@
     "openapi:generate": "cd apps/api && uv run python ../../scripts/export-openapi.py ../../packages/api-client/openapi/openapi.json && cd ../.. && pnpm --filter @paper-daily/api-client generate",
     "openapi:check": "bash scripts/check-openapi.sh",
     "compliance:scan": "bash scripts/compliance-scan.sh",
+    "production:config:check": "bash scripts/production-preflight.sh --env-file .env.phase04c-staging --project paper_daily_phase04c_acceptance --mode staging",
+    "production:smoke": "bash scripts/smoke-production.sh --env-file .env.phase04c-staging --project paper_daily_phase04c_acceptance",
     "test:e2e": "pnpm --filter @paper-daily/web test:e2e"
   }
 }
