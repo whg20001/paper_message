@@ -29,7 +29,9 @@ celery_app = Celery(
 celery_app.conf.update(
     accept_content=["json"],
     broker_connection_retry_on_startup=True,
-    broker_transport_options={"visibility_timeout": 3600},
+    broker_transport_options={
+        "visibility_timeout": settings.celery_visibility_timeout_seconds,
+    },
     result_accept_content=["json"],
     result_expires=3600,
     task_serializer="json",

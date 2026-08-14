@@ -25,6 +25,7 @@ def test_source_match_and_feed_tasks_are_registered_with_late_ack() -> None:
     assert materialize.acks_late is True
     assert materialize_due.name == "feed.materialize_due"
     assert recover_stale.name == "source.recover_stale"
+    assert celery_app.conf.broker_transport_options == {"visibility_timeout": 3600}
     assert set(celery_app.conf.beat_schedule) == {
         "dispatch-due-source-watches",
         "materialize-due-feeds",

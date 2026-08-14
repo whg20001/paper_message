@@ -18,9 +18,11 @@ x-api-environment: &api-environment
   REDIS_URL: redis://redis:6379/2
   CELERY_BROKER_URL: redis://redis:6379/0
   CELERY_RESULT_BACKEND: redis://redis:6379/1
+  CELERY_VISIBILITY_TIMEOUT_SECONDS: ${CELERY_VISIBILITY_TIMEOUT_SECONDS:-3600}
   ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:?Set ALLOWED_ORIGINS}
   TRUSTED_HOSTS: ${TRUSTED_HOSTS:?Set TRUSTED_HOSTS}
   DEPENDENCY_TIMEOUT_SECONDS: ${DEPENDENCY_TIMEOUT_SECONDS:-2.0}
+  HTTPS_PORT: ${HTTPS_PORT:?Set HTTPS_PORT}
   REQUEST_BODY_MAX_BYTES: "65536"
   CROSSREF_CONTACT_EMAIL_FILE: /run/secrets/crossref_contact_email
   CROSSREF_BASE_URL: https://api.crossref.org
@@ -80,7 +82,11 @@ x-api-secrets: &api-secrets
 
 services:
   postgres:
-    image: postgres:16-alpine@sha256:57c72fd2a128e416c7fcc499958864df5301e940bca0a56f58fddf30ffc07777
+    image: phase04d-postgres:stage1
+    build:
+      context: ..
+      dockerfile: infra/postgres/Dockerfile
+      target: production
     environment:
       POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB}
       POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER}
@@ -129,6 +135,7 @@ services:
     networks: [data]
 
   migrate:
+    image: phase04d-api:stage1
     build: *api-build
     environment: *api-environment
     command: [sh, -c, python -m app.validate_config && exec /workspace/apps/api/.venv/bin/alembic upgrade head]
@@ -149,9 +156,10 @@ services:
 
   api:
     <<: *app-hardening
+    image: phase04d-api:stage1
     build: *api-build
     environment: *api-environment
-    command: [sh, -c, python -m app.validate_config && exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --no-access-log]
+    command: [sh, -c, python -m app.validate_config && exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --no-access-log --log-level warning]
     secrets: *api-secrets
     cpus: ${API_CPUS:-1.0}
     mem_limit: ${API_MEMORY:-768m}
@@ -168,6 +176,7 @@ services:
 
   worker:
     <<: *app-hardening
+    image: phase04d-api:stage1
     build: *api-build
     environment: *api-environment
     command: [sh, -c, python -m app.validate_config && exec celery -A app.tasks.celery_app:celery_app worker --loglevel=INFO --hostname=worker@%h]
@@ -189,6 +198,7 @@ services:
   beat:
     <<: *app-hardening
     profiles: [scheduler]
+    image: phase04d-api:stage1
     build: *api-build
     environment: *api-environment
     command: [sh, -c, python -m app.validate_config && exec celery -A app.tasks.celery_app:celery_app beat --loglevel=INFO --schedule=/tmp/celerybeat-schedule]
@@ -204,6 +214,7 @@ services:
 
   web:
     <<: *app-hardening
+    image: phase04d-web:stage1
     build:
       context: ..
       dockerfile: apps/web/Dockerfile
@@ -225,7 +236,11 @@ services:
     networks: [edge]
 
   reverse-proxy:
-    image: caddy:2-alpine@sha256:5f5c8640aae01df9654968d946d8f1a56c497f1dd5c5cda4cf95ab7c14d58648
+    image: phase04d-caddy:stage1
+    build:
+      context: ..
+      dockerfile: infra/caddy/Dockerfile
+      target: production
     environment:
       APP_DOMAIN: ${APP_DOMAIN:?Set APP_DOMAIN}
       HTTPS_PORT: ${HTTPS_PORT:?Set HTTPS_PORT}

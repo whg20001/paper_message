@@ -39,10 +39,12 @@ class Settings(BaseSettings):
     redis_url: str = Field(repr=False)
     celery_broker_url: str = Field(repr=False)
     celery_result_backend: str = Field(repr=False)
+    celery_visibility_timeout_seconds: int = Field(default=3600, ge=5, le=86400)
 
     allowed_origins: list[str] = ["http://localhost:3000", "http://127.0.0.1:8080"]
     trusted_hosts: list[str] = ["localhost", "127.0.0.1", "api", "testserver"]
     dependency_timeout_seconds: float = Field(default=2.0, gt=0, le=10)
+    https_port: int = Field(default=18443, ge=1, le=65535)
     request_body_max_bytes: int = Field(default=65536, ge=1024, le=1_048_576)
 
     crossref_contact_email: str | None = None
@@ -142,6 +144,8 @@ class Settings(BaseSettings):
             raise ValueError("REQUEST_BODY_MAX_BYTES must be 65536 in production")
         if self.arxiv_live_enabled:
             raise ValueError("ARXIV_LIVE_ENABLED must be false in production")
+        if self.deployment_mode == "server" and self.celery_visibility_timeout_seconds != 3600:
+            raise ValueError("CELERY_VISIBILITY_TIMEOUT_SECONDS must be 3600 in server mode")
         if self.database_url or os.environ.get("DATABASE_URL"):
             raise ValueError("DATABASE_URL must not be set directly in production")
         for name, value in (
@@ -164,11 +168,14 @@ class Settings(BaseSettings):
             raise ValueError("APP_DOMAIN is required in production")
         expected_origin = f"https://{self.app_domain}"
         if self.deployment_mode == "staging":
-            expected_origin += ":18443"
+            expected_origin += f":{self.https_port}"
             if self.app_domain != "paper-daily.localhost":
                 raise ValueError("APP_DOMAIN must use the staging hostname")
-        elif self._is_local_domain(self.app_domain):
-            raise ValueError("APP_DOMAIN must use a real hostname in server mode")
+        else:
+            if self.https_port != 443:
+                raise ValueError("HTTPS_PORT must be 443 in server mode")
+            if self._is_local_domain(self.app_domain):
+                raise ValueError("APP_DOMAIN must use a real hostname in server mode")
         if self.allowed_origins != [expected_origin]:
             raise ValueError("ALLOWED_ORIGINS must match the production HTTPS origin")
         expected_hosts = [self.app_domain, "api"]

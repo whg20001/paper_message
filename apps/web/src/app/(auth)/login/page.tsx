@@ -4,7 +4,7 @@ import { AuthForm } from "@/components/auth/auth-form";
 
 export default function LoginPage() {
   return (
-    <main className="auth-shell">
+    <main className="auth-shell" id="main-content">
       <Link className="brand-link" href="/">PAPER DAILY</Link>
       <section className="auth-card" aria-labelledby="login-heading">
         <p className="eyebrow">WELCOME BACK</p>

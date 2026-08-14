@@ -971,8 +971,8 @@ button:disabled {
 .subscription-row:nth-child(3) { animation-delay: 120ms; }
 
 @keyframes ledger-enter {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { transform: translateY(10px); }
+  to { transform: translateY(0); }
 }
 
 .ledger-index,

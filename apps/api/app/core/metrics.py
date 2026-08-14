@@ -49,11 +49,11 @@ def classify_source_error(code: str) -> str:
     normalized = code.casefold()
     if "rate" in normalized or "429" in normalized:
         return "rate_limited"
-    if "timeout" in normalized:
+    if "timeout" in normalized or "timed out" in normalized:
         return "timeout"
     if "quota" in normalized or "capacity" in normalized or "plan" in normalized:
         return "quota"
-    if "network" in normalized or "connection" in normalized:
+    if "network" in normalized or "connection" in normalized or "unavailable" in normalized:
         return "network"
     if "protocol" in normalized or "xml" in normalized or "malformed" in normalized:
         return "protocol"

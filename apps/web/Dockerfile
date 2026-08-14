@@ -27,7 +27,19 @@ ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
     HOSTNAME=0.0.0.0 \
     PORT=3000
-RUN addgroup --system --gid 10001 app && adduser --system --uid 10001 --ingroup app app
+RUN addgroup --system --gid 10001 app && \
+    adduser --system --uid 10001 --ingroup app app && \
+    rm -rf \
+      /opt/yarn-* \
+      /usr/local/bin/corepack \
+      /usr/local/bin/npm \
+      /usr/local/bin/npx \
+      /usr/local/bin/pnpm \
+      /usr/local/bin/pnpx \
+      /usr/local/bin/yarn \
+      /usr/local/bin/yarnpkg \
+      /usr/local/lib/node_modules/corepack \
+      /usr/local/lib/node_modules/npm
 WORKDIR /workspace
 COPY --from=builder --chown=app:app /workspace/apps/web/.next/standalone ./
 COPY --from=builder --chown=app:app /workspace/apps/web/.next/static ./apps/web/.next/static

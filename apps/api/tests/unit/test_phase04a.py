@@ -82,6 +82,8 @@ async def test_metrics_use_bounded_labels_without_sensitive_values() -> None:
     assert "unknown|failed" in counters["source_poll"]
     assert "arxiv|rate_limited" in counters["source_retry"]
     assert classify_source_error("source_timeout") == "timeout"
+    assert classify_source_error("request timed out") == "timeout"
+    assert classify_source_error("service unavailable") == "network"
     assert classify_source_error("malformed_xml") == "protocol"
 
 

@@ -22,9 +22,12 @@
     "build": "pnpm -r --if-present build",
     "openapi:generate": "cd apps/api && uv run python ../../scripts/export-openapi.py ../../packages/api-client/openapi/openapi.json && cd ../.. && pnpm --filter @paper-daily/api-client generate",
     "openapi:check": "bash scripts/check-openapi.sh",
+    "security:scan": "bash scripts/security-scan.sh --all",
     "compliance:scan": "bash scripts/compliance-scan.sh",
-    "production:config:check": "bash scripts/production-preflight.sh --env-file .env.phase04c-staging --project paper_daily_phase04c_acceptance --mode staging",
-    "production:smoke": "bash scripts/smoke-production.sh --env-file .env.phase04c-staging --project paper_daily_phase04c_acceptance",
-    "test:e2e": "pnpm --filter @paper-daily/web test:e2e"
+    "production:config:check": "bash scripts/production-preflight.sh --env-file .env.phase04d-staging --project paper_daily_phase04d_acceptance --mode staging",
+    "production:smoke": "bash scripts/smoke-production.sh --env-file .env.phase04d-staging --project paper_daily_phase04d_acceptance",
+    "production:failure-injection": "bash scripts/failure-injection.sh --env-file .env.phase04d-staging --project paper_daily_phase04d_acceptance",
+    "test:e2e": "pnpm --filter @paper-daily/web test:e2e",
+    "test:a11y": "pnpm --filter @paper-daily/web test:e2e --grep @a11y"
   }
 }

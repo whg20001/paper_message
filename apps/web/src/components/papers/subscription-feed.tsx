@@ -47,7 +47,7 @@ export function SubscriptionFeed({ subscriptionId }: { subscriptionId: string })
   }, [router, subscriptionId]);
 
   return (
-    <main className="feed-shell">
+    <main className="feed-shell" id="main-content">
       <nav className="breadcrumb"><Link href="/subscriptions">← 返回订阅</Link></nav>
       <header className="feed-header">
         <p className="eyebrow">CURRENT JOURNAL RECORDS</p>

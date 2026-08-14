@@ -121,7 +121,12 @@ class ArxivClient:
                         await self._record_pace()
                         if 300 <= response.status_code < 400:
                             raise ArxivProtocolError("arXiv OAI redirect was rejected")
-                        if response.status_code in {429, 503}:
+                        if response.status_code == 429:
+                            raise ArxivRetryableError(
+                                "arXiv OAI rate limit reached",
+                                retry_after=_retry_after(response.headers),
+                            )
+                        if response.status_code == 503:
                             raise ArxivRetryableError(
                                 "arXiv OAI service is temporarily unavailable",
                                 retry_after=_retry_after(response.headers),
