@@ -1,9 +1,9 @@
 # Phase 04：生产就绪子程序编排
 
 **Date**: 2026-07-31
-**Last revised**: 2026-08-12 after verified Phase 04C implementation and archive
+**Last revised**: 2026-08-14 after verified Phase 04D causal-closure closeout
 **Complexity**: COMPLEX — Phase Program Stage 04 umbrella
-**Status**: 🚧 IN PROGRESS — 04A–04C verified/archived; Phase 04D fresh RESEARCH is next
+**Status**: ✅ VERIFIED — 04A–04D verified with reports/harness, user approval and completed plan archives
 **Parent**: `paper_daily_mvp_PROGRAM_PLAN_31-07-26.md`
 **Depends on**: Phase 03 `✅ VERIFIED`
 **Execution rule**: This umbrella is not an EXECUTE anchor. Select exactly one 04A–04D child plan.
@@ -75,7 +75,7 @@ Phase 00–03 已形成可用产品闭环，但当前运行形态仍是 loopback
 | 04A | `../completed/completed_phase_04a_resilience_observability_PLAN_11-08-26.md` | ✅ VERIFIED | Phase 03 | 来源 circuit/recovery、低基数 metrics、安全 correlation、隔离回归和用户验收通过；执行提交 `ed95a33` |
 | 04B | `../completed/completed_phase_04b_admin_audit_compliance_PLAN_11-08-26.md` | ✅ VERIFIED | 04A `✅ VERIFIED` | admin authorization、privacy-safe audit、AdminCommand、来源窗口恢复、纠错和合规 UX 通过；执行提交 `9463a32` |
 | 04C | `../completed/completed_phase_04c_production_deployment_backup_PLAN_11-08-26.md` | ✅ VERIFIED | 04B `✅ VERIFIED` | 独立 Production Compose、TLS、双层 body cap、file-backed Secret、dedicated migration 与容器加固在隔离 staging 成立；执行提交 `96decec`，用户接受无 backup/restore/RPO/RTO 边界 |
-| 04D | `phase_04d_launch_validation_PLAN_11-08-26.md` | ⏳ PLANNED | 04C `✅ VERIFIED` | 全新环境、故障注入、扫描、完整回归和用户服务器就绪门禁通过 |
+| 04D | `../completed/completed_phase_04d_launch_validation_PLAN_11-08-26.md` | ✅ VERIFIED | 04C `✅ VERIFIED` | dependency/image `0/0`、Caddy wrapper provenance、fresh acceptance、a11y、fixture faults、worker/data-service recovery、完整回归、用户批准、exact cleanup 与 Runtime Option A causal closure 全部通过 |
 
 ### Per-Subphase Loop
 
@@ -99,8 +99,8 @@ Phase 04 合同按所属子计划验证后成为真实合同：
 
 - 04A（已实现）：内部 `GET /metrics`、`source.recover_stale`、持久 Watch pause/per-source circuit 和 opaque correlation；base Caddy 不暴露 metrics；
 - 04B（已实现）：`/api/v1/admin/*`、`POST/GET /api/v1/corrections`、`/privacy`、`/sources`、CLI-only role provisioning、privacy-safe audit 和 durable Recovery Request；
-- 04C：HTTPS staging/production Compose、全局 `413` request-body 响应；
-- 04D：测试/扫描/生产 smoke 脚本，不新增产品 API。
+- 04C（已实现）：HTTPS staging/production Compose、全局 `413` request-body 响应；
+- 04D（已实现）：durable accessibility/security/compliance/production smoke/failure-injection contracts，不新增产品 API。
 
 ### Stable Existing Contracts
 
@@ -163,7 +163,7 @@ pnpm compliance:scan
 
 - independent production Compose config + isolated fresh-environment smoke；
 - 429/503/timeout、worker kill、Redis/Postgres restart 故障注入；
-- runtime project/database/volume/config identity 不受隔离测试影响，并披露正常 scheduler count drift；
+- runtime project/database/volume/config identity 不受隔离测试影响；active scheduler data-plane drift 通过 immutable `B0`、task/checkpoint/log evidence 和 `O0/O1` bounded observation 因果闭包；
 - critical/high production 与 image finding 为零；
 - 用户明确批准或拒绝服务器就绪状态。
 
@@ -182,15 +182,15 @@ process/features/paper-daily-mvp/reports/phase-04d-launch-validation_REPORT_11-0
 
 ## Acceptance Criteria
 
-- [ ] 04A–04D each reach `✅ VERIFIED` with report/harness and user confirmation（04A–04C complete；04D pending）。
-- [x] Existing Phase 00–03 public contracts and identity boundaries remain compatible through Phase 04C representative regressions.
-- [ ] Production dependency/image critical/high findings are zero.
+- [x] 04A–04D each reach `✅ VERIFIED` with report/harness and user confirmation.
+- [x] Existing Phase 00–03 public contracts and identity boundaries remain compatible through the complete Phase 04 regression matrix.
+- [x] Production dependency/image critical/high findings are zero under pinned scanner and DB digests.
 - [x] Independent Production Compose, TLS, body cap, file-backed Secret, migration ordering and container isolation are proven in isolated staging.
-- [x] Admin/audit/retry/correction flows pass auth, CSRF, ownership, XSS and idempotency gates through Phase 04C production HTTPS regression.
-- [ ] Failure injection recovers without checkpoint loss or duplicate records.
-- [ ] Compliance scans find zero real prohibited or secret data.
-- [ ] Current runtime remains unchanged by destructive staging tests.
-- [ ] User explicitly approves or rejects final launch readiness.
+- [x] Admin/audit/retry/correction flows pass auth, CSRF, ownership, XSS and idempotency gates through production HTTPS regression.
+- [x] Fixture source faults, worker SIGKILL redelivery, Redis/PostgreSQL restart and migration replay recover without checkpoint loss or duplicate records.
+- [x] Compliance scans find zero real prohibited or secret data.
+- [x] Destructive tests target only acceptance; current runtime strict identity/control plane remain intact and scheduler data-plane deltas are causally closed.
+- [x] User explicitly approved final single-server launch readiness and the no-backup boundary.
 
 ## Blocker Rules
 
@@ -203,21 +203,32 @@ process/features/paper-daily-mvp/reports/phase-04d-launch-validation_REPORT_11-0
 - image scan 不可执行且没有批准的等价证据；
 - 子阶段 report/harness 或用户确认缺失。
 
+## Completion Record
+
+### What's Functional Now
+
+- 04A persistent source pause/circuit/recovery, internal low-cardinality metrics and safe correlation are verified.
+- 04B admin authorization, privacy-safe audit, idempotent commands, durable recovery requests, corrections and compliance UX are verified.
+- 04C independent Production Compose, TLS, dual body cap, file-backed Secrets, dedicated migration and container hardening are verified.
+- 04D closes dependency/image Critical/High findings, proves accessibility and full regression, rehearses source/worker/PostgreSQL/Redis/migration failures, obtains user approval and proves exact acceptance cleanup/current-runtime causal non-interference.
+
+### Phase 04 Boundary
+
+The verified scope is a local single-server deployment contract. It does not include public VPS/DNS/certificate rollout, backup/restore/retention/encryption/disaster recovery/RPO/RTO, strict nonce/SRI CSP or continuous arXiv live harvesting.
+
 ## Resume and Execution Handoff
 
-- 本文件是 Phase 04 umbrella，不得作为 EXECUTE anchor。
-- Resume 时先读 `process/context/all-context.md`、`process/context/tests/all-tests.md`、本 umbrella、已完成上游 report/harness 和唯一选定子计划。
-- Phase 04A 已验证并归档：`process/features/paper-daily-mvp/completed/completed_phase_04a_resilience_observability_PLAN_11-08-26.md`；执行提交 `ed95a33`。
-- Phase 04B 已验证并归档：`process/features/paper-daily-mvp/completed/completed_phase_04b_admin_audit_compliance_PLAN_11-08-26.md`；执行提交 `9463a32`。
-- Phase 04C 已验证并归档：`process/features/paper-daily-mvp/completed/completed_phase_04c_production_deployment_backup_PLAN_11-08-26.md`；执行提交 `96decec`；report/harness 保留在 `reports/` 供 04D 使用。
-- 当前唯一下一候选：`process/features/paper-daily-mvp/active/phase_04d_launch_validation_PLAN_11-08-26.md` 的 fresh RESEARCH checkpoint；04D EXECUTE 仍需 research reconciliation、validation matrix review 和明确批准。
-- `main` 当前有 7 个本地未推送执行/归档提交，且本次 UPDATE PROCESS 将形成新的 process commit；正常 push 仍需明确授权。
+- This umbrella is completed historical orchestration and must not be selected as an EXECUTE anchor.
+- Read `process/context/all-context.md` and `process/context/tests/all-tests.md` for current post-MVP repository truth rather than using historical next-step text.
+- Archived path: `process/features/paper-daily-mvp/completed/completed_phase_04_production_readiness_PLAN_31-07-26.md`.
+- 04A–04D completed plans and reports/harness remain the evidence source.
+- Final Phase 04 report: `process/features/paper-daily-mvp/reports/phase-04-production_REPORT_31-07-26.md`.
+- Future production hardening starts from `process/features/paper-daily-mvp/backlog/deferred-production-hardening.md` and requires a new approved plan.
+- No commit or push is implied by archival.
 
 ## Cursor Plan + RIPER-5 Guidance
 
-- RESEARCH：✅ 2026-08-11 完成生产差距、威胁、来源合同和运行环境调查。
-- INNOVATE：✅ 用户选择 A：拆分 04A–04D；04C 进一步选择 independent Production Compose、isolated staging、arXiv live-off、bundled Caddy 和无 backup 范围。
-- PLAN：✅ 04A–04D 子计划集合已建立；04C 已于 2026-08-12 按 fresh research 重写。
-- EXECUTE：✅ 04A、04B、04C 完成；04D 尚未授权，且仍只可使用一个明确子计划，不得执行本 umbrella。
+- RESEARCH / INNOVATE / PLAN / phase-by-phase EXECUTE / verification / user approval / UPDATE PROCESS are complete for Phase 04.
+- All four child plans are archived and this umbrella is read-only historical evidence.
 
-**Next Step**：enter fresh Phase 04D RESEARCH using `phase_04d_launch_validation_PLAN_11-08-26.md`. Do not execute until the archived 04C report/harness, current dependency/image scanner state, runtime invariants and destructive fault matrix are re-researched and explicitly approved.
+**Next Step**：none inside Phase 04. The Paper Daily MVP Program closes in this UPDATE PROCESS; future work must select a new backlog-derived plan.

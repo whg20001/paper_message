@@ -1,0 +1,17 @@
+{
+  "phase": "04D",
+  "generated_at": "2026-08-13T16:02:15Z",
+  "result": "pass",
+  "node_full": {"critical": 0, "high": 0},
+  "node_production": {"critical": 0, "high": 0},
+  "python_lock": {"vulnerabilities": 0},
+  "scanner_execution_failures": 0,
+  "locked_overrides": {
+    "nanoid": "3.3.18",
+    "brace-expansion_1": "1.1.18",
+    "brace-expansion_2": "2.1.4",
+    "brace-expansion_5": "5.0.9",
+    "js-yaml": "4.3.1"
+  },
+  "accessibility_dependency": "@axe-core/playwright 4.13.0"
+}

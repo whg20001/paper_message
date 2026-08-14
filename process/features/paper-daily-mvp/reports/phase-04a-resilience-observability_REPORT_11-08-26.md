@@ -175,4 +175,4 @@ paused Watches 0
 - paused Watches `0`，active arXiv Watches `0`，migration head `20260801_0006`；
 - internal metrics 200，base Caddy metrics 404。
 
-Phase 04A 现已 `✅ VERIFIED` 并归档。下一有效状态是进入 `process/features/paper-daily-mvp/active/phase_04b_admin_audit_compliance_PLAN_11-08-26.md` 的 RESEARCH；必须重新核对 04A pause/circuit/metrics 合同并获得新的 EXECUTE 批准。
+Phase 04A 现已 `✅ VERIFIED` 并归档。下一有效状态是进入 `process/features/paper-daily-mvp/completed/completed_phase_04b_admin_audit_compliance_PLAN_11-08-26.md` 的 RESEARCH；必须重新核对 04A pause/circuit/metrics 合同并获得新的 EXECUTE 批准。

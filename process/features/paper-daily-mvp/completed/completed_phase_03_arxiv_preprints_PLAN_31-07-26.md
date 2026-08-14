@@ -1114,7 +1114,7 @@ process/features/paper-daily-mvp/reports/harness/phase-03/
 
 ### 15.1 Read First
 
-1. `process/features/paper-daily-mvp/active/paper_daily_mvp_PROGRAM_PLAN_31-07-26.md`
+1. `process/features/paper-daily-mvp/completed/completed_paper_daily_mvp_PROGRAM_PLAN_31-07-26.md`
 2. This exact Phase 03 plan.
 3. `process/context/all-context.md`, then `process/context/tests/all-tests.md`.
 4. `process/features/paper-daily-mvp/completed/completed_phase_02_openalex_matching_feeds_PLAN_31-07-26.md`
@@ -1160,7 +1160,7 @@ After verified implementation:
 1. present selected plan path, finished work, verified/unverified evidence and touched files;
 2. recommend an execution commit before UPDATE PROCESS when code/tests are green;
 3. request `ENTER UPDATE PROCESS MODE` to archive this plan and update context/Program/Phase 04 handoff;
-4. identify `process/features/paper-daily-mvp/active/phase_04_production_readiness_PLAN_31-07-26.md` as the next phase only after cleanup.
+4. identify `process/features/paper-daily-mvp/completed/completed_phase_04_production_readiness_PLAN_31-07-26.md` as the later archived phase after cleanup.
 
 ## 16. Natural-Language Topic Recommendation Amendment
 
@@ -1836,4 +1836,4 @@ Gate stop rules:
 - VERIFY：✅ 自动化、迁移、安全、受控 live gate 与桌面/390px 用户验收通过。
 - UPDATE PROCESS：✅ 计划已归档，context/umbrella/Phase 04 handoff 已刷新。
 
-**Next Step**：进入 `process/features/paper-daily-mvp/active/phase_04_production_readiness_PLAN_31-07-26.md` 的 RESEARCH；不得直接进入 Phase 04 EXECUTE。
+**Historical Next Step**：Phase 04 后续已完成并归档至 `process/features/paper-daily-mvp/completed/completed_phase_04_production_readiness_PLAN_31-07-26.md`。

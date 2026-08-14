@@ -56,7 +56,7 @@
     "stage13PostLiveScan": "PASS",
     "userAcceptance": "PASS_EXPLICIT_DESKTOP_AND_390PX_2026_08_11",
     "postAcceptancePlaywright": "PASS_9_ARXIV_SCENARIOS",
-    "nextAction": "Enter Phase 04 RESEARCH using process/features/paper-daily-mvp/active/phase_04_production_readiness_PLAN_31-07-26.md. No further live request is needed or authorized."
+    "nextAction": "Enter Phase 04 RESEARCH using process/features/paper-daily-mvp/completed/completed_phase_04_production_readiness_PLAN_31-07-26.md. No further live request is needed or authorized."
   },
   "phase04Boundary": [
     "TLS/HSTS",

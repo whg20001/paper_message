@@ -2,7 +2,7 @@
 
 ## Scope
 
-Authoritative runner and command map for the Paper Daily monorepo after verified Phase 04C. Read this file before changing tests, source resilience/recovery, admin/auth/audit, corrections, external-source behavior, CI, Docker health checks, migrations, sessions, metrics, compliance scans or generated API contracts.
+Authoritative runner and command map for the Paper Daily monorepo after verified Phase 04D and scoped Program closeout. Read this file before changing tests, source resilience/recovery, admin/auth/audit, corrections, external-source behavior, CI, Docker health checks, migrations, sessions, metrics, security/compliance scans or generated API contracts.
 
 ## Prerequisites
 
@@ -36,6 +36,9 @@ Never commit, echo or paste `.env`. All Docker tests use the isolated Compose pr
 | Contract drift | FastAPI OpenAPI + openapi-typescript + diff | `scripts/check-openapi.sh` |
 | Development runtime | Docker Compose + Caddy | `infra/docker-compose.yml` |
 | Production staging | Independent Docker Compose + Caddy TLS | `infra/docker-compose.prod.yml`, `scripts/{production-preflight,smoke-production}.sh` |
+| Accessibility | Playwright + Axe + keyboard assertions | `apps/web/tests/e2e/phase04d-accessibility.spec.ts`, `pnpm test:a11y` |
+| Security | npm/Python lock plus pinned Trivy/DB image scans | `scripts/security-scan.sh`, `pnpm security:scan` |
+| Failure rehearsal | Exact acceptance-only shell/Celery/Compose harness | `scripts/failure-injection.sh`, `pnpm production:failure-injection` |
 | Compliance | Count-only shell/Python/SQL scanners | `scripts/compliance-scan.sh`, `pnpm compliance:scan` |
 
 ## Static and Unit Gate
@@ -49,7 +52,7 @@ pnpm openapi:check
 pnpm build
 ```
 
-All six must pass before container/E2E validation. The Phase 04C verified baseline has 82 API unit/contract tests, 31 total integration tests in the repository, 17 Web unit tests and 10 representative production-HTTPS Chromium scenarios. Phase 04C's focused integration gate ran 15 tests across 04A–04C. Counts may increase, so pass/fail and required behavior matter more than preserving exact counts.
+All six must pass before container/E2E validation. The Phase 04D verified baseline has 90 API unit/contract tests, 40 guarded integration tests, 17 Web unit tests, 31 full Chromium tests, 5 dedicated accessibility tests and 9 production smoke/a11y scenarios. Counts may increase, so pass/fail and required behavior matter more than preserving exact counts.
 
 ## Container Integration
 
@@ -63,6 +66,9 @@ pnpm test:e2e --grep @arxiv
 pnpm test:e2e --grep @foundation
 pnpm test:e2e --grep @phase04b
 pnpm test:e2e --grep @phase04c
+pnpm test:e2e --grep @phase04d
+pnpm test:a11y
+pnpm security:scan
 pnpm compliance:scan
 pnpm compose:ps
 ```
@@ -121,7 +127,58 @@ Rules:
 
 The production migrate command should call the installed `.venv/bin/alembic` directly. Do not introduce `uv run` into a read-only production migration path because it may attempt to create a cache under the non-login home.
 
-Representative production browser coverage is tagged `@phase04c`: HTTPS headers/request IDs/CSP, Secure host-only Session Cookie, public metrics isolation and 390px layout. Phase 04D must rerun or supersede these checks in its final matrix.
+Representative production browser coverage is tagged `@phase04c`: HTTPS headers/request IDs/CSP, Secure host-only Session Cookie, public metrics isolation and 390px layout. Verified Phase 04D supersedes this with full Chromium plus `@phase04d` production/accessibility coverage.
+
+## Phase 04D Production Acceptance and Failure Matrix
+
+Canonical identity:
+
+```text
+project=paper_daily_phase04d_acceptance
+database=paper_daily_phase04d_staging
+http=127.0.0.1:18086
+https=127.0.0.1:18444
+Beat=omitted
+ARXIV_LIVE_ENABLED=false
+```
+
+Durable commands:
+
+```bash
+pnpm production:config:check
+pnpm production:smoke
+pnpm production:failure-injection
+pnpm test:a11y
+pnpm security:scan
+pnpm compliance:scan
+```
+
+Required contracts:
+
+- start only pre-scanned production images; staging omits the `scheduler` profile and requires zero enabled Watches;
+- only Caddy publishes loopback ports; migrate is the only schema writer;
+- dependency/image scans use pinned scanner and vulnerability DB digests and require zero Critical/High without waiver/ignore/VEX;
+- source 429/503/timeout tests use MockTransport plus `paper_daily_test` and Redis `/3`–`/5`, never real source requests;
+- worker loss uses `subscription.match`, the application advisory key, fixed task ID, SIGKILL and same-task Redis redelivery;
+- acceptance visibility timeout is 10 seconds for bounded proof; server mode must remain 3600;
+- Redis/PostgreSQL must each show bounded readiness `503 → 200`; repeated migrate stays at `20260801_0007`;
+- cleanup matches only the exact acceptance project/labels and removes exact volumes, ports and temporary paths; never run `docker system prune`.
+
+Verified result: 90 API unit/contract, 40 guarded integration, 17 Web unit, 31 Chromium, 5 dedicated accessibility and 9 production smoke/a11y tests; all dependency/final-image Critical/High counts and serious/critical accessibility violations are zero.
+
+## Active Scheduler Runtime Non-interference
+
+Do not require frozen data-plane counts while a development Beat legitimately polls enabled Watches. Also do not accept generic “scheduler-owned drift.” Use this protocol when a phase must prove it did not mutate an active runtime:
+
+1. Preserve immutable count/identity baseline `B0`; never overwrite it with current values.
+2. Capture `O0` in a read-only repeatable-read transaction with DB UTC/WAL boundary, all-table counts and canonical row-set/per-row digests.
+3. Record `H = B0 → O0` explicitly. Every allowed count delta needs an allowlisted scheduler root, exact child/parent task metadata, Watch/checkpoint timing and affected internal row scope.
+4. Allowed roots are `source.dispatch_due`, `feed.materialize_due`, `source.recover_stale`; descendants are only registered `source.poll`, `paper.match`, `paper.relate`, `subscription.match` paths.
+5. Observe without sending tasks/HTTP/signals. Carry-in and observed tasks must reach terminal state; active/reserved/scheduled/queued/unacked must be empty at accepted `O1`.
+6. Compare `O0/O1` all-table digests and strict runtime/control-plane identity. A task first dispatched after accepted `O1` is outside the proof interval.
+7. Pass only with `unclassified_mutations=[]`, `open_tasks_at_close=[]` and zero integrity violations.
+
+Timestamp proximity or count equality alone is insufficient. Missing task metadata, unknown/manual/preview/arXiv task, opaque broker state or row scope outside task arguments blocks attribution. Never pause Beat, edit checkpoints, delete data or rebaseline to manufacture a pass.
 
 Install the matching browser once with:
 
@@ -137,6 +194,7 @@ pnpm --filter @paper-daily/web exec playwright install chromium
 - `@feeds`: latest/history states, match provenance, OpenAlex-only Paper and 390px no-overflow behavior through deterministic route fixtures.
 - `@arxiv`: expired-session guard, deterministic BCI/Chinese/MI/unknown flows, broad/focused preview states, disabled-live copy, Revision/relation/attribution and 390px layout.
 - `@phase04b`: public privacy/source disclosure, non-admin admin-route guard, admin pause/resume and audit IDs, Record Rejection vs Source Run Failure recovery UX, owner/admin correction inert-XSS behavior.
+- `@phase04d`: production home/feed/admin/privacy flows, headers/body boundary, desktop/390px, Axe serious/critical-zero and keyboard/skip-link behavior.
 - Real external-source product behavior still requires an explicitly approved bounded live gate and user acceptance; browser fixtures do not prove upstream availability or authorize continuous harvesting.
 
 Example-domain account emails are test fixtures only. They must never be used as `CROSSREF_CONTACT_EMAIL` for a live request.
@@ -438,4 +496,5 @@ Playwright artifacts live in ignored `test-results/` and `playwright-report/` di
 - Phase 04A additionally runs Phase 03 arXiv ID/Revision/relation, recommendation privacy, broad/focused, disabled-live, attribution and `@arxiv` representative regressions plus source circuit/recovery/metrics checks.
 - Phase 04B additionally requires admin/auth/audit/idempotency/recovery/correction/compliance and `@phase04b` regressions.
 - Phase 04C verified the 04A/04B focused integrations plus production TLS/headers/body-cap/Secret/migration/container surfaces.
-- Phase 04D must retain `@phase04c`, the 04A–04C focused integration set, internal/public metrics 200/404, admin/correction auth matrix, pause/recovery truth table, request-body mutation safety and query-safe log regression while adding accessibility, dependency/image scanning and destructive isolated failure rehearsal.
+- Phase 04D verified the complete retained regression set plus accessibility, pinned dependency/image scanning, fixture-only source faults, worker-loss redelivery, Redis/PostgreSQL recovery, migration replay, exact acceptance cleanup and scheduler causal-closure observation.
+- Post-MVP changes select only the narrowest overlapping regression surfaces from this verified baseline.

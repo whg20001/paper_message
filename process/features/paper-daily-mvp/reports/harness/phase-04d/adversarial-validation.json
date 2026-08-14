@@ -1,0 +1,23 @@
+{
+  "phase": "04D",
+  "generated_at": "2026-08-14T04:47:39Z",
+  "result": "pass_verified_archived",
+  "checks": [
+    {"surface": "unsafe project targeting", "result": "pass", "detail": "smoke/failure commands reject current and test identities"},
+    {"surface": "stale or mutable scanner inputs", "result": "pass", "detail": "scanner and database use immutable digests with hash/schema/freshness validation"},
+    {"surface": "Caddy source drift", "result": "pass", "detail": "archive, entrypoint, imports, module checksums and build-info asserted"},
+    {"surface": "Caddy plugin/inventory drift", "result": "pass", "detail": "exact package-attributed 134-line inventory; no non-standard modules"},
+    {"surface": "package-manager exposure", "result": "pass", "detail": "Web runtime contains no npm, npx, Corepack, pnpm or Yarn"},
+    {"surface": "request-body mutation", "result": "pass", "detail": "65537 bytes returns 413 and protected user count is unchanged"},
+    {"surface": "client request-ID injection", "result": "pass", "detail": "client value is replaced with bounded UUID"},
+    {"surface": "source fault leakage", "result": "pass", "detail": "Crossref/OpenAlex/arXiv 429, 503 and timeout use MockTransport only"},
+    {"surface": "worker lost task", "result": "pass", "detail": "exit 137 observed, same fixed task ID received twice and completed"},
+    {"surface": "dependency loss", "result": "pass", "detail": "Redis and PostgreSQL each produced readiness 503 then 200"},
+    {"surface": "duplicate convergence", "result": "pass", "detail": "Match/Feed duplicate checks remain zero"},
+    {"surface": "log/evidence Secret leakage", "result": "pass", "detail": "current and acceptance count-only scans report zero"},
+    {"surface": "current runtime immutable identity", "result": "pass", "detail": "all seven retained B0 container/image IDs, volumes, network age/labels and ports remain consistent"},
+    {"surface": "historical scheduler drift", "result": "pass", "detail": "Crossref/OpenAlex parent-child task metadata, checkpoints and row timestamps close Papers +1, source records +1, DailyFeeds +1 and FeedItems +20 without rebaseline"},
+    {"surface": "live observation closure", "result": "pass", "detail": "O0/O1 span 167.536 seconds; all 33 public-table count/digests equal; three no-op source.dispatch_due roots terminal; queues and unacked empty"},
+    {"surface": "unclassified runtime mutation", "result": "pass", "detail": "unclassified_mutations and open_tasks_at_close are empty"}
+  ]
+}

@@ -944,7 +944,7 @@ Minor file splits、test fixture placement or internal function names may vary o
   - `process/features/paper-daily-mvp/reports/harness/phase-04b/`；
   - `process/context/all-context.md`；
   - `process/context/tests/all-tests.md`；
-  - `process/features/paper-daily-mvp/active/phase_04_production_readiness_PLAN_31-07-26.md`；
+  - `process/features/paper-daily-mvp/completed/completed_phase_04_production_readiness_PLAN_31-07-26.md`；
   - `process/features/paper-daily-mvp/completed/completed_phase_04a_resilience_observability_PLAN_11-08-26.md`；
   - `process/features/paper-daily-mvp/reports/phase-04a-resilience-observability_REPORT_11-08-26.md`；
   - `process/features/paper-daily-mvp/reports/harness/phase-04a/`；
@@ -970,4 +970,4 @@ node /home/wangjing/.agents/skills/vc-generate-plan/scripts/validate-plan-artifa
   process/features/paper-daily-mvp/completed/completed_phase_04b_admin_audit_compliance_PLAN_11-08-26.md
 ```
 
-**Next Step**：enter Phase 04C RESEARCH using `process/features/paper-daily-mvp/active/phase_04c_production_deployment_backup_PLAN_11-08-26.md`. Do not enter 04C EXECUTE without fresh research, destructive-preflight review and explicit approval。
+**Next Step**：enter Phase 04C RESEARCH using `process/features/paper-daily-mvp/completed/completed_phase_04c_production_deployment_backup_PLAN_11-08-26.md`. Do not enter 04C EXECUTE without fresh research, destructive-preflight review and explicit approval。

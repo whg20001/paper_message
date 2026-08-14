@@ -1,0 +1,814 @@
+{
+  "phase": "04D",
+  "generated_at": "2026-08-14T04:47:39.169905Z",
+  "result": "pass_causal_closure_verified_archived",
+  "runtime_option": "A_revised_causal_closure",
+  "selected_plan": "process/features/paper-daily-mvp/completed/completed_phase_04d_launch_validation_PLAN_11-08-26.md",
+  "baseline_B0": {
+    "policy": "immutable_no_rebaseline",
+    "granularity": "original count-level contract plus exact retained runtime IDs/volume identity",
+    "counts": {
+      "migration": "20260801_0007",
+      "users": 7,
+      "subscriptions": 1,
+      "papers": 614,
+      "paper_source_records": 640,
+      "paper_versions": 0,
+      "paper_relations": 0,
+      "subscription_matches": 370,
+      "daily_feeds": 8,
+      "feed_items": 160,
+      "source_watches": 8,
+      "enabled_watches": 2,
+      "source_checkpoints": 8,
+      "audit_logs": 13,
+      "correction_requests": 0,
+      "open_failures": 0,
+      "active_recoveries": 0,
+      "admin_commands": 0,
+      "manual_pauses": 0,
+      "active_arxiv_watches": 0,
+      "feed_uniqueness_violations": 0
+    },
+    "source_digests": {
+      "/tmp/paper-daily-phase04d-closeout-20260814T043603Z/b0-expected-runtime-ids.tsv": "c23be805bad211312912848b27d58cfc1e4be7ecfb29f881dd09ec02f97f3b2b",
+      "/tmp/paper-daily-phase04d-closeout-20260814T043603Z/b0-runtime-invariants.json": "8106bb51749e8d9f32efecce69702dd7f84f2b0784feb3b8484b32df61180faa",
+      "/tmp/paper-daily-phase04d-closeout-20260814T043603Z/b0-runtime-volumes.tsv": "42ac2be6f0a704fec3b3cc41c41e4527a4f88e5db3c079d9e7559df4b5c5bc8a"
+    },
+    "runtime_identities": [
+      {
+        "service": "api",
+        "container_id": "b93fbab51bee69affcb6988755490b0720dd25f17af5439ed814501d5defe953",
+        "image_id": "sha256:5212a0bb844ba419877950519b19c0e852167cf34eda5aa78f79b1a6b02c9bdd"
+      },
+      {
+        "service": "beat",
+        "container_id": "66ec524d70414b9593ecb5ecf2e1de61eb965c99f54bc08362003e447288c054",
+        "image_id": "sha256:9b6395d53a631d7b4bac28bbc307786a7a213f543d89fbb21cb62b121c23553d"
+      },
+      {
+        "service": "postgres",
+        "container_id": "f33fbd2b6171db477278ff0c3355517d50b4920ba1dae9bb08bb2961527b0915",
+        "image_id": "sha256:57c72fd2a128e416c7fcc499958864df5301e940bca0a56f58fddf30ffc07777"
+      },
+      {
+        "service": "redis",
+        "container_id": "19f40e95dce00ff70cb01f76da84eed027fd8d06fc330bb201ae075a7eb0f9fe",
+        "image_id": "sha256:e7723ff73d963f5cc6d9c4643ea3d989527a402a319239054e9472a7fb9219a2"
+      },
+      {
+        "service": "reverse-proxy",
+        "container_id": "1ce92d8ae3d50606e95b627c8d9dc03a8b135964b077f9fcd6823f8009d55264",
+        "image_id": "sha256:5f5c8640aae01df9654968d946d8f1a56c497f1dd5c5cda4cf95ab7c14d58648"
+      },
+      {
+        "service": "web",
+        "container_id": "dca9655b21f9c27b353fcf0f234fe5d6a4df65d7fbee22cae4f988409e0ccc86",
+        "image_id": "sha256:25ae61f770ab35ed146e5bbfd353da81c86f669d80de0280f9e3807f1f729b6e"
+      },
+      {
+        "service": "worker",
+        "container_id": "51dd1d253f647060ee407730f0f5fc0f0f0530df0add9c41840470b17585d279",
+        "image_id": "sha256:1f05969ed6480ad93fef6a73e4ce129fc65c66ef1cc336d49796152c6e03507e"
+      }
+    ]
+  },
+  "historical_H_B0_to_O0": {
+    "O0_counts": {
+      "users": 7,
+      "subscriptions": 1,
+      "papers": 615,
+      "paper_source_records": 641,
+      "paper_versions": 0,
+      "paper_relations": 0,
+      "subscription_matches": 370,
+      "daily_feeds": 9,
+      "feed_items": 180,
+      "source_watches": 8,
+      "source_checkpoints": 8,
+      "audit_logs": 13,
+      "correction_requests": 0,
+      "source_run_failures": 0,
+      "recovery_requests": 0,
+      "admin_commands": 0
+    },
+    "count_deltas": {
+      "papers": 1,
+      "paper_source_records": 1,
+      "paper_versions": 0,
+      "paper_relations": 0,
+      "subscription_matches": 0,
+      "daily_feeds": 1,
+      "feed_items": 20,
+      "source_watches": 0,
+      "source_checkpoints": 0,
+      "audit_logs": 0,
+      "correction_requests": 0,
+      "admin_commands": 0
+    },
+    "known_root": {
+      "task_id": "e26d3713-8954-4d42-bba4-13e0b6323133",
+      "status": "SUCCESS",
+      "parent_id": null,
+      "children": [
+        "d8dd7e91-891c-4af1-9cec-d9eb175a30ea",
+        "545a7e54-5dfe-453c-a0de-d337bb066721"
+      ],
+      "result": {
+        "dispatched": 2
+      },
+      "date_done": "2026-08-14T03:48:23.667752+00:00"
+    },
+    "crossref_watch_2": {
+      "task": {
+        "task_id": "545a7e54-5dfe-453c-a0de-d337bb066721",
+        "status": "SUCCESS",
+        "parent_id": "e26d3713-8954-4d42-bba4-13e0b6323133",
+        "children": [
+          "466a6e4f-2dd8-472d-a788-0d5a8bbc13ac",
+          "41505634-1acf-4dc2-8063-32f249a1907d",
+          "cb5a2005-3fd4-4925-92db-85956d7239b9",
+          "a9fe2bdf-9f08-461f-9e23-dfe87f534fb8",
+          "382a8475-5d06-4d83-b491-00d43995b6e1"
+        ],
+        "result": {
+          "failed": 0,
+          "pages": 1,
+          "processed": 2,
+          "status": "completed",
+          "watch_id": 2
+        },
+        "date_done": "2026-08-14T03:48:36.610424+00:00"
+      },
+      "received_attempts": 4,
+      "retry_events": 3,
+      "paper_match_and_relation_tasks": [
+        {
+          "task_id": "466a6e4f-2dd8-472d-a788-0d5a8bbc13ac",
+          "status": "SUCCESS",
+          "parent_id": "545a7e54-5dfe-453c-a0de-d337bb066721",
+          "children": [],
+          "result": {
+            "matched": 0,
+            "paper_id": 633,
+            "status": "completed"
+          },
+          "date_done": "2026-08-14T03:48:36.683992+00:00"
+        },
+        {
+          "task_id": "41505634-1acf-4dc2-8063-32f249a1907d",
+          "status": "SUCCESS",
+          "parent_id": "545a7e54-5dfe-453c-a0de-d337bb066721",
+          "children": [],
+          "result": {
+            "paper_id": 633,
+            "relations": 0,
+            "status": "completed"
+          },
+          "date_done": "2026-08-14T03:48:36.632707+00:00"
+        },
+        {
+          "task_id": "cb5a2005-3fd4-4925-92db-85956d7239b9",
+          "status": "SUCCESS",
+          "parent_id": "545a7e54-5dfe-453c-a0de-d337bb066721",
+          "children": [],
+          "result": {
+            "matched": 0,
+            "paper_id": 636,
+            "status": "completed"
+          },
+          "date_done": "2026-08-14T03:48:36.686408+00:00"
+        },
+        {
+          "task_id": "a9fe2bdf-9f08-461f-9e23-dfe87f534fb8",
+          "status": "SUCCESS",
+          "parent_id": "545a7e54-5dfe-453c-a0de-d337bb066721",
+          "children": [],
+          "result": {
+            "paper_id": 636,
+            "relations": 0,
+            "status": "completed"
+          },
+          "date_done": "2026-08-14T03:48:37.019802+00:00"
+        }
+      ],
+      "subscription_task": {
+        "task_id": "382a8475-5d06-4d83-b491-00d43995b6e1",
+        "status": "SUCCESS",
+        "parent_id": "545a7e54-5dfe-453c-a0de-d337bb066721",
+        "children": [],
+        "result": {
+          "daily_feed_id": 243,
+          "feed_items": 20,
+          "matched": 122,
+          "status": "completed",
+          "subscription_id": "8bd3d597-9b9a-4ee0-aa7a-afb497107ea5"
+        },
+        "date_done": "2026-08-14T03:48:44.195742+00:00"
+      },
+      "paper_rows": [
+        {
+          "id": "633",
+          "evidence": "2026-08-12T09:23:44.280733Z|2026-08-14T03:48:36.499454Z|2026-08-14T03:48:36.499454Z|2|journal_article"
+        },
+        {
+          "id": "636",
+          "evidence": "2026-08-14T03:48:36.442329Z|2026-08-14T03:48:36.442329Z|2026-08-14T03:48:36.442329Z|2|journal_article"
+        }
+      ],
+      "source_record_rows": [
+        {
+          "id": "1151",
+          "evidence": "633|crossref|active|2026-08-14T03:48:36.499454Z"
+        },
+        {
+          "id": "1154",
+          "evidence": "636|crossref|active|2026-08-14T03:48:36.442329Z"
+        }
+      ],
+      "checkpoint": {
+        "id": "2",
+        "evidence": "2026-08-14T03:48:24.000000Z|||||||false||2026-08-14T03:48:34.000000Z|2026-08-14T03:48:36.542379Z|0||2026-08-13T07:59:04.003884Z"
+      },
+      "closure": "pass: processed=2 maps to existing Paper 633/source row 1151 plus new Paper 636/source row 1154; all five children terminal"
+    },
+    "openalex_watch_3": {
+      "task": {
+        "task_id": "d8dd7e91-891c-4af1-9cec-d9eb175a30ea",
+        "status": "SUCCESS",
+        "parent_id": "e26d3713-8954-4d42-bba4-13e0b6323133",
+        "children": [
+          "96317682-8909-4545-8470-85fc75ff49c6"
+        ],
+        "result": {
+          "failed": 0,
+          "mode": "incremental",
+          "pages": 1,
+          "processed": 0,
+          "status": "completed",
+          "watch_id": 3
+        },
+        "date_done": "2026-08-14T03:48:44.184363+00:00"
+      },
+      "received_attempts": 5,
+      "retry_events": 4,
+      "subscription_task": {
+        "task_id": "96317682-8909-4545-8470-85fc75ff49c6",
+        "status": "SUCCESS",
+        "parent_id": "d8dd7e91-891c-4af1-9cec-d9eb175a30ea",
+        "children": [],
+        "result": {
+          "daily_feed_id": 243,
+          "feed_items": 20,
+          "matched": 122,
+          "status": "completed",
+          "subscription_id": "8bd3d597-9b9a-4ee0-aa7a-afb497107ea5"
+        },
+        "date_done": "2026-08-14T03:48:49.156623+00:00"
+      },
+      "checkpoint": {
+        "id": "3",
+        "evidence": "||2026-08-14|||||true|2026-08-09T12:47:45.209016Z|2026-08-14T03:48:42.202494Z|2026-08-14T03:48:44.139284Z|0||2026-08-13T07:59:04.003884Z"
+      },
+      "closure": "pass: processed=0, no Paper/source count delta, correlated subscription refresh terminal"
+    },
+    "feed_closure": {
+      "feed": {
+        "id": "243",
+        "evidence": "8bd3d597-9b9a-4ee0-aa7a-afb497107ea5|2026-08-14|ready|2026-08-14T03:48:49.153053Z|20"
+      },
+      "delta": "daily_feeds +1, feed_items +20",
+      "cause": "first correlated subscription.match created/materialized current-date Feed 243; second converged to the same 20 unique items"
+    },
+    "independent_noop_roots": [
+      {
+        "task_id": "fbb0599e-d5b6-4455-a63e-cc05605b0baf",
+        "status": "SUCCESS",
+        "parent_id": null,
+        "children": [],
+        "result": {
+          "dispatched": 0
+        },
+        "date_done": "2026-08-14T03:48:23.558873+00:00"
+      },
+      {
+        "task_id": "fb1d8f03-be7b-4a1f-9afc-f14a5567e72e",
+        "status": "SUCCESS",
+        "parent_id": null,
+        "children": [],
+        "result": {
+          "rescheduled": 0,
+          "resumed": 0
+        },
+        "date_done": "2026-08-14T03:48:23.784698+00:00"
+      }
+    ],
+    "correlation_evidence": "Celery result-backend parent_id plus root children arrays; every historical mutating descendant is linked and terminal",
+    "unclassified_count_deltas": []
+  },
+  "observation": {
+    "O0": {
+      "captured_at": "2026-08-14T04:38:47.219873Z",
+      "wal_lsn": "0/8DE67A0",
+      "tx_snapshot": "5436:5436:"
+    },
+    "O1": {
+      "captured_at": "2026-08-14T04:41:34.756143Z",
+      "wal_lsn": "0/8DF1F48",
+      "tx_snapshot": "5436:5436:"
+    },
+    "duration_seconds": 167.53627,
+    "all_public_table_digests_O0": {
+      "admin_commands": {
+        "count": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "alembic_version": {
+        "count": 1,
+        "sha256": "08c64ee85279c1ca7052ef22c06e97cb947945c71bf0b1cba0e2d24c7beabdb5"
+      },
+      "audit_logs": {
+        "count": 13,
+        "sha256": "6a7eb92f25b4428cb596da4ab533010ca5cef13b30bd76a0db62f3cbc6073956"
+      },
+      "correction_requests": {
+        "count": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "daily_feeds": {
+        "count": 9,
+        "sha256": "1d7ce621f15efa38d6985d0cf5000db2df59feed35617cdbf2ebbb2ba6c95e44"
+      },
+      "feed_items": {
+        "count": 180,
+        "sha256": "e083d4c7dda324475ba3a9fa8466cd151a06c95e36dceba083449a1cd93ce53f"
+      },
+      "journal_issns": {
+        "count": 2,
+        "sha256": "b02c1e84fb5bd97eaad3515e7027889ab2286b9a2d150bc09e1f8cc1a7346a76"
+      },
+      "journal_source_identifiers": {
+        "count": 2,
+        "sha256": "17841d1ab2ca54667ec025fecfe8e7be08e2032ac355da47a9d98f25afe71fd4"
+      },
+      "journals": {
+        "count": 2,
+        "sha256": "b19fa892f5dd6f00aa7622c69f8bcdf0fe8f5d22d860f4c44fd9b10768107405"
+      },
+      "paper_authors": {
+        "count": 3734,
+        "sha256": "cd8069073c14c35972bc971010ae739892911b583549ffb5c22a350e607366cd"
+      },
+      "paper_id_aliases": {
+        "count": 1,
+        "sha256": "ecaf882025e06746360e087bfc3c9318797d05a99484be21b7c0138e92eacbbc"
+      },
+      "paper_identifiers": {
+        "count": 1226,
+        "sha256": "4a2923c1b3466340b8a026d2cca26319eefccc11d5f24ab79cf1db0e0442303f"
+      },
+      "paper_keywords": {
+        "count": 4474,
+        "sha256": "ef6d89499b72cf22dd72f7a938127fe4188dc4a6e6f41191462fd4535e05e817"
+      },
+      "paper_relations": {
+        "count": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "paper_source_records": {
+        "count": 641,
+        "sha256": "d5841c427365198f63efaa7231c25d1224f0fa8e857d14f2f8987e7f700c2ac5"
+      },
+      "paper_topics": {
+        "count": 1712,
+        "sha256": "3eb6d85615aaff56af46cdb7a1202be3eccb842fd57023fb3e148c68c8cb4d9b"
+      },
+      "paper_versions": {
+        "count": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "papers": {
+        "count": 615,
+        "sha256": "8d82cad8999b60ef6d14bdfb47433268769a7ccfd06ee86628c75c0ed22b4d51"
+      },
+      "recovery_requests": {
+        "count": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "source_checkpoints": {
+        "count": 8,
+        "sha256": "7afc65dec1afb0aaf7a2b2b0ac66cd28068218e8400652c94643a024e6b24a32"
+      },
+      "source_run_failures": {
+        "count": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "source_watches": {
+        "count": 8,
+        "sha256": "663f95d569924c0c582552e05bc928b1bb8b182b853ab50555f27fd520888c81"
+      },
+      "subscription_filters": {
+        "count": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "subscription_journals": {
+        "count": 1,
+        "sha256": "c3dafafcddc9f10ae802d74730a5adbb8410e0e9dc47355a03bb21558dd94651"
+      },
+      "subscription_matches": {
+        "count": 370,
+        "sha256": "0187267ba9198e93ccb643d90db2e33e0124c460a8b29b53aa2fbad48f5c7000"
+      },
+      "subscription_sources": {
+        "count": 2,
+        "sha256": "225767ef4120d50654b63c5733135d9fb51677fc3903ea73feaf77c1170369e8"
+      },
+      "subscription_taxonomy_filters": {
+        "count": 1,
+        "sha256": "c3827e54332389d75d1b91ad2f64221b479298ffba23629254dd403ba666fb3a"
+      },
+      "subscription_watches": {
+        "count": 2,
+        "sha256": "4838966ee7a1aae2fe48a802562024b67aa5dc4b2162fd5dd6508c3537cc770c"
+      },
+      "subscriptions": {
+        "count": 1,
+        "sha256": "56b1631d58ff76a4debfa3d77068e9b765c6c2d205b34e4393c4df51526601d1"
+      },
+      "task_failures": {
+        "count": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "taxonomy_nodes": {
+        "count": 565,
+        "sha256": "dc04875d41823030bc5076bb19fbe2fe02bf7394de05821a18ad74b4094684ca"
+      },
+      "user_sessions": {
+        "count": 12,
+        "sha256": "acf52db94414f41133e902d2b2f1ebc773f4ad55f71d716bf6123c97d8235ec6"
+      },
+      "users": {
+        "count": 7,
+        "sha256": "c7aad30b63c2761e4d3e3a2d072d356e1f069bbbff81269c03834b8f8166ed91"
+      }
+    },
+    "all_public_table_digests_O1": {
+      "admin_commands": {
+        "count": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "alembic_version": {
+        "count": 1,
+        "sha256": "08c64ee85279c1ca7052ef22c06e97cb947945c71bf0b1cba0e2d24c7beabdb5"
+      },
+      "audit_logs": {
+        "count": 13,
+        "sha256": "6a7eb92f25b4428cb596da4ab533010ca5cef13b30bd76a0db62f3cbc6073956"
+      },
+      "correction_requests": {
+        "count": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "daily_feeds": {
+        "count": 9,
+        "sha256": "1d7ce621f15efa38d6985d0cf5000db2df59feed35617cdbf2ebbb2ba6c95e44"
+      },
+      "feed_items": {
+        "count": 180,
+        "sha256": "e083d4c7dda324475ba3a9fa8466cd151a06c95e36dceba083449a1cd93ce53f"
+      },
+      "journal_issns": {
+        "count": 2,
+        "sha256": "b02c1e84fb5bd97eaad3515e7027889ab2286b9a2d150bc09e1f8cc1a7346a76"
+      },
+      "journal_source_identifiers": {
+        "count": 2,
+        "sha256": "17841d1ab2ca54667ec025fecfe8e7be08e2032ac355da47a9d98f25afe71fd4"
+      },
+      "journals": {
+        "count": 2,
+        "sha256": "b19fa892f5dd6f00aa7622c69f8bcdf0fe8f5d22d860f4c44fd9b10768107405"
+      },
+      "paper_authors": {
+        "count": 3734,
+        "sha256": "cd8069073c14c35972bc971010ae739892911b583549ffb5c22a350e607366cd"
+      },
+      "paper_id_aliases": {
+        "count": 1,
+        "sha256": "ecaf882025e06746360e087bfc3c9318797d05a99484be21b7c0138e92eacbbc"
+      },
+      "paper_identifiers": {
+        "count": 1226,
+        "sha256": "4a2923c1b3466340b8a026d2cca26319eefccc11d5f24ab79cf1db0e0442303f"
+      },
+      "paper_keywords": {
+        "count": 4474,
+        "sha256": "ef6d89499b72cf22dd72f7a938127fe4188dc4a6e6f41191462fd4535e05e817"
+      },
+      "paper_relations": {
+        "count": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "paper_source_records": {
+        "count": 641,
+        "sha256": "d5841c427365198f63efaa7231c25d1224f0fa8e857d14f2f8987e7f700c2ac5"
+      },
+      "paper_topics": {
+        "count": 1712,
+        "sha256": "3eb6d85615aaff56af46cdb7a1202be3eccb842fd57023fb3e148c68c8cb4d9b"
+      },
+      "paper_versions": {
+        "count": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "papers": {
+        "count": 615,
+        "sha256": "8d82cad8999b60ef6d14bdfb47433268769a7ccfd06ee86628c75c0ed22b4d51"
+      },
+      "recovery_requests": {
+        "count": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "source_checkpoints": {
+        "count": 8,
+        "sha256": "7afc65dec1afb0aaf7a2b2b0ac66cd28068218e8400652c94643a024e6b24a32"
+      },
+      "source_run_failures": {
+        "count": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "source_watches": {
+        "count": 8,
+        "sha256": "663f95d569924c0c582552e05bc928b1bb8b182b853ab50555f27fd520888c81"
+      },
+      "subscription_filters": {
+        "count": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "subscription_journals": {
+        "count": 1,
+        "sha256": "c3dafafcddc9f10ae802d74730a5adbb8410e0e9dc47355a03bb21558dd94651"
+      },
+      "subscription_matches": {
+        "count": 370,
+        "sha256": "0187267ba9198e93ccb643d90db2e33e0124c460a8b29b53aa2fbad48f5c7000"
+      },
+      "subscription_sources": {
+        "count": 2,
+        "sha256": "225767ef4120d50654b63c5733135d9fb51677fc3903ea73feaf77c1170369e8"
+      },
+      "subscription_taxonomy_filters": {
+        "count": 1,
+        "sha256": "c3827e54332389d75d1b91ad2f64221b479298ffba23629254dd403ba666fb3a"
+      },
+      "subscription_watches": {
+        "count": 2,
+        "sha256": "4838966ee7a1aae2fe48a802562024b67aa5dc4b2162fd5dd6508c3537cc770c"
+      },
+      "subscriptions": {
+        "count": 1,
+        "sha256": "56b1631d58ff76a4debfa3d77068e9b765c6c2d205b34e4393c4df51526601d1"
+      },
+      "task_failures": {
+        "count": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "taxonomy_nodes": {
+        "count": 565,
+        "sha256": "dc04875d41823030bc5076bb19fbe2fe02bf7394de05821a18ad74b4094684ca"
+      },
+      "user_sessions": {
+        "count": 12,
+        "sha256": "acf52db94414f41133e902d2b2f1ebc773f4ad55f71d716bf6123c97d8235ec6"
+      },
+      "users": {
+        "count": 7,
+        "sha256": "c7aad30b63c2761e4d3e3a2d072d356e1f069bbbff81269c03834b8f8166ed91"
+      }
+    },
+    "changed_tables": [],
+    "observed_tasks": [
+      {
+        "children": [],
+        "date_done": "2026-08-14T04:39:23.556767+00:00",
+        "metadata_missing": false,
+        "parent_id": null,
+        "result": {
+          "dispatched": 0
+        },
+        "status": "SUCCESS",
+        "task_id": "17ddede0-9813-4d24-ba93-9e96501542f0"
+      },
+      {
+        "children": [],
+        "date_done": "2026-08-14T04:40:23.555051+00:00",
+        "metadata_missing": false,
+        "parent_id": null,
+        "result": {
+          "dispatched": 0
+        },
+        "status": "SUCCESS",
+        "task_id": "b85c4246-5590-4a06-b67f-19c880a26636"
+      },
+      {
+        "children": [],
+        "date_done": "2026-08-14T04:41:23.547862+00:00",
+        "metadata_missing": false,
+        "parent_id": null,
+        "result": {
+          "dispatched": 0
+        },
+        "status": "SUCCESS",
+        "task_id": "efd7f4c1-a9f6-4c78-b716-13a988a58aaf"
+      }
+    ],
+    "accepted_boundary": {
+      "O1": "2026-08-14T04:41:34.756143Z",
+      "first_task_after_O1": "2026-08-14T04:42:23.527909064Z",
+      "boundary_valid": true
+    },
+    "task_state_at_O0": {
+      "active": 0,
+      "reserved": 0,
+      "scheduled": 0,
+      "queued": 0,
+      "unacked": 0
+    },
+    "task_state_at_O1": {
+      "active": 0,
+      "reserved": 0,
+      "scheduled": 0,
+      "queued": 0,
+      "unacked": 0
+    },
+    "task_state_at_closing_recheck": {
+      "active": 0,
+      "reserved": 0,
+      "scheduled": 0,
+      "queued": 0,
+      "unacked": 0
+    }
+  },
+  "strict_identity": {
+    "B0_to_O0_container_image_ids_equal": true,
+    "O0_to_O1_identity_equal": true,
+    "services": [
+      {
+        "config_hash": "4c1c9bc69a2f8a2c65d11b40e8823429e21f442b2c033a813280ef3206e8f4fa",
+        "container_id": "b93fbab51bee69affcb6988755490b0720dd25f17af5439ed814501d5defe953",
+        "created": "2026-08-11T10:57:46.723084898Z",
+        "health": "healthy",
+        "image_id": "sha256:5212a0bb844ba419877950519b19c0e852167cf34eda5aa78f79b1a6b02c9bdd",
+        "restart_count": 0,
+        "service": "api",
+        "started_at": "2026-08-14T03:55:33.31675217Z",
+        "status": "running"
+      },
+      {
+        "config_hash": "1cf7d56aa95195af145441fd3a4d5648f92f098f7cdd5f4cf38eb84da89041a0",
+        "container_id": "66ec524d70414b9593ecb5ecf2e1de61eb965c99f54bc08362003e447288c054",
+        "created": "2026-08-11T10:57:47.266113646Z",
+        "health": "none",
+        "image_id": "sha256:9b6395d53a631d7b4bac28bbc307786a7a213f543d89fbb21cb62b121c23553d",
+        "restart_count": 0,
+        "service": "beat",
+        "started_at": "2026-08-14T03:55:33.544772486Z",
+        "status": "running"
+      },
+      {
+        "config_hash": "6b2471a09a9a38cadba654a1050a1b2a9bc85e21dda9cfc20a25acb87f1ff6d2",
+        "container_id": "f33fbd2b6171db477278ff0c3355517d50b4920ba1dae9bb08bb2961527b0915",
+        "created": "2026-08-11T11:21:35.658035731Z",
+        "health": "healthy",
+        "image_id": "sha256:57c72fd2a128e416c7fcc499958864df5301e940bca0a56f58fddf30ffc07777",
+        "restart_count": 0,
+        "service": "postgres",
+        "started_at": "2026-08-14T03:55:33.548658201Z",
+        "status": "running"
+      },
+      {
+        "config_hash": "5acd6bfdda7a3bdf8a249243c6b3a7833498805e776be043c1a132f1459ea746",
+        "container_id": "19f40e95dce00ff70cb01f76da84eed027fd8d06fc330bb201ae075a7eb0f9fe",
+        "created": "2026-08-11T11:21:35.656336024Z",
+        "health": "healthy",
+        "image_id": "sha256:e7723ff73d963f5cc6d9c4643ea3d989527a402a319239054e9472a7fb9219a2",
+        "restart_count": 0,
+        "service": "redis",
+        "started_at": "2026-08-14T03:55:33.497120415Z",
+        "status": "running"
+      },
+      {
+        "config_hash": "6e3b76e2b37d43f82db164a2020423c317d89c6dffc7a09e8c8867c79474b5ea",
+        "container_id": "1ce92d8ae3d50606e95b627c8d9dc03a8b135964b077f9fcd6823f8009d55264",
+        "created": "2026-08-11T10:57:47.617713967Z",
+        "health": "none",
+        "image_id": "sha256:5f5c8640aae01df9654968d946d8f1a56c497f1dd5c5cda4cf95ab7c14d58648",
+        "restart_count": 0,
+        "service": "reverse-proxy",
+        "started_at": "2026-08-14T03:55:33.291869486Z",
+        "status": "running"
+      },
+      {
+        "config_hash": "ff8768ee0857fb0ba656126ece53e65aced758ce9c8ecb4f2212cdd43e4c5970",
+        "container_id": "dca9655b21f9c27b353fcf0f234fe5d6a4df65d7fbee22cae4f988409e0ccc86",
+        "created": "2026-08-11T11:55:31.599422613Z",
+        "health": "healthy",
+        "image_id": "sha256:25ae61f770ab35ed146e5bbfd353da81c86f669d80de0280f9e3807f1f729b6e",
+        "restart_count": 0,
+        "service": "web",
+        "started_at": "2026-08-14T03:55:33.558370962Z",
+        "status": "running"
+      },
+      {
+        "config_hash": "8c29f4162696ed0bef21c4f4fbd986bb98d9d5a6ea81a6c6f35b160d1ef8d4be",
+        "container_id": "51dd1d253f647060ee407730f0f5fc0f0f0530df0add9c41840470b17585d279",
+        "created": "2026-08-11T10:57:47.265992877Z",
+        "health": "healthy",
+        "image_id": "sha256:1f05969ed6480ad93fef6a73e4ce129fc65c66ef1cc336d49796152c6e03507e",
+        "restart_count": 0,
+        "service": "worker",
+        "started_at": "2026-08-14T03:55:33.552537407Z",
+        "status": "running"
+      }
+    ],
+    "network": {
+      "created": "2026-07-31T17:28:02.170935544+08:00",
+      "id": "230a69e30a5e8f1e49e84e44fc50b653c1c729130aee75fb78e8960ee1279797",
+      "labels": {
+        "com.docker.compose.config-hash": "73d96bb7ad945f0d44560998c7985198d68958135fcaad19923617ec6ea54146",
+        "com.docker.compose.network": "default",
+        "com.docker.compose.project": "paper-daily-mvp",
+        "com.docker.compose.version": "5.3.0"
+      }
+    },
+    "volumes": [
+      [
+        "paper-daily-mvp_postgres-data",
+        "2026-07-31T17:28:02+08:00",
+        "paper-daily-mvp"
+      ],
+      [
+        "paper-daily-mvp_redis-data",
+        "2026-07-31T17:28:02+08:00",
+        "paper-daily-mvp"
+      ]
+    ],
+    "published_ports": [
+      8000,
+      8080
+    ],
+    "database_names": [
+      "paper_daily",
+      "paper_daily_test"
+    ],
+    "runtime_assignments": {
+      "database": "paper_daily",
+      "redis_application_db": 2,
+      "redis_broker_db": 0,
+      "redis_result_db": 1
+    },
+    "acceptance_absence": {
+      "containers": 0,
+      "volumes": 0,
+      "networks": 0,
+      "port_listeners": 0,
+      "temporary_paths": 0,
+      "absent": true
+    }
+  },
+  "strict_state": {
+    "migration": "20260801_0007",
+    "enabled_watch_ids": [
+      2,
+      3
+    ],
+    "strict_zeroes": {
+      "corrections": 0,
+      "open_failures": 0,
+      "active_recoveries": 0,
+      "admin_commands": 0,
+      "manual_pauses": 0,
+      "active_arxiv_watches": 0
+    },
+    "integrity_violations": {
+      "paper_doi_duplicates": 0,
+      "source_identity_duplicates": 0,
+      "paper_identifier_duplicates": 0,
+      "paper_version_number_duplicates": 0,
+      "paper_relation_duplicates": 0,
+      "subscription_match_duplicates": 0,
+      "daily_feed_duplicates": 0,
+      "feed_item_paper_duplicates": 0,
+      "feed_item_rank_duplicates": 0,
+      "source_watch_duplicates": 0,
+      "admin_idempotency_duplicates": 0,
+      "active_recovery_duplicates": 0,
+      "migration_head_multiplicity": 0,
+      "unvalidated_constraints": 0
+    }
+  },
+  "unclassified_mutations": [],
+  "open_tasks_at_close": [],
+  "arxiv_live_enabled": false,
+  "contract_result": "pass: immutable B0 retained; H fully closes all observed count deltas; O0/O1 all-table digests and runtime identities are equal; no task remains open"
+}

@@ -798,7 +798,7 @@ Minor test-file splits, helper names and internal Caddy snippet organization may
 - EXECUTE：✅ complete in `96decec`；
 - VERIFY：✅ isolated staging, regression and user acceptance complete；
 - UPDATE PROCESS：✅ archived after durable context/plan reconciliation；
-- 04D fresh RESEARCH is the next valid state；04D EXECUTE remains unapproved。
+- Historical handoff complete: 04D later reached `✅ VERIFIED` and the scoped Program is closed。
 
 ## Cursor Plan + RIPER-5 Guidance
 
@@ -806,4 +806,4 @@ Cursor/EXECUTE must import the numbered checklist from this file and implement o
 
 Implementation, validation, execution commit `96decec`, user confirmation and UPDATE PROCESS archival are complete。
 
-**Next Step**：enter fresh Phase 04D RESEARCH using `process/features/paper-daily-mvp/active/phase_04d_launch_validation_PLAN_11-08-26.md`. This archived plan is historical evidence and must not be selected for EXECUTE again。
+**Historical Next Step**：Phase 04D later completed and is archived at `process/features/paper-daily-mvp/completed/completed_phase_04d_launch_validation_PLAN_11-08-26.md`; the scoped Program is now closed。

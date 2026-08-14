@@ -258,4 +258,4 @@ Phase 04 仍负责全局 request-body cap、TLS/HSTS、durable audit sink、备�
 
 ## 8. 当前最优下一状态
 
-Phase 03 已为 `✅ VERIFIED` 并归档，继续保持 `ARXIV_LIVE_ENABLED=false`。执行提交为 `b5fdc6f`；下一有效状态是进入 `process/features/paper-daily-mvp/active/phase_04_production_readiness_PLAN_31-07-26.md` 的 RESEARCH，先核对生产差距和风险，不得直接进入 Phase 04 EXECUTE。
+Phase 03 已为 `✅ VERIFIED` 并归档，继续保持 `ARXIV_LIVE_ENABLED=false`。执行提交为 `b5fdc6f`；下一有效状态是进入 `process/features/paper-daily-mvp/completed/completed_phase_04_production_readiness_PLAN_31-07-26.md` 的 RESEARCH，先核对生产差距和风险，不得直接进入 Phase 04 EXECUTE。

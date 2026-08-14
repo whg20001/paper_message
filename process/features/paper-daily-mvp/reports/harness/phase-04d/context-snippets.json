@@ -1,0 +1,55 @@
+{
+  "phase": "04D",
+  "generated_at": "2026-08-14T04:47:39Z",
+  "repository": {
+    "branch": "main",
+    "head": "903b8ddc251e1f8afbf92c397b4c7723fbf5b2ea",
+    "ahead_of_origin_main": 8,
+    "selected_plan": "process/features/paper-daily-mvp/completed/completed_phase_04d_launch_validation_PLAN_11-08-26.md"
+  },
+  "closeout_state": {
+    "user_decision": "APPROVE",
+    "acceptance_cleanup": "complete",
+    "phase_result": "verified_archived",
+    "runtime_option_a": "pass_revised_causal_closure",
+    "next_mode": "post_mvp_backlog_research"
+  },
+  "acceptance_identity": {
+    "project": "paper_daily_phase04d_acceptance",
+    "database": "paper_daily_phase04d_staging",
+    "hostname": "paper-daily.localhost",
+    "http_port": 18086,
+    "https_port": 18444,
+    "beat_running": false,
+    "arxiv_live_enabled": false,
+    "current_state": "removed_after_approval"
+  },
+  "runtime_versions": {
+    "python": "3.12.13",
+    "node": "24.18.1",
+    "postgresql": "16.14",
+    "redis": "7.4",
+    "caddy": "2.11.4",
+    "go_builder": "1.26.5"
+  },
+  "runtime_closeout": {
+    "B0_papers": 614,
+    "B0_source_records": 640,
+    "O0_papers": 615,
+    "O0_source_records": 641,
+    "historical_delta_closed": true,
+    "O0_O1_changed_tables": 0,
+    "unclassified_mutations": 0,
+    "open_tasks_at_close": 0
+  },
+  "boundaries": {
+    "source_faults": "MockTransport only",
+    "integration_database": "paper_daily_test",
+    "integration_redis_databases": [3, 4, 5],
+    "staging_scheduler": "omitted",
+    "request_body_max_bytes": 65536,
+    "server_visibility_timeout_seconds": 3600,
+    "acceptance_visibility_timeout_seconds": 10,
+    "backup_restore_rpo_rto": "not implemented"
+  }
+}

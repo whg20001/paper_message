@@ -1,0 +1,24 @@
+{
+  "phase": "04D",
+  "generated_at": "2026-08-13T16:02:15Z",
+  "decision": "pass",
+  "findings": {"critical": 0, "high": 0, "medium_blocking": 0},
+  "controls": {
+    "dependency_critical_high_zero": true,
+    "image_critical_high_zero": true,
+    "waiver_or_ignore_surface": false,
+    "immutable_scanner_inputs": true,
+    "file_backed_secrets_only": true,
+    "only_caddy_publishes": true,
+    "web_package_managers_absent": true,
+    "caddy_standard_inventory_exact": true,
+    "public_metrics_hidden": true,
+    "production_docs_hidden": true,
+    "request_id_replaced": true,
+    "request_body_cap_bytes": 65536,
+    "arxiv_live_enabled": false,
+    "current_compliance_failures": 0,
+    "acceptance_compliance_failures": 0
+  },
+  "non_security_launch_boundary": "No backup, restore, retention, encryption, disaster-recovery, RPO or RTO capability."
+}

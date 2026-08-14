@@ -313,4 +313,4 @@ High: source polling, retry behavior, Watch scheduling, Celery beat, logs and mi
 
 PLAN is complete only after strict validation and user review. EXECUTE requires a new explicit command naming this exact plan.
 
-**Next Step**: begin Phase 04B RESEARCH using `process/features/paper-daily-mvp/active/phase_04b_admin_audit_compliance_PLAN_11-08-26.md`; do not enter 04B EXECUTE without a fresh approval checkpoint.
+**Next Step**: begin Phase 04B RESEARCH using `process/features/paper-daily-mvp/completed/completed_phase_04b_admin_audit_compliance_PLAN_11-08-26.md`; do not enter 04B EXECUTE without a fresh approval checkpoint.

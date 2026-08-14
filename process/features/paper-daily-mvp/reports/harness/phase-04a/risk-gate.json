@@ -40,5 +40,5 @@
   "userProductGate": "PASS_EXPLICIT_CONFIRMATION_2026_08_11",
   "mustStopBeforeFinalize": false,
   "stopReason": null,
-  "nextValidState": "Enter Phase 04B RESEARCH using process/features/paper-daily-mvp/active/phase_04b_admin_audit_compliance_PLAN_11-08-26.md; obtain fresh execution approval before coding."
+  "nextValidState": "Enter Phase 04B RESEARCH using process/features/paper-daily-mvp/completed/completed_phase_04b_admin_audit_compliance_PLAN_11-08-26.md; obtain fresh execution approval before coding."
 }

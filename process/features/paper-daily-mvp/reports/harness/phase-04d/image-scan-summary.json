@@ -1,0 +1,34 @@
+{
+  "phase": "04D",
+  "generated_at": "2026-08-13T16:02:15Z",
+  "result": "pass",
+  "scanner": {
+    "name": "Trivy",
+    "version": "0.69.3",
+    "image_digest": "sha256:7228e304ae0f610a1fad937baa463598cadac0c2ac4027cc68f3a8b997115689",
+    "database_digest": "sha256:8a40991c4950c8bd75b7c01514d58d5bf00fc7af526432800d7e745aa0fa1c4c",
+    "database_schema": 2,
+    "database_updated_at": "2026-08-13T07:15:41.767291002Z",
+    "database_next_update": "2026-08-14T07:15:41.767290583Z"
+  },
+  "images": [
+    {"name": "api", "image_id": "sha256:cbf70618135cc2168c937f968ffc6d91ba7e707f74d95bda1664e997ea33f442", "critical": 0, "high": 0},
+    {"name": "web", "image_id": "sha256:128b4efbcc3a50f28cd683d0ce5f72de71c8ba367eb4e3af53d436d3405b0218", "critical": 0, "high": 0},
+    {"name": "postgres", "image_id": "sha256:49f832b2f74efc1b310c6ad816a05ac463c01ff16e85a59f6362f910ec999a87", "critical": 0, "high": 0},
+    {"name": "caddy", "image_id": "sha256:64b4b0aca749ed22b1c4ea35f0c2c2701365bb8367d342a847a2134621f3b1c8", "critical": 0, "high": 0},
+    {"name": "redis", "image_id": "sha256:e7723ff73d963f5cc6d9c4643ea3d989527a402a319239054e9472a7fb9219a2", "critical": 0, "high": 0}
+  ],
+  "caddy": {
+    "version": "v2.11.4",
+    "source_revision": "e2eee6a7fce366321294c9c2a79f3146891dcbdf",
+    "source_archive_sha256": "a593bd7077c76102ca76d19287a5e247d4e359dd67eddbc933f865afd3c131eb",
+    "entrypoint_sha256": "ac320c3ac47ad8abed7a0d2595639d78f9ff55cf1dba8494a66cd8851c5d076e",
+    "standard_imports_sha256": "207228f0ff1537602d5e1ba12e91d48928c2e91d808df0c418267c10137602d1",
+    "wrapper_module": "paper-daily.local/caddy-build",
+    "go_version": "go1.26.5",
+    "dependencies": {"caddy": "v2.11.4", "x_net": "v0.56.0", "x_text": "v0.39.0", "grpc": "v1.82.1"},
+    "module_inventory_lines": 134,
+    "module_inventory_sha256": "a1c284daaf8de92b91c54b8fbe2f7fc4c2ce5ed810d1405b28cc6bf27a5db722",
+    "binary_sha256": "b1ad73fba628d715fddfe5e5f224e54e0e56c5480452fe19b4e2e9747ce4012a"
+  }
+}

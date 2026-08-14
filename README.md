@@ -2,7 +2,7 @@
 
 面向科研人员的个性化论文日报平台。MVP 只聚合公开书目元数据，不采集或展示摘要、正文、图表及 PDF。
 
-当前已验证实现范围为 **Phase 04B：管理、审计、来源恢复、纠错与合规 UX**：在 Phase 04A 的来源弹性/内部指标之上，新增 CLI-only admin role、privacy-safe audit、深的 AdminCommand 幂等 seam、durable source-window Recovery Request、manual-pause precedence、owner-scoped corrections，以及 `/privacy`、`/sources` 和 admin/correction 页面。Phase 04C–04D 的生产 TLS/body cap/container/backup 和最终上线验证尚未执行；arXiv 持续 live 默认关闭。
+Phase 00–04D 和 scoped Paper Daily MVP Program 已完成、验证并归档。供应链、独立 HTTPS acceptance、完整 Chromium、无障碍/键盘、fixture-only 来源故障、worker SIGKILL 同任务重投、Redis/PostgreSQL `503→200`、migration replay、合规和用户批准全部通过。最终 Runtime Option A 使用不可变 `B0`、Celery parent/children、checkpoint/row timestamps 与 `O0→O1` bounded observation 关闭独立 scheduler drift，未 rebaseline 或修改 current runtime。arXiv 持续 live 默认关闭，且当前仍无 backup/restore/retention/encryption/RPO/RTO 能力。
 
 ## Stack
 
@@ -97,13 +97,19 @@ pnpm api:test
 pnpm openapi:check
 pnpm build
 pnpm api:test:integration   # guarded paper_daily_test + Redis 3/4/5
+pnpm security:scan         # pinned Trivy/DB + dependency Critical/High-zero gate
 pnpm compliance:scan       # count-only DB/OpenAPI/Redis/log/secret/dependency checks
+pnpm production:config:check
+pnpm production:smoke
+pnpm production:failure-injection  # canonical disposable acceptance project only
+pnpm test:a11y
 pnpm test:e2e --grep @crossref
 pnpm test:e2e --grep @matching
 pnpm test:e2e --grep @feeds
 pnpm test:e2e --grep @arxiv
 pnpm test:e2e --grep @foundation
 pnpm test:e2e --grep @phase04b
+pnpm test:e2e --grep @phase04d
 ```
 
 See `process/context/tests/all-tests.md` for runner mapping, migration checks, failure injection and debugging.
@@ -159,19 +165,25 @@ Tasks include `system.ping`, `source.dispatch_due`, `source.poll`, `source.recov
 - Admin mutations require authenticated admin、CSRF and UUID `Idempotency-Key`; non-admin access returns stable 404 and command/audit/domain changes are atomic.
 - Audit details are fixed allowlists；failed login stores no email/raw IP，and IP uses HMAC-SHA256 with required local `AUDIT_IP_HASH_KEY`.
 - Correction resolution changes request state only；user text renders as inert escaped text and never edits bibliographic truth.
-- Container images and application dependencies are lockfile/digest pinned.
+- Container images and application dependencies are lockfile/digest pinned；release evidence requires 0 Critical / 0 High with no waiver/ignore/VEX path.
+- Production Web contains no npm/npx/Corepack/pnpm/Yarn；PostgreSQL 16 uses a flattened `su-exec` runtime；Caddy 2.11.4 uses the pinned unchanged-entrypoint wrapper module and exact 134-line standard-module inventory.
+- Production uses file-backed Secrets, only Caddy publishes ports, request bodies are capped at 65536 bytes, incoming Referer is stripped, and Uvicorn access/startup URL logging is suppressed.
+- Current deployment has no backup, restore, retention, encryption, disaster-recovery, RPO or RTO capability.
 
 ## Plans and Context
 
 - Architecture: `paper_daily_mvp_architecture.md`
-- Program plan: `process/features/paper-daily-mvp/active/paper_daily_mvp_PROGRAM_PLAN_31-07-26.md`
+- Completed Program: `process/features/paper-daily-mvp/completed/completed_paper_daily_mvp_PROGRAM_PLAN_31-07-26.md`
 - Completed Phase 00: `process/features/paper-daily-mvp/completed/completed_phase_00_foundation_PLAN_31-07-26.md`
 - Completed Phase 01: `process/features/paper-daily-mvp/completed/completed_phase_01_crossref_vertical_slice_PLAN_31-07-26.md`
 - Completed Phase 02: `process/features/paper-daily-mvp/completed/completed_phase_02_openalex_matching_feeds_PLAN_31-07-26.md`
 - Completed Phase 03: `process/features/paper-daily-mvp/completed/completed_phase_03_arxiv_preprints_PLAN_31-07-26.md`
 - Completed Phase 04A: `process/features/paper-daily-mvp/completed/completed_phase_04a_resilience_observability_PLAN_11-08-26.md`
 - Completed Phase 04B: `process/features/paper-daily-mvp/completed/completed_phase_04b_admin_audit_compliance_PLAN_11-08-26.md`
-- Phase 04 umbrella: `process/features/paper-daily-mvp/active/phase_04_production_readiness_PLAN_31-07-26.md`
-- Next research plan: `process/features/paper-daily-mvp/active/phase_04c_production_deployment_backup_PLAN_11-08-26.md`
+- Completed Phase 04C: `process/features/paper-daily-mvp/completed/completed_phase_04c_production_deployment_backup_PLAN_11-08-26.md`
+- Completed Phase 04 umbrella: `process/features/paper-daily-mvp/completed/completed_phase_04_production_readiness_PLAN_31-07-26.md`
+- Completed Phase 04D: `process/features/paper-daily-mvp/completed/completed_phase_04d_launch_validation_PLAN_11-08-26.md`
+- Final Phase 04 report: `process/features/paper-daily-mvp/reports/phase-04-production_REPORT_31-07-26.md`
+- Feature status/backlog routing: `process/features/paper-daily-mvp/README.md`
 - Approach A decision record: `PHASE_01_APPROACH_A_DECISIONS.md`
 - Context router: `process/context/all-context.md`

@@ -54,3 +54,56 @@ These items were explicitly researched during Phase 04C but were not part of its
 - document that source availability and completeness remain upstream-dependent.
 
 **Required next artifact**: a dedicated continuous-arXiv plan after the user decides whether launch should keep live ingestion disabled.
+
+## Public Host, DNS and Certificate Rollout
+
+**Priority**: High before public Internet launch
+
+**Problem**: Phase 04 verified only local isolated staging with loopback ports and Caddy internal TLS. No VPS access, production domain, DNS change, public ACME issuance or external reachability test was performed.
+
+**Root cause**: The approved MVP launch gate intentionally excluded real infrastructure credentials and public changes.
+
+**Fix options**:
+
+- select the production host, domain, DNS provider and operator access model;
+- define firewall, SSH, Docker daemon and host patching requirements;
+- configure public ACME issuance and renewal monitoring without exposing Secret values;
+- run a bounded external smoke/a11y/security-header check;
+- document rollback, maintenance and certificate-failure procedures.
+
+**Required next artifact**: a public-host rollout plan with exact target identity, access approval and rollback boundaries.
+
+## Production Data-at-rest and Host Storage Encryption
+
+**Priority**: High before storing sensitive or irreplaceable production state
+
+**Problem**: The verified deployment does not claim host-disk, volume, database or backup encryption. Secret files are permission-bounded, but loss or theft of unencrypted host storage remains outside the MVP guarantee.
+
+**Root cause**: Encryption threat modeling and key management were explicitly outside the approved single-server acceptance scope.
+
+**Fix options**:
+
+- define the host/storage threat model and whether full-disk, volume or database-layer encryption is required;
+- select key ownership, rotation, recovery and operator access procedures;
+- ensure encryption does not weaken unattended restart or backup/restore verification;
+- validate recovery in a disposable environment before making protection claims.
+
+**Required next artifact**: a storage-encryption plan coordinated with backup/restore design.
+
+## CI and Automated Release Gates
+
+**Priority**: Medium
+
+**Problem**: The repository has durable local commands but no selected CI provider or automated release workflow enforcing install, lint, types, tests, OpenAPI, accessibility, compliance and pinned security scans.
+
+**Root cause**: CI provider selection and remote credential management were not part of the MVP execution boundary.
+
+**Fix options**:
+
+- select a CI provider and least-privilege repository permissions;
+- run guarded test namespaces only and prohibit runtime/live source credentials;
+- cache dependencies without replacing immutable scanner/DB inputs;
+- publish count/digest summaries without retaining Secrets or raw source payloads;
+- keep deployment/push/manual approval separate from validation jobs.
+
+**Required next artifact**: a CI/release-gate plan with provider, Secret, artifact-retention and branch-protection decisions.

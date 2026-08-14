@@ -60,7 +60,7 @@
     "metricsHost": "404",
     "runtimeBeat": "RUNNING_HEALTHY",
     "userAcceptance": "PASS_EXPLICIT_2026_08_11",
-    "nextAction": "Enter Phase 04B RESEARCH using process/features/paper-daily-mvp/active/phase_04b_admin_audit_compliance_PLAN_11-08-26.md; do not execute without fresh approval."
+    "nextAction": "Enter Phase 04B RESEARCH using process/features/paper-daily-mvp/completed/completed_phase_04b_admin_audit_compliance_PLAN_11-08-26.md; do not execute without fresh approval."
   },
   "phase04bBoundary": [
     "admin role endpoints and UI",

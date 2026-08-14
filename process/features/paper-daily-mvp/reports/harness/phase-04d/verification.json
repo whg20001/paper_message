@@ -1,0 +1,61 @@
+{
+  "phase": "04D",
+  "status": "VERIFIED_ARCHIVED",
+  "generated_at": "2026-08-14T04:47:39Z",
+  "commands": [
+    {"command": "pnpm install --frozen-lockfile", "result": "pass"},
+    {"command": "pnpm lint", "result": "pass", "detail": "ESLint, Ruff and Ruff format"},
+    {"command": "pnpm typecheck", "result": "pass", "detail": "TypeScript and Mypy 138 source files"},
+    {"command": "pnpm test", "result": "pass", "detail": "17 Web unit tests"},
+    {"command": "pnpm api:test", "result": "pass", "detail": "90 API unit/contract tests"},
+    {"command": "pnpm api:test:integration", "result": "pass", "detail": "40 guarded integration tests"},
+    {"command": "pnpm openapi:check", "result": "pass"},
+    {"command": "pnpm build", "result": "pass", "detail": "Next.js production build, 16 routes"},
+    {"command": "production preflight and smoke", "result": "pass", "detail": "six long-running services, no Beat, migration 20260801_0007"},
+    {"command": "full Chromium", "result": "pass", "detail": "31 tests"},
+    {"command": "dedicated accessibility", "result": "pass", "detail": "5 tests, zero serious/critical violations"},
+    {"command": "fixture source-fault matrix", "result": "pass", "detail": "9 tests"},
+    {"command": "failure injection", "result": "pass", "detail": "same task ID redelivered; Redis/PostgreSQL 503 to 200"},
+    {"command": "pnpm security:scan", "result": "pass", "detail": "dependencies and five images Critical 0 High 0"},
+    {"command": "acceptance compliance", "result": "pass", "detail": "failure count 0"},
+    {"command": "current runtime compliance", "result": "pass", "detail": "failure count 0"},
+    {"command": "original Runtime Option A post-cleanup checkpoint", "result": "blocked_as_designed", "detail": "feed-only plan contract detected independent Crossref data and returned to PLAN"},
+    {"command": "revised Runtime Option A B0/H attribution", "result": "pass", "detail": "immutable B0 retained; exact Celery parent/children metadata, checkpoint times and internal row IDs close all historical count deltas"},
+    {"command": "revised Runtime Option A O0/O1 observation", "result": "pass", "detail": "167.536 seconds; 33 public tables unchanged by count/digest; three observed no-op roots terminal; no queued, unacked or open task"}
+  ],
+  "acceptance_final": {
+    "migration": "20260801_0007",
+    "running_services": 6,
+    "enabled_watches": 0,
+    "users_after_full_browser_regression": 4,
+    "subscriptions": 2,
+    "papers": 2,
+    "subscription_matches": 2,
+    "daily_feeds": 2,
+    "feed_items": 2,
+    "duplicate_domain_rows": 0
+  },
+  "cleanup": {
+    "acceptance_project_absent": true,
+    "acceptance_containers_absent": true,
+    "acceptance_volumes_absent": true,
+    "acceptance_ports_absent": true,
+    "acceptance_temporary_paths_absent": true
+  },
+  "runtime_closeout": {
+    "B0_papers": 614,
+    "B0_paper_source_records": 640,
+    "O0_papers": 615,
+    "O0_paper_source_records": 641,
+    "O0_daily_feeds": 9,
+    "O0_feed_items": 180,
+    "O1_changed_tables": 0,
+    "unclassified_mutations": 0,
+    "open_tasks_at_close": 0
+  },
+  "remaining": {
+    "manual_user_decision": "approved",
+    "runtime_option_a_reconciliation": "complete",
+    "phase_archival": "complete in UPDATE PROCESS"
+  }
+}

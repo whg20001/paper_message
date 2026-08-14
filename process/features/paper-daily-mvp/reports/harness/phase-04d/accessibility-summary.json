@@ -1,0 +1,24 @@
+{
+  "phase": "04D",
+  "generated_at": "2026-08-13T16:02:15Z",
+  "result": "pass",
+  "axe_version": "4.13.0",
+  "full_chromium": {"passed": 31, "failed": 0},
+  "dedicated_accessibility": {"passed": 5, "failed": 0},
+  "production_smoke_accessibility_and_browser": {"passed": 9, "failed": 0},
+  "serious_violations": 0,
+  "critical_violations": 0,
+  "keyboard_traps": 0,
+  "skip_link_targets_verified": true,
+  "visible_focus_verified": true,
+  "mobile_width": 390,
+  "horizontal_overflow_failures": 0,
+  "narrow_fix": "Removed opacity from the decorative subscription-row entrance animation and waited for finite animations before analysis.",
+  "screenshots": [
+    {"name": "production-home-desktop.png", "sha256": "83632dce2d1dc1b4fb18c65e96bf7f72927a0e6204f73b4d76f242ed2e2cb7ce"},
+    {"name": "production-feed-desktop.png", "sha256": "f932af8c6963272fa2e22b6d2a6124d74e45de995a9f94923c5642b18c3f30c9"},
+    {"name": "production-admin-desktop.png", "sha256": "4d0d5d3b81f97f5f6da0eb10b239ae0559cebd3095b10dee41aa837b40d59d1a"},
+    {"name": "production-privacy-mobile.png", "sha256": "c2bb572cd36590c714af69ae155a8c809c2a3a56774fb8d72aea898ddcbd6a34"}
+  ],
+  "visual_secret_review": "pass"
+}
